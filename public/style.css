@@ -1,23 +1,27 @@
 :root{
   color-scheme:light dark;
-  --bg:light-dark(#f4f5f6,#141619);
-  --card:light-dark(#ffffff,#1c2026);
-  --ink:light-dark(#15181c,#f2f4f7);
-  --dim:light-dark(#525963,#a8b0bc);
-  --rule:light-dark(#cfd5dd,#343b46);
-  --red:light-dark(#c41f12,#a31a10);
-  --sel:light-dark(#c41f12,#f05a4b);
-  --tint:light-dark(#eceff2,#242931);
-  --chip:light-dark(#871508,#610f07);
-  --chip-b:light-dark(#e35a4b,#9c352a);
-  --rain:light-dark(#0c4d99,#8cc4ff);
-  --road:light-dark(#d3d8de,#363d47);
-  --road2:light-dark(#e9c77a,#6b5a2c);
-  --water:light-dark(#b9dcf2,#173a52);
-  --park:light-dark(#d9ecd2,#1d3325);
-  --coast:light-dark(#6ba9cf,#2f6687);
-  --railway:light-dark(#8d97a3,#68727f);
-  --rainbg:light-dark(#dbeafe,#152b47);
+  --bg:light-dark(#f4e8ce,#231810);
+  --head:light-dark(#ebd3a1,#5b4029);
+  --headink:light-dark(#3b2618,#f9eed8);
+  --go:light-dark(#b83f2b,#e98a5f);
+  --goink:light-dark(#fff8eb,#21120b);
+  --card:light-dark(#fcf5e5,#312217);
+  --ink:light-dark(#3b2618,#f5e8cf);
+  --dim:light-dark(#6b4c35,#ccb492);
+  --rule:light-dark(#4e3320,#8a6a4a);
+  --red:light-dark(#b8432e,#c9543c);
+  --sel:light-dark(#b8432e,#e8845c);
+  --tint:light-dark(#ecdcb9,#442f20);
+  --chip:light-dark(#fbf3e1,#3f2b1c);
+  --chip-b:light-dark(#5c3d26,#a6825c);
+  --rain:light-dark(#1f5673,#a9d3e0);
+  --road:light-dark(#dccba8,#4a3828);
+  --road2:light-dark(#dfae5e,#7a5a2c);
+  --water:light-dark(#b5d8d8,#1f3d42);
+  --park:light-dark(#cfdcae,#2f3a20);
+  --coast:light-dark(#6fa3a3,#3f6a6c);
+  --railway:light-dark(#a08a6c,#80694f);
+  --rainbg:light-dark(#dfe9e4,#26342f);
 }
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
@@ -39,15 +43,7 @@ header{
   padding-block:24px 22px;
   border-bottom:4px solid #15181c;
 }
-.header-art{
-  position:absolute;
-  top:0;
-  right:0;
-  bottom:0;
-  width:clamp(190px,56vw,700px);
-  height:100%;
-  pointer-events:none;
-}
+.header-art{position:absolute;top:-24px;right:0;height:160px;width:auto;pointer-events:none}
 .header-in{position:relative;z-index:1}
 h1{
   font-size:clamp(32px,5.5vw,48px);
@@ -122,7 +118,7 @@ button{
 button:disabled{opacity:.6;cursor:default}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 header :focus-visible{outline:3px solid #fff;outline-offset:2px}
-.fills{margin:14px 0 0;font-size:15px;font-weight:700}
+.fills{margin:14px 0 0;color:inherit;font-size:15px;font-weight:700}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .field.on input{border-color:#f5b716;box-shadow:0 0 0 2px #f5b716}
 .field.on .input-box::after{background:#f5b716}
@@ -302,7 +298,6 @@ ol.steps{list-style:none;margin:0;padding:4px 0 0}
 }
 .steps>li:not([style])>div{padding:4px 0 0 22px;font-size:14px;color:var(--dim)}
 .steps p{margin:3px 0 0;font-size:15px;color:var(--dim)}
-@media(max-width:859px){.header-art{width:210px;height:104px;bottom:auto}}
 @media(min-width:640px){
   .facts{grid-template-columns:repeat(2,minmax(0,1fr))}
   .stops{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:40px;padding-left:0;align-items:end}
@@ -426,3 +421,50 @@ h1 small{display:block;font-size:.42em;font-weight:700;letter-spacing:0;margin-t
 .add .sugg{position:static;flex:1 0 100%}
 #addgo{background:#f5b716;color:#15181c;border-color:#15181c}
 .add{scroll-margin-top:8px}
+/* The moving streaks show the wind; the arrows stand in when motion is turned off. */
+.skypic .gust{display:none}
+@media(prefers-reduced-motion:reduce){.skypic .gust{display:inline}}
+
+/* ---- Explorer look: parchment, hand-drawn edges, brown ink. Colours and art by Antigravity. */
+body{
+  background-image:radial-gradient(light-dark(#6e4a2a14,#f5d6a80f) 1px,transparent 1px),radial-gradient(light-dark(#8c60380f,#120a0540) 1.5px,transparent 1.5px);
+  background-size:22px 22px,37px 37px;
+  background-position:0 0,11px 14px;
+}
+header{background:var(--head);color:var(--headink);border-bottom:4px solid var(--rule);overflow:clip}
+h1,h2,.add>strong{font-family:Fredoka,Barlow,system-ui,sans-serif;font-weight:700;letter-spacing:.005em}
+h1{min-height:112px;margin:0;padding-top:14px}
+label,#editchips,#putback{color:var(--headink)}
+header :focus-visible{outline-color:var(--headink)}
+.stops::before,.field-from .input-box::before{background:var(--rule)}
+input,.sugg{background:var(--card);color:var(--ink);border-color:var(--rule)}
+input::placeholder{color:var(--dim)}
+input{border-width:2.5px;border-radius:14px 18px 13px 16px/15px 12px 17px 14px}
+.input-box::after{background:var(--card);border-color:var(--rule)}
+.field.on input{border-color:var(--sel);box-shadow:0 0 0 2px var(--sel)}
+.field.on .input-box::after{background:var(--sel)}
+button,.chips button,.zoom button,#again,footer button{border:2px solid var(--rule);border-radius:15px 12px 17px 13px/13px 16px 12px 15px;box-shadow:2px 2px 0 var(--rule)}
+button:active:not(:disabled){transform:translate(1px,1px);box-shadow:1px 1px 0 var(--rule)}
+#go,#addgo{background:var(--go);color:var(--goink);border-color:var(--rule);box-shadow:3px 3px 0 var(--rule)}
+.chips button{color:var(--ink);border-color:var(--chip-b);box-shadow:2px 2px 0 var(--chip-b)}
+.chips.edit button:not(:disabled)::before{background:var(--red);color:#fff;border-color:var(--rule)}
+#editchips,#putback{border:0;box-shadow:none}
+.add{color:var(--ink);border-color:var(--chip-b)}
+.add label{color:var(--ink)}
+.opt,.rain,.msg,.alert,.steps,#setup,.guide,.map-frame{border-width:2.5px;border-radius:18px 14px 16px 20px/14px 18px 13px 17px}
+.opt,.steps,.map-frame{border-color:var(--rule);box-shadow:3px 3px 0 var(--rule)}
+.opt[aria-pressed=true]{border-color:var(--sel);box-shadow:3px 3px 0 var(--sel)}
+.rain,.msg{border-style:dashed}
+.alert{border-left-width:8px}
+ol.steps{background:var(--card);border:2.5px solid var(--rule);padding:18px 14px 16px}
+.steps>li[style]>div::after{background:var(--card)}
+.hours li,.bus{border-color:light-dark(#b79a74,#8a6a4a)}
+.bus.SEA{border-left-color:#00a651}.bus.SDA{border-left-color:#f5b716}.bus.LSD{border-left-color:#d42e12}
+.bus.next{border-top-color:var(--ink);border-right-color:var(--ink);border-bottom-color:var(--ink)}
+.setrow button{background:var(--go);color:var(--goink)}
+#walk[aria-pressed=true]{background:#1b66b8;border-color:var(--rule);color:#fff}
+.opt-s+.opt-s{border-color:light-dark(#e2d0a8,#55402d)}
+.opt-s:hover,.opt-s[aria-selected=true]{background:var(--tint)}
+.opt-s small{color:var(--dim)}
+/* Old-map tint for the streets only; the route and labels keep their real colours. */
+#streets{filter:sepia(.38) saturate(1.15)}
