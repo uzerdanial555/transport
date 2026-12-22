@@ -13,6 +13,18 @@ function place(p) {
   return inSingapore(lat, lng) ? { location: { latLng: { latitude: lat, longitude: lng } } } : null;
 }
 
+// Google's standard reasons for refusing a key, as short codes the page can explain.
+const REASONS = {
+  SERVICE_DISABLED: 'key_api_off', BILLING_DISABLED: 'key_billing', API_KEY_INVALID: 'key_invalid', API_KEY_SERVICE_BLOCKED: 'key_blocked',
+  API_KEY_HTTP_REFERRER_BLOCKED: 'key_site_limit', API_KEY_IP_ADDRESS_BLOCKED: 'key_site_limit',
+};
+async function whyRefused(res) {
+  try {
+    const { error } = await res.json();
+    return REASONS[error?.details?.find(d => REASONS[d?.reason])?.reason];
+  } catch { return undefined; }
+}
+
 export async function POST(request) {
   const refused = refuse(request);
   if (refused) return refused;
@@ -30,8 +42,9 @@ export async function POST(request) {
       signal: AbortSignal.timeout(9000),
     });
     if (!res.ok) {
-      console.error('Routes API status', res.status);
-      return reply(502, { error: res.status === 403 ? 'key_refused' : res.status === 429 ? 'quota' : res.status === 400 || res.status === 404 ? 'not_found' : 'google_down' });
+      const why = await whyRefused(res);
+      console.error('Routes API status', res.status, why ?? '');
+      return reply(502, { error: why ?? (res.status === 403 ? 'key_refused' : res.status === 429 ? 'quota' : res.status === 400 || res.status === 404 ? 'not_found' : 'google_down') });
     }
     const data = await res.json();
     return reply(200, { routes: Array.isArray(data.routes) ? data.routes : [] });

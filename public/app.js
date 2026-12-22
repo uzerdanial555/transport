@@ -15,6 +15,11 @@ let run=0,state=null;
 const FIX={
  no_key:'The server has no Google Maps key yet. Add GOOGLE_MAPS_API_KEY in Vercel, then redeploy.',
  key_refused:'Google refused the key. Check that the Routes API is on and the key is allowed to use it.',
+ key_api_off:'The Routes API is switched off for your Google project. Turn it on in Google Cloud, wait a few minutes, then try again.',
+ key_billing:'Google needs billing set up on your project before the Routes API will work.',
+ key_invalid:'Google says the key isn’t valid. Copy it again into GOOGLE_MAPS_API_KEY in Vercel, then redeploy.',
+ key_blocked:'The key isn’t allowed to use the Routes API. In Google Cloud, add Routes API to the key’s API restrictions.',
+ key_site_limit:'The key is limited to certain websites or addresses. In Google Cloud, set its application restrictions to None.',
  quota:'Today’s Google Maps limit is used up. Try again later.',
  not_found:'Google couldn’t find one of those places. Check the spelling, or try a postal code.',
  bad_place:'One of those places can’t be used. It must be in Singapore.',

@@ -40,6 +40,12 @@ test('refuses other sites and reports a missing key', async () => {
   assert.equal((await (await call(trip)).json()).error, 'no_key');
   assert.equal(sent, null);
 });
+test('names the exact reason Google refused the key', async () => {
+  for (const [s, reason, c] of [[403, 'SERVICE_DISABLED', 'key_api_off'], [403, 'BILLING_DISABLED', 'key_billing'], [400, 'API_KEY_INVALID', 'key_invalid'], [403, 'API_KEY_SERVICE_BLOCKED', 'key_blocked'], [403, 'API_KEY_HTTP_REFERRER_BLOCKED', 'key_site_limit'], [403, 'SOMETHING_NEW', 'key_refused']]) {
+    answer = Response.json({ error: { message: 'secret detail', details: [{ '@type': 'x' }, { reason }] } }, { status: s });
+    assert.deepEqual(await (await call(trip)).json(), { error: c });
+  }
+});
 test('turns Google failures into plain codes and never leaks details', async () => {
   for (const [s, c] of [[403, 'key_refused'], [429, 'quota'], [404, 'not_found'], [500, 'google_down']]) {
     answer = new Response('secret detail', { status: s });
