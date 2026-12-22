@@ -35,17 +35,18 @@ Trip.skyMap=()=>{
  const box=document.createElement('div'),svg=document.createElementNS(NS,'svg'),canvas=document.createElement('canvas'),cap=document.createElement('p');
  box.className='skymap';svg.setAttribute('viewBox','0 0 360 260');svg.setAttribute('role','img');canvas.width=720;canvas.height=520;canvas.setAttribute('aria-hidden','true');
  const pic=document.createElement('div');pic.className='skypic';pic.append(svg,canvas);box.append(pic,cap);
- let list=[],bits=[],on=false,frame=0,last=0;const calm=matchMedia('(prefers-reduced-motion:reduce)');
+ let list=[],bits=[],on=false,frame=0,last=0,paused=false;const calm=matchMedia('(prefers-reduced-motion:reduce)');
  // Wind anywhere = nearby stations, nearest counting most.
  const wind=(x,y)=>{let a=0,b=0,t=0;for(const w of list){const k=1/((x-w.x)**2+(y-w.y)**2+120);a+=w.dx*k;b+=w.dy*k;t+=k}return t?[a/t,b/t]:[0,0]};
  const born=b=>Object.assign(b,{x:Math.random()*360,y:Math.random()*260,left:40+Math.random()*90,trail:[]});
  function step(t){
-  frame=0;if(!on||!list.length||calm.matches)return;frame=requestAnimationFrame(step);if(t-last<33)return;last=t;
+  frame=0;if(!on||paused||!list.length||calm.matches)return;frame=requestAnimationFrame(step);if(t-last<33)return;last=t;
   const c=canvas.getContext('2d');c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,360,260);c.lineCap='round';c.lineWidth=1.7;c.strokeStyle=box.classList.contains('night')?'#d6ecff':'#0d5a94';
   for(const b of bits){const[u,v]=wind(b.x,b.y);b.trail.push([b.x,b.y]);if(b.trail.length>12)b.trail.shift();b.x+=u;b.y+=v;
    for(let i=1;i<b.trail.length;i++){c.globalAlpha=i/b.trail.length*.75*Math.min(1,b.left/12);c.beginPath();c.moveTo(...b.trail[i-1]);c.lineTo(...b.trail[i]);c.stroke()}
    if(--b.left<0||b.x<-9||b.x>369||b.y<-9||b.y>269)born(b)}}
- const go=()=>{if(!frame&&on&&list.length&&!calm.matches)frame=requestAnimationFrame(step)};
+ const go=()=>{if(!frame&&on&&!paused&&list.length&&!calm.matches)frame=requestAnimationFrame(step)};
+ const stop=document.createElement('button');stop.type='button';stop.id='windpause';stop.textContent='Pause wind';stop.onclick=()=>{paused=!paused;stop.textContent=paused?'Play wind':'Pause wind';go()};pic.append(stop);
  new IntersectionObserver(e=>{on=e.at(-1).isIntersecting;go()}).observe(pic);calm.addEventListener('change',()=>{canvas.getContext('2d').clearRect(0,0,720,520);go()});
  return{el:box,show({winds,ends,now,code,note}){
   const mid=[1.35,103.82],sun=Trip.sunAt(now,mid),moon=Trip.moonAt(now,mid),night=sun.height<-1,low=!night&&sun.height<9;

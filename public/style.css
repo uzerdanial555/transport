@@ -1,27 +1,27 @@
 :root{
   color-scheme:light dark;
-  --bg:light-dark(#f4e8ce,#231810);
-  --head:light-dark(#ebd3a1,#5b4029);
-  --headink:light-dark(#3b2618,#f9eed8);
-  --go:light-dark(#b83f2b,#e98a5f);
-  --goink:light-dark(#fff8eb,#21120b);
-  --card:light-dark(#fcf5e5,#312217);
-  --ink:light-dark(#3b2618,#f5e8cf);
-  --dim:light-dark(#6b4c35,#ccb492);
-  --rule:light-dark(#4e3320,#8a6a4a);
-  --red:light-dark(#b8432e,#c9543c);
-  --sel:light-dark(#b8432e,#e8845c);
-  --tint:light-dark(#ecdcb9,#442f20);
-  --chip:light-dark(#fbf3e1,#3f2b1c);
-  --chip-b:light-dark(#5c3d26,#a6825c);
-  --rain:light-dark(#1f5673,#a9d3e0);
-  --road:light-dark(#dccba8,#4a3828);
-  --road2:light-dark(#dfae5e,#7a5a2c);
-  --water:light-dark(#b5d8d8,#1f3d42);
-  --park:light-dark(#cfdcae,#2f3a20);
-  --coast:light-dark(#6fa3a3,#3f6a6c);
-  --railway:light-dark(#a08a6c,#80694f);
-  --rainbg:light-dark(#dfe9e4,#26342f);
+  --bg:light-dark(#f0f4f1,#111513);
+  --head:light-dark(#ffffff,#1c2320);
+  --headink:light-dark(#17201b,#ffffff);
+  --go:light-dark(#17603d,#7fd6a4);
+  --goink:light-dark(#ffffff,#0c1a12);
+  --card:light-dark(#ffffff,#1c2320);
+  --ink:light-dark(#17201b,#ffffff);
+  --dim:light-dark(#46524b,#c3cec8);
+  --rule:light-dark(#66736b,#7f8e86);
+  --red:light-dark(#c0271c,#ff8a7d);
+  --sel:light-dark(#17603d,#7fd6a4);
+  --tint:light-dark(#e2f0e7,#26362e);
+  --chip:light-dark(#ffffff,#26302b);
+  --chip-b:light-dark(#66736b,#7f8e86);
+  --rain:light-dark(#0b4f8a,#9fd0ff);
+  --road:light-dark(#d3dad5,#39443e);
+  --road2:light-dark(#e6c98d,#6b5a34);
+  --water:light-dark(#b9dcf2,#173a52);
+  --park:light-dark(#d5ead3,#1f3627);
+  --coast:light-dark(#6ba9cf,#2f6687);
+  --railway:light-dark(#8b968f,#6c7a72);
+  --rainbg:light-dark(#e6f1fb,#17283a);
 }
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
@@ -425,46 +425,44 @@ h1 small{display:block;font-size:.42em;font-weight:700;letter-spacing:0;margin-t
 .skypic .gust{display:none}
 @media(prefers-reduced-motion:reduce){.skypic .gust{display:inline}}
 
-/* ---- Explorer look: parchment, hand-drawn edges, brown ink. Colours and art by Antigravity. */
-body{
-  background-image:radial-gradient(light-dark(#6e4a2a14,#f5d6a80f) 1px,transparent 1px),radial-gradient(light-dark(#8c60380f,#120a0540) 1.5px,transparent 1.5px);
-  background-size:22px 22px,37px 37px;
-  background-position:0 0,11px 14px;
-}
-header{background:var(--head);color:var(--headink);border-bottom:4px solid var(--rule);overflow:clip}
+/* ---- Explorer look, kept quiet: white, near-black and leaf green. The otter carries the theme (art by Antigravity). */
+header{background:var(--head);color:var(--headink);border-bottom:3px solid var(--ink);overflow:clip}
 h1,h2,.add>strong{font-family:Fredoka,Barlow,system-ui,sans-serif;font-weight:700;letter-spacing:.005em}
 h1{min-height:112px;margin:0;padding-top:14px}
+h2{font-size:1.375rem}
 label,#editchips,#putback{color:var(--headink)}
-header :focus-visible{outline-color:var(--headink)}
+label{font-size:1rem}
+:focus-visible,header :focus-visible{outline:3px solid light-dark(#0b57d0,#ffd666);outline-offset:2px}
 .stops::before,.field-from .input-box::before{background:var(--rule)}
 input,.sugg{background:var(--card);color:var(--ink);border-color:var(--rule)}
+input{font-size:1.0625rem;border-radius:10px}
 input::placeholder{color:var(--dim)}
-input{border-width:2.5px;border-radius:14px 18px 13px 16px/15px 12px 17px 14px}
-.input-box::after{background:var(--card);border-color:var(--rule)}
-.field.on input{border-color:var(--sel);box-shadow:0 0 0 2px var(--sel)}
+.input-box::after{background:var(--card);border-color:var(--ink)}
+.field.on input{border-color:var(--sel);box-shadow:0 0 0 1px var(--sel)}
 .field.on .input-box::after{background:var(--sel)}
-button,.chips button,.zoom button,#again,footer button{border:2px solid var(--rule);border-radius:15px 12px 17px 13px/13px 16px 12px 15px;box-shadow:2px 2px 0 var(--rule)}
-button:active:not(:disabled){transform:translate(1px,1px);box-shadow:1px 1px 0 var(--rule)}
-#go,#addgo{background:var(--go);color:var(--goink);border-color:var(--rule);box-shadow:3px 3px 0 var(--rule)}
-.chips button{color:var(--ink);border-color:var(--chip-b);box-shadow:2px 2px 0 var(--chip-b)}
-.chips.edit button:not(:disabled)::before{background:var(--red);color:#fff;border-color:var(--rule)}
-#editchips,#putback{border:0;box-shadow:none}
-.add{color:var(--ink);border-color:var(--chip-b)}
+button,.chips button,.zoom button,#again,footer button{border:2px solid var(--rule);border-radius:10px;background:var(--card);color:var(--ink)}
+.chips button{background:var(--chip);font-size:1rem}
+#go,#addgo,.setrow button{background:var(--go);color:var(--goink);border-color:var(--go)}
+#go{font-size:1.125rem;min-height:52px}
+.chips.edit button:not(:disabled)::before{background:#c0271c;color:#fff;border-color:var(--card)}
+#editchips,#putback{border:0;background:none;font-size:1rem}
+.add{background:var(--bg);color:var(--ink);border-color:var(--rule)}
 .add label{color:var(--ink)}
-.opt,.rain,.msg,.alert,.steps,#setup,.guide,.map-frame{border-width:2.5px;border-radius:18px 14px 16px 20px/14px 18px 13px 17px}
-.opt,.steps,.map-frame{border-color:var(--rule);box-shadow:3px 3px 0 var(--rule)}
-.opt[aria-pressed=true]{border-color:var(--sel);box-shadow:3px 3px 0 var(--sel)}
-.rain,.msg{border-style:dashed}
-.alert{border-left-width:8px}
-ol.steps{background:var(--card);border:2.5px solid var(--rule);padding:18px 14px 16px}
+.opt,.rain,.msg,.alert,.steps,#setup,.guide,.map-frame{border-width:2px;border-radius:12px}
+.opt,.rain,.msg,.alert,.map-frame{border-color:var(--rule)}
+.rain.wet{border-color:var(--rain)}
+.opt[aria-pressed=true]{border-color:var(--sel);box-shadow:inset 6px 0 0 var(--sel)}
+.alert{border-left-width:8px;border-left-color:light-dark(#a86a00,#f5b716)}
+.alert.stop{border-color:var(--red)}
+ol.steps{background:var(--card);border:2px solid var(--rule);padding:18px 14px 16px}
 .steps>li[style]>div::after{background:var(--card)}
-.hours li,.bus{border-color:light-dark(#b79a74,#8a6a4a)}
-.bus.SEA{border-left-color:#00a651}.bus.SDA{border-left-color:#f5b716}.bus.LSD{border-left-color:#d42e12}
-.bus.next{border-top-color:var(--ink);border-right-color:var(--ink);border-bottom-color:var(--ink)}
-.setrow button{background:var(--go);color:var(--goink)}
-#walk[aria-pressed=true]{background:#1b66b8;border-color:var(--rule);color:#fff}
-.opt-s+.opt-s{border-color:light-dark(#e2d0a8,#55402d)}
+.steps p,.rain p,.alert p,.hours,.sky,.opt small,.note,.add p,.live small,.steps>li:not([style])>div,.rain .skymap p,.rain .air-note{font-size:1rem}
+#walk[aria-pressed=true]{background:#1b66b8;border-color:#1b66b8;color:#fff}
+.opt-s+.opt-s{border-color:light-dark(#d5ddd8,#3a4640)}
 .opt-s:hover,.opt-s[aria-selected=true]{background:var(--tint)}
-.opt-s small{color:var(--dim)}
-/* Old-map tint for the streets only; the route and labels keep their real colours. */
-#streets{filter:sepia(.38) saturate(1.15)}
+.opt-s small{color:var(--dim);font-size:.9375rem}
+.skypic{border:2px solid var(--rule)}
+#windpause{position:absolute;right:8px;bottom:8px;min-height:32px;padding:2px 12px;font-size:.9375rem;z-index:1}
+@media(prefers-reduced-motion:reduce){#windpause{display:none}}
+/* A white sticker edge keeps the otter's dark outlines visible at night. */
+@media(prefers-color-scheme:dark){.header-art{filter:drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff)}}
