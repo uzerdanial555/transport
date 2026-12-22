@@ -77,6 +77,10 @@ test('busy half-hours join into windows', () => {
   const h = 30 * MIN;
   assert.deepEqual(busyWindows([{ from: 3 * h, level: 'h' }, { from: 0, level: 'h' }, { from: h, level: 'h' }, { from: 2 * h, level: 'm' }]), [[0, 2 * h], [3 * h, 4 * h]]);
 });
+test('the key also works under the name LTADataMall', async () => {
+  delete process.env.LTA_ACCOUNT_KEY; process.env.LTADataMall = 'test-lta';
+  try { assert.equal((await call([trainRide()])).status, 200); } finally { delete process.env.LTADataMall; }
+});
 test('one failed lookup leaves the others working', async () => {
   over = p => (p.startsWith('PCD') ? new Response('', { status: 500 }) : undefined);
   const r = await call([busRide, trainRide()]);

@@ -1,7 +1,7 @@
 // POST {rides: [{kind: 'bus'|'train', line, name, lat, lng, headsign, at}]} -> {at, rides}
 // Live bus arrivals and station crowd levels from LTA. The key stays on the server.
 import { inSingapore, readJson, refuse, reply } from '../lib/guard.js';
-import { lookUp } from '../lib/lta.js';
+import { lookUp, ltaKey } from '../lib/lta.js';
 
 const text = (v, max) => typeof v === 'string' && v.trim() !== '' && v.length <= max;
 
@@ -14,7 +14,7 @@ function valid(r) {
 export async function POST(request) {
   const refused = refuse(request);
   if (refused) return refused;
-  if (!process.env.LTA_ACCOUNT_KEY) return reply(503, { error: 'no_lta_key' });
+  if (!ltaKey()) return reply(503, { error: 'no_lta_key' });
   const rides = (await readJson(request))?.rides;
   if (!Array.isArray(rides) || !rides.length || rides.length > 8 || !rides.every(valid)) return reply(400, { error: 'bad_rides' });
   try {
