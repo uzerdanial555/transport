@@ -2,7 +2,7 @@
 // Change VERSION when icons, street files or the MRT map change; pages, scripts and styles update by themselves.
 const VERSION = 'v9';
 const PAGES = ['/bus.html', '/mrt.html'];
-const SHELL = ['/', ...PAGES, '/style.css', '/trip.js', '/peak.js', '/stations.js', '/stops.js', '/page.js', '/bus.js', '/mrt.js', '/mrt.svg', '/live.js', '/walk.js', '/sun.js', '/sky.js', '/map.js', '/app.js', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/apple-touch-icon.png', '/streets-main.json', '/streets-small.json'];
+const SHELL = ['/', ...PAGES, '/style.css', '/trip.js', '/peak.js', '/stations.js', '/stops.js', '/page.js', '/stats.js', '/bus.js', '/mrt.js', '/mrt.svg', '/live.js', '/walk.js', '/sun.js', '/sky.js', '/map.js', '/app.js', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/apple-touch-icon.png', '/streets-main.json', '/streets-small.json'];
 const FIXED = /^\/(icons\/|streets-|mrt\.svg)/;
 
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
@@ -10,7 +10,7 @@ self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Prom
 
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.origin !== location.origin || (url.pathname.startsWith('/api/') && url.pathname !== '/api/stops')) return;
+  if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/_vercel/') || (url.pathname.startsWith('/api/') && url.pathname !== '/api/stops')) return;
   // The list of bus stops is kept too, so stops can be found offline. Their times never are.
   const key = e.request.mode !== 'navigate' || FIXED.test(url.pathname) ? e.request : PAGES.includes(url.pathname) ? url.pathname : '/';
   const fresh = async () => {

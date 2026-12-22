@@ -47,6 +47,7 @@ A train-first public transport planner for Singapore. Installable on a phone, wi
 - The sky picture shows NEA's wind stations (readings every minute, 10-minute averages) and where the sun and moon really are. The moon is drawn in its real phase.
 - Station suggestions come from a list inside the app, so nothing is sent while typing. Favourite places are kept in the browser's own storage on that device.
 - Bus stop searches and "Stops near me" run on the phone against the downloaded list, so neither the words nor the location are sent. LTA is asked only for the stops shown. Saved stops stay in the browser.
+- Vercel Web Analytics counts visits to each page. `public/stats.js` removes everything after the page name first, so searches, stops and places are never sent, and it sends nothing for browsers with Do Not Track or Global Privacy Control on. To stop it, turn off Web Analytics in Vercel.
 - Weather lookups use coordinates rounded to about 1 km.
 
 ## Test
