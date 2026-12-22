@@ -8,7 +8,9 @@ const plural=(n,w)=>n+' '+w+(n===1?'':'s');
 const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
 const isHome=s=>/^(my )?(home|house)$/i.test(s.trim()),nice=s=>isHome(s)?'Home':isMe(s)?'My location':s;
 const addr=s=>/^\d{6}$/.test(s)?'Singapore '+s:/singapore/i.test(s)?s:s+', Singapore';
-const place=async s=>isMe(s)?locate():{text:addr(isHome(s)?store.get('home',''):s)};
+// Favourite places, kept only on this device: [{name, at}], where at is the address to search for.
+const favs=()=>{const f=store.get('saved',[]);return Array.isArray(f)?f.filter(x=>x&&typeof x.name==='string'&&typeof x.at==='string'):[]},same=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase(),fav=s=>favs().find(x=>same(x.name,s));
+const place=async s=>isMe(s)?locate():{text:addr(isHome(s)?store.get('home',''):fav(s)?.at??s)};
 let run=0,state=null;
 
 // ---- Routes: this site's own server, which holds the Google key.
@@ -157,7 +159,7 @@ async function search(){
   if(!r.top){say('No public transport route found to “'+to+'” right now. Check the spelling, or try a postal code. Services may also have stopped for the night.');return}
   const list=[r.top,r.fastest,...r.others].filter(Boolean);
   state={from,to:nice(to),toRaw:to,now,list,fastest:r.fastest,sel:0,wx:null,live:null,asking:null,boxes:[]};
-  store.set('recent',[from,to].filter(x=>!isHome(x)&&!isMe(x)&&x!==store.get('home','')).concat(store.get('recent',[])).filter((x,i,a)=>a.indexOf(x)===i).slice(0,12));chips();
+  store.set('recent',[from,to].filter(x=>!isHome(x)&&!isMe(x)&&!fav(x)&&x!==store.get('home','')).concat(store.get('recent',[])).filter((x,i,a)=>a.indexOf(x)===i).slice(0,12));chips();
   say('');$('out').hidden=false;render();busy(false);getLive();
   const pts=list[0].legs.flatMap(l=>l.points),s=state;
   const ends=pts.length?[{name:'start',point:pts[0]},{name:'destination',point:pts.at(-1)}]:[];
@@ -194,7 +196,7 @@ function render(){
  const end=el('li',{},el('time',{textContent:hm(r.arriveMs)}),el('div',{},el('strong',{textContent:'Arrive: '+to})));end.style.setProperty('--c','var(--red)');rows.push(end);
  if(r.laterMs.length)rows.push(el('li',{},el('span'),el('div',{textContent:'Same route, leaving later: '+r.laterMs.map(hm).join(', ')})));
  $('steps').replaceChildren(...rows);
- $('gmap').hidden=isHome(state.toRaw)||isMe(state.toRaw)||state.toRaw===store.get('home','');$('gmap').href='https://www.google.com/maps/dir/?api=1&travelmode=transit&destination='+encodeURIComponent(addr(state.toRaw));
+ $('gmap').hidden=isHome(state.toRaw)||(fav(state.toRaw)&&!same(fav(state.toRaw).at,state.toRaw))||isMe(state.toRaw)||state.toRaw===store.get('home','');$('gmap').href='https://www.google.com/maps/dir/?api=1&travelmode=transit&destination='+encodeURIComponent(addr(state.toRaw));
  live();rain();draw();if(walking){map.follow(true);$('centre').hidden=true;guide()}
 }
 
@@ -285,10 +287,14 @@ let active='from';
 function pick(i){active=i;for(const k of['from','to'])$(k).closest('.field').classList.toggle('on',k===i);if(!editing)$('fills').textContent='Tap a place to fill '+(i==='from'?'From':'To')}
 // Hold any place to shake the list, then tap places to remove them. Built-in ones can be put back.
 let editing=false,held=false,holding=0;
-const builtin=()=>PRESETS.filter(x=>!store.get('hidden',[]).includes(x)),olds=()=>store.get('recent',[]).filter(x=>!builtin().includes(x)).slice(0,3);
+let bin=[];
+const builtin=()=>PRESETS.filter(x=>!store.get('hidden',[]).includes(x)&&!fav(x)),olds=()=>store.get('recent',[]).filter(x=>!builtin().includes(x)&&!fav(x)).slice(0,3);
+// Everything the suggestions may offer besides stations.
+const mine=()=>['My location',...(store.get('home','')?['Home']:[]),...favs().map(f=>f.name),...builtin(),...olds()];
 function edit(on){editing=on;chips()}
 function remove(t){
- const at=[...$('chips').children].findIndex(b=>b.dataset.t===t);store.set('recent',olds().filter(x=>x!==t));
+ const at=[...$('chips').children].findIndex(b=>b.dataset.t===t),f=fav(t);if(f){bin.push(f);store.set('saved',favs().filter(x=>x.name!==f.name))}
+ store.set('recent',store.get('recent',[]).filter(x=>!same(x,t)));
  if(PRESETS.includes(t))store.set('hidden',[...new Set([...store.get('hidden',[]),t])]);
  chips();const b=$('chips').children;b[Math.min(at,b.length-1)]?.focus();$('gone').textContent=t+' removed'}
 function hold(e){held=false;clearTimeout(holding);if(editing||e.button)return;const x=e.clientX,y=e.clientY,b=e.currentTarget,stop=()=>{clearTimeout(holding);b.removeEventListener('pointermove',move)},move=m=>{if(Math.hypot(m.clientX-x,m.clientY-y)>10)stop()};
@@ -296,17 +302,56 @@ function hold(e){held=false;clearTimeout(holding);if(editing||e.button)return;co
  holding=setTimeout(()=>{held=true;navigator.vibrate?.(15);editing=true;marks()},500)}
 // Marks the buttons already there, so the one under your finger isn't swapped out mid-press.
 function marks(){
- $('chips').classList.toggle('edit',editing);$('editchips').textContent=editing?'Done':'Edit';$('putback').hidden=!editing||!store.get('hidden',[]).length;
+ $('chips').classList.toggle('edit',editing);$('editchips').textContent=editing?'Done':'Edit';$('putback').hidden=!editing||!(store.get('hidden',[]).length||bin.length);$('addform').hidden=!editing;
  for(const b of $('chips').children){const t=b.dataset.t,fixed=t==='My location';b.disabled=editing&&fixed;if(editing&&!fixed)b.setAttribute('aria-label','Remove '+t);else b.removeAttribute('aria-label')}
- if(editing)$('fills').textContent='Tap a place to remove it';else pick(active)}
-$('editchips').onclick=()=>edit(!editing);$('putback').onclick=()=>{store.set('hidden',[]);chips()};
+ if(editing)$('fills').textContent='Tap a place to remove it, or add one below';else pick(active)}
+$('editchips').onclick=()=>edit(!editing);$('putback').onclick=()=>{store.set('saved',[...favs(),...bin.filter(x=>!fav(x.name))]);bin=[];store.set('hidden',[]);chips()};
+$('addform').onsubmit=e=>{
+ e.preventDefault();const at=$('addplace').value.trim(),name=$('addname').value.trim()||at,note=t=>{$('addnote').textContent=t};
+ if(!at){note('Type a place first.');$('addplace').focus();return}
+ if([at,name].some(isHome)){note('Use “Set home address” at the bottom of the page for home.');return}
+ if([at,name].some(isMe)){note('My location is always in the list.');return}
+ if(fav(name)||builtin().some(x=>same(x,name))){note(name+' is already in your places. Pick another name.');return}
+ store.set('saved',[...favs(),{name,at:fav(at)?.at??at}]);
+ if(!fav(name)){note('Couldn’t save. Private browsing or full storage can block it.');return}
+ // Asks the browser not to clear it when the phone runs low on space.
+ navigator.storage?.persist?.().catch(()=>{});
+ bin=bin.filter(x=>!same(x.name,name));$('addplace').value=$('addname').value='';chips();note(name+' added. Saved only on this phone or computer.')};
 document.addEventListener('pointerdown',e=>{if(editing&&!e.target.closest('#places'))edit(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&editing)edit(false)});
 function chips(){
- $('chips').replaceChildren(...['My location',...builtin(),...olds()].map((t,i)=>{const b=el('button',{type:'button',textContent:t,oncontextmenu:e=>e.preventDefault(),onclick(){
+ $('chips').replaceChildren(...['My location',...favs().map(f=>f.name),...builtin(),...olds()].map((t,i)=>{const b=el('button',{type:'button',textContent:t,oncontextmenu:e=>e.preventDefault(),onclick(){
   if(held){held=false;return}if(editing)return remove(t);
-  $(active).value=t;const other=active==='from'?'to':'from';
-  if($(other).value.trim())search();else pick(other)}});b.dataset.t=t;b.style.setProperty('--i',i%3);if(i)b.addEventListener('pointerdown',hold);return b}));marks()}
+  fill(t)}});b.dataset.t=t;b.style.setProperty('--i',i%3);if(i)b.addEventListener('pointerdown',hold);return b}));marks()}
+
+const fill=t=>{$(active).value=t;const other=active==='from'?'to':'from';if($(other).value.trim())search();else pick(other)};
+
+// ---- Suggestions while typing: the person's own places and every MRT and LRT station. Nothing typed is sent anywhere.
+function offer(input,chosen){
+ const list=el('div',{className:'sugg',id:input.id+'-list',hidden:true}),opts=()=>[...list.children];let at=-1;
+ list.setAttribute('role','listbox');list.setAttribute('aria-label','Suggestions');input.closest('.input-box').append(list);
+ for(const[k,v]of[['role','combobox'],['aria-autocomplete','list'],['aria-expanded','false'],['aria-controls',list.id]])input.setAttribute(k,v);
+ const close=()=>{list.hidden=true;at=-1;input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant')};
+ const mark=i=>{at=i;opts().forEach((o,k)=>o.setAttribute('aria-selected',k===i));if(i<0)input.removeAttribute('aria-activedescendant');else input.setAttribute('aria-activedescendant',opts()[i].id)};
+ const take=t=>{input.value=t;close();chosen?.(t)};
+ input.addEventListener('input',()=>{
+  const found=Trip.suggest(input.value,mine(),Date.now());if(!found.length||found.length===1&&same(found[0].label,input.value))return close();
+  list.replaceChildren(...found.map((x,i)=>{const o=el('div',{id:list.id+i,className:'opt-s',onclick:()=>take(x.label)},el('span',{textContent:x.label}));o.setAttribute('role','option');
+   if(x.lines)o.append(el('span',{className:'lines'},...x.lines.map(l=>el('i',{className:'l-'+l,textContent:l}))));else o.append(el('small',{textContent:fav(x.label)?'Favourite':'Your places'}));return o}));
+  list.hidden=false;input.setAttribute('aria-expanded','true');mark(-1)});
+ // Keeps the box focused while a suggestion is tapped, so the list doesn't vanish first.
+ list.addEventListener('pointerdown',e=>e.preventDefault());list.addEventListener('mousedown',e=>e.preventDefault());
+ input.addEventListener('blur',close);
+ input.addEventListener('keydown',e=>{
+  if(list.hidden)return;const n=opts().length;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();mark(e.key==='ArrowDown'?(at+1)%n:(at<1?n:at)-1)}
+  else if(e.key==='Enter'){if(at>=0){e.preventDefault();take(opts()[at].firstChild.textContent)}else close()}
+  else if(e.key==='Escape'){e.stopPropagation();close()}});
+}
+for(const i of['from','to'])offer($(i),t=>{pick(i);const other=i==='from'?'to':'from';if(!$(other).value.trim())$(other).focus();else{$(i).blur();fill(t)}});
+offer($('addplace'),()=>$('addname').focus());
+// Leaves room for the suggestions above the phone's keyboard, once it has slid up.
+$('addplace').addEventListener('focus',()=>setTimeout(()=>{if(document.activeElement===$('addplace'))$('addform').scrollIntoView({block:'start'})},300));
 
 $('form').onsubmit=e=>{e.preventDefault();search()};$('again').onclick=()=>{if(state){$('from').value=state.from;$('to').value=state.toRaw}search()};
 for(const i of['from','to'])for(const t of['focus','pointerdown','input'])$(i).addEventListener(t,()=>pick(i));

@@ -26,10 +26,14 @@
 <circle cx="320" cy="140" r="8"/><circle cx="480" cy="140" r="8"/><circle cx="240" cy="220" r="7"/>
 </g></svg>
 <div class="header-in"><h1>Da Map <small>public transport</small></h1>
-<form id="form"><div class="stops"><div class="field field-from"><label for="from">From</label><div class="input-box"><input id="from" autocomplete="off" placeholder="Place, postal code or home"></div></div>
-<div class="field field-to"><label for="to">To</label><div class="input-box"><input id="to" autocomplete="off" placeholder="Place, postal code or home" enterkeyhint="search"></div></div></div>
+<form id="form"><div class="stops"><div class="field field-from"><label for="from">From</label><div class="input-box"><input id="from" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" placeholder="Place, postal code or home"></div></div>
+<div class="field field-to"><label for="to">To</label><div class="input-box"><input id="to" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" placeholder="Place, postal code or home" enterkeyhint="search"></div></div></div>
 <button id="go">Find route</button></form>
-<div id="places"><div class="fillbar"><p class="fills" id="fills"></p><button type="button" id="editchips">Edit</button></div><div class="chips" id="chips"></div><button type="button" id="putback" hidden>Put back removed places</button><span class="sr" id="gone" role="status"></span></div></div></header>
+<div id="places"><div class="fillbar"><p class="fills" id="fills"></p><button type="button" id="editchips">Edit</button></div><div class="chips" id="chips"></div><button type="button" id="putback" hidden>Put back removed places</button>
+<form class="add" id="addform" hidden><strong>Add a favourite place</strong>
+<div><label for="addplace">Place, address or postal code</label><div class="input-box"><input id="addplace" maxlength="120" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false"></div></div>
+<div><label for="addname">Name to show (optional)</label><input id="addname" maxlength="30" autocomplete="off" placeholder="Gym, school, Grandma"></div>
+<button id="addgo">Add place</button><p id="addnote" role="status">Saved only on this phone or computer.</p></form><span class="sr" id="gone" role="status"></span></div></div></header>
 <main>
 <div id="alerts" role="status" hidden></div>
 <p class="note" id="alertsat"></p>
@@ -49,6 +53,7 @@
 <footer><button type="button" id="sethome">Set home address</button><button type="button" id="notify">Turn on alerts</button><button type="button" id="install" hidden>Install app</button></footer></main>
 <script src="/trip.js"></script>
 <script src="/peak.js"></script>
+<script src="/stations.js"></script>
 <script src="/live.js"></script>
 <script src="/walk.js"></script>
 <script src="/sun.js"></script>
