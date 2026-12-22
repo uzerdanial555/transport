@@ -43,7 +43,7 @@
 <div class="map-frame" id="frame"><canvas id="streets" aria-hidden="true"></canvas><svg id="map" role="img"></svg></div><div class="zoom"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">−</button><button type="button" id="zfit">Whole route</button><button type="button" id="walk" aria-pressed="false">Walking mode</button><button type="button" id="centre" hidden>Back to me</button></div>
 <p class="note credit"><img src="https://www.onemap.gov.sg/web-assets/images/logo/om_logo.png" alt="" width="20" height="20" referrerpolicy="no-referrer"> <a href="https://www.onemap.gov.sg/" target="_blank" rel="noopener">OneMap</a> © contributors | <a href="https://www.sla.gov.sg/" target="_blank" rel="noopener">Singapore Land Authority</a></p>
 <p class="note"><span id="mapnote">Drag to move, pinch or use + and − to zoom.</span> <a id="gmap" target="_blank" rel="noopener">Open in Google Maps</a></p>
-<p class="note">Backup streets © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Route times from Google Maps. Live bus times and crowd levels from <a href="https://datamall.lta.gov.sg/" target="_blank" rel="noopener">LTA DataMall</a>. Weather from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>, at the start and end of the trip. PM2.5 from <a href="https://www.nea.gov.sg/haze" target="_blank" rel="noopener">NEA</a> through data.gov.sg.</p></section>
+<p class="note">Backup streets © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Route times from Google Maps. Live bus times and crowd levels from <a href="https://datamall.lta.gov.sg/" target="_blank" rel="noopener">LTA DataMall</a>. Weather from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>, at the start and end of the trip. PM2.5 and wind from <a href="https://www.nea.gov.sg/haze" target="_blank" rel="noopener">NEA</a> through data.gov.sg.</p></section>
 <section class="pane-steps"><ol class="steps" id="steps"></ol></section></div>
 </div>
 <footer><button type="button" id="sethome">Set home address</button><button type="button" id="notify">Turn on alerts</button><button type="button" id="install" hidden>Install app</button></footer></main>
@@ -52,6 +52,7 @@
 <script src="/live.js"></script>
 <script src="/walk.js"></script>
 <script src="/sun.js"></script>
+<script src="/sky.js"></script>
 <script src="/map.js"></script>
 <script src="/app.js"></script>
 </body></html>

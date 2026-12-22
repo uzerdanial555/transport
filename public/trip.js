@@ -271,7 +271,7 @@ Trip.skyAt=(place,ms,now)=>{
  if(!o){const near=(place?.skies||[]).filter(x=>x.sky&&Math.abs(x.at-ms)<=36e5).sort((a,b)=>Math.abs(a.at-ms)-Math.abs(b.at-ms))[0];o=near?.sky}
  const w=o&&Trip.skyWords(o.code,o.day);if(!o)return null;
  const n=v=>typeof v==='number';
- return{icon:w?.[0]||'',text:[w?.[1],Math.round(o.temp)+'°C',n(o.feels)?`feels like ${Math.round(o.feels)}°C`:'',n(o.humid)?`humidity ${Math.round(o.humid)}%`:'',n(o.wind)?Math.round(o.wind)<2?'no wind':`${o.wind>=39?'strong ':''}wind ${Math.round(o.wind)} km/h`+(n(o.from)?' from the '+Trip.compassWord(o.from):''):''].filter(Boolean).join(', ')};
+ return{icon:w?.[0]||'',text:[w?.[1],Math.round(o.temp)+'°C',n(o.feels)?`feels like ${Math.round(o.feels)}°C`:'',n(o.humid)?`humidity ${Math.round(o.humid)}%`:''].filter(Boolean).join(', ')};
 };
 
 // NEA's 1-hour PM2.5 bands (ug/m3): 0-55 Normal, 56-150 Elevated, 151-250 High, 251 and above Very high.

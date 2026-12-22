@@ -64,6 +64,12 @@ async function air(){
  try{const r=await fetch('https://api-open.data.gov.sg/v2/real-time/api/pm25',{signal:AbortSignal.timeout(10000)});return r.ok?await r.json():null}catch{return null}
 }
 
+// NEA's wind stations, for the little sky picture. No location is sent.
+async function breeze(){
+ try{const[a,b]=await Promise.all(['wind-direction','wind-speed'].map(k=>fetch('https://api-open.data.gov.sg/v2/real-time/api/'+k,{signal:AbortSignal.timeout(10000)}).then(r=>{if(!r.ok)throw 0;return r.json()})));return Trip.winds(a,b,Date.now())}catch{return null}
+}
+const skymap=Trip.skyMap();
+
 // ---- Live LTA data for the chosen route: refreshed every 30 seconds while the page is open, for up to 20 minutes.
 const LTA={no_lta_key:'Live bus times and crowd levels are off. Add LTA_ACCOUNT_KEY in Vercel, then redeploy.',lta_key_refused:'LTA refused the key. Check LTA_ACCOUNT_KEY in Vercel, then redeploy.',offline:'You seem to be offline, so there is no live LTA data.'};
 async function getLive(){
@@ -155,6 +161,7 @@ async function search(){
   say('');$('out').hidden=false;render();busy(false);getLive();
   const pts=list[0].legs.flatMap(l=>l.points),s=state;
   const ends=pts.length?[{name:'start',point:pts[0]},{name:'destination',point:pts.at(-1)}]:[];
+  breeze().then(d=>{if(state===s){s.breeze=d;rain()}});
   if(ends.length)air().then(d=>{if(state===s){s.air=ends.map(e=>Trip.pmAt(d,e.point,Date.now()));rain()}});
   const wx=ends.length?await weather(ends):{failed:'The route has no map points.',places:[]};
   if(state===s){s.wx=wx;rain()}
@@ -223,7 +230,11 @@ function rain(){
  const airBits=!pm?[]:!got.length?[el('p',{className:'air-note',textContent:'Couldn’t get NEA’s PM2.5 reading right now.'})]:[
   el('ul',{className:'air'},...pm.map((x,i)=>x&&el('li',{className:x.colour},el('strong',{textContent:`PM2.5 ${x.value} ${x.word}`}),` ${i?'Destination':'Start'}, ${x.region}`)).filter(Boolean)),
   el('p',{className:'air-note',textContent:(worst>250?'Very hazy. Keep time outdoors to a minimum. ':worst>150?'Hazy. Cut down on time outdoors. ':worst>55?'A bit hazy. Go easy on hard exercise outdoors. ':'')+'NEA reading at '+hm(got[0].at)+', not a forecast.'})];
- box.replaceChildren(el('h2',{textContent:head}),...(skies.length?[el('ul',{className:'sky'},...skies)]:[]),...airBits,el('p',{textContent:'Whole trip, '+span+(wx.failed?'. Some weather data is missing: '+wx.failed:'')}),
+ // The forecast's wind stands in when NEA's stations can't be read.
+ const here=wx.places[0]?.sky,spare=typeof here?.wind==='number'&&typeof here.from==='number'?{list:[{point:[1.35,103.82],kmh:here.wind,from:here.from}]}:null,winds=state.breeze||(state.breeze===null?spare:null);
+ skymap.show({winds,now:Date.now(),code:here?.code,ends:[r.legs.find(l=>l.points.length)?.points[0],r.legs.findLast(l=>l.points.length)?.points.at(-1)].filter(Boolean),note:winds?'':state.breeze===undefined?'Checking the wind…':'Couldn’t get the wind right now.'});
+ if(winds)skymap.el.lastChild.append(state.breeze?` NEA wind stations at ${hm(state.breeze.at)}.`:' Wind from the weather forecast.');
+ box.replaceChildren(el('h2',{textContent:head}),...(skies.length?[el('ul',{className:'sky'},...skies)]:[]),...airBits,skymap.el,el('p',{textContent:'Whole trip, '+span+(wx.failed?'. Some weather data is missing: '+wx.failed:'')}),
   el('ul',{className:'hours'},...a.hours.map(h=>el('li',{textContent:`${hm(h.startMs)} hour: ${word[h.level]}`+(h.level==='dry'||h.level==='unknown'||!h.place?'':` at ${h.place}`)+(h.probability==null?'':` (${h.probability}%)`)}))));
 }
 

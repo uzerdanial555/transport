@@ -41,6 +41,7 @@ A train-first public transport planner for Singapore. Installable on a phone, wi
 - The map shows OneMap tiles, so OneMap can see roughly which area is on screen. The streets-*.json files are the backup when tiles can't load.
 - Walking mode turns the map with the phone's compass and points to the next part of the path. The turns come from Google; the direction is worked out on the phone.
 - The sun side of each ride is worked out from the sun's position and the route's direction. It is left out at night, underground and when the forecast is cloudy or wet.
+- The sky picture shows NEA's wind stations (readings every minute, 10-minute averages) and where the sun and moon really are. The moon is drawn in its real phase.
 - Weather lookups use coordinates rounded to about 1 km.
 
 ## Test
