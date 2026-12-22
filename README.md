@@ -1,6 +1,6 @@
 # Dan's map
 
-A train-first public transport planner for Singapore. Installable on a phone, with a street map, live location, rain for the whole trip and peak-hour warnings.
+A train-first public transport planner for Singapore. Installable on a phone, with a street map, live location, live bus times, rain for the whole trip and crowd levels.
 
 ## Deploy on Vercel
 
@@ -11,6 +11,7 @@ A train-first public transport planner for Singapore. Installable on a phone, wi
    | Name | Needed | What it does |
    |---|---|---|
    | `GOOGLE_MAPS_API_KEY` | Yes | Looks up routes. Stays on the server. |
+   | `LTA_ACCOUNT_KEY` | For live data | [LTA DataMall](https://datamall.lta.gov.sg/) account key, for live bus times and crowd levels. Stays on the server. |
    | `APP_PASSCODE` | Strongly advised | Asked for once per device. Without it, anyone who finds the site can use your Google quota. |
 
 4. Redeploy so the variables take effect.
@@ -22,10 +23,12 @@ A train-first public transport planner for Singapore. Installable on a phone, wi
 
 ## How it works
 
-- `api/route.js` is the only server code. It sends the two places to Google and returns the routes.
+- `api/route.js` sends the two places to Google and returns the routes. `api/live.js` asks LTA about the buses and stations on the chosen route.
+- Live bus times refresh every 30 seconds while the page is open, for up to 20 minutes after a search.
+- Station crowd levels are LTA's live reading for trains leaving within 15 minutes, and LTA's half-hourly forecast after that. They describe the station, not each train.
 - `public/` is the app: plain HTML, CSS and JavaScript, with no build step.
 - Routes are ranked by fewest changes, then fewer buses, then shorter time, then less walking.
-- Peak hours are usual times (weekdays, not public holidays), not a live crowd count. Holiday dates in `public/peak.js` run to the end of 2027.
+- Where LTA has no data, the app falls back to usual peak times (weekdays, not public holidays) and says so. Holiday dates in `public/peak.js` run to the end of 2027.
 - Offline, the app opens but can't look up new routes. Old results are never shown as new.
 
 ## Privacy
@@ -42,4 +45,4 @@ npm test
 
 ## Credits
 
-Streets © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the ODbL. Weather by [Open-Meteo](https://open-meteo.com/), CC BY 4.0. Routes by Google Maps.
+Streets © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the ODbL. Weather by [Open-Meteo](https://open-meteo.com/), CC BY 4.0. Routes by Google Maps. Bus arrivals, crowd levels and station codes from [LTA DataMall](https://datamall.lta.gov.sg/).

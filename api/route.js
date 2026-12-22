@@ -1,15 +1,8 @@
 // POST {from, to} -> {routes} from Google's Routes API. The key stays on the server.
 // A place is {text} or {lat, lng}. Nothing about a trip is logged or stored.
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { inSingapore, readJson, refuse, reply } from '../lib/guard.js';
 
 const MASK = 'routes.duration,routes.legs.steps.travelMode,routes.legs.steps.staticDuration,routes.legs.steps.polyline.encodedPolyline,routes.legs.steps.transitDetails';
-const reply = (status, body) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
-const hash = s => createHash('sha256').update(s).digest();
-
-// The page URI-encodes the passcode, because headers cannot carry every character.
-function passcode(request) {
-  try { return decodeURIComponent(request.headers.get('x-app-passcode') ?? ''); } catch { return ''; }
-}
 
 function place(p) {
   if (typeof p?.text === 'string') {
@@ -17,26 +10,15 @@ function place(p) {
     return text && text.length <= 200 ? { address: text } : null;
   }
   const { lat, lng } = p ?? {};
-  const inSingapore = Number.isFinite(lat) && Number.isFinite(lng) && lat > 1.15 && lat < 1.48 && lng > 103.59 && lng < 104.1;
-  return inSingapore ? { location: { latLng: { latitude: lat, longitude: lng } } } : null;
+  return inSingapore(lat, lng) ? { location: { latLng: { latitude: lat, longitude: lng } } } : null;
 }
 
 export async function POST(request) {
-  const site = request.headers.get('sec-fetch-site');
-  if (site && site !== 'same-origin') return reply(403, { error: 'forbidden' });
+  const refused = refuse(request);
+  if (refused) return refused;
   const key = process.env.GOOGLE_MAPS_API_KEY;
   if (!key) return reply(503, { error: 'no_key' });
-  const code = process.env.APP_PASSCODE;
-  if (code && !timingSafeEqual(hash(passcode(request)), hash(code))) return reply(401, { error: 'passcode' });
-
-  let body;
-  try {
-    const raw = await request.text();
-    if (raw.length > 2000) return reply(413, { error: 'bad_place' });
-    body = JSON.parse(raw);
-  } catch {
-    return reply(400, { error: 'bad_place' });
-  }
+  const body = await readJson(request);
   const origin = place(body?.from), destination = place(body?.to);
   if (!origin || !destination) return reply(400, { error: 'bad_place' });
 

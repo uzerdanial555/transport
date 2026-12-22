@@ -25,8 +25,8 @@ const FIX={
  loc_away:'You seem to be outside Singapore, so type a place instead.'};
 const explain=e=>FIX[e?.code]||'Something went wrong. Try again in a moment.';
 
-async function getRoutes(from,to){
- let r;try{r=await fetch('/api/route',{method:'POST',headers:{'Content-Type':'application/json','X-App-Passcode':encodeURIComponent(store.get('pass',''))},body:JSON.stringify({from,to})})}catch{throw{code:'offline'}}
+async function ask(path,body){
+ let r;try{r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-App-Passcode':encodeURIComponent(store.get('pass',''))},body:JSON.stringify(body)})}catch{throw{code:'offline'}}
  let d={};try{d=await r.json()}catch{}
  if(!r.ok)throw{code:d.error||'google_down'};
  return d;
@@ -54,6 +54,37 @@ async function weather(points){
  }catch{return{failed:'the weather service didn’t answer.',places:points.map(p=>({name:p.name,current:null,forecasts:null}))}}
 }
 
+// ---- Live LTA data for the chosen route: refreshed every 30 seconds while the page is open, for up to 20 minutes.
+const LTA={no_lta_key:'Live bus times and crowd levels are off. Add LTA_ACCOUNT_KEY in Vercel, then redeploy.',lta_key_refused:'LTA refused the key. Check LTA_ACCOUNT_KEY in Vercel, then redeploy.',offline:'You seem to be offline, so there is no live LTA data.'};
+async function getLive(){
+ const s=state,sel=s?.sel;if(!s)return;const r=s.list[sel],want=Trip.liveAsk(r);
+ if(!want.length||s.asking===sel)return;s.asking=sel;
+ let got;try{const d=await ask('/api/live',{rides:want.map(w=>w.ask)});got={at:Date.now(),rides:Object.fromEntries(want.map((w,i)=>[w.leg,d.rides?.[i]??null]))}}
+ catch(e){got={error:e?.code||'lta_down'}}
+ if(s.asking===sel)s.asking=null;
+ if(state!==s||s.sel!==sel)return;
+ // A failed refresh keeps the last answer for two minutes; its times still count down.
+ if(got.error&&s.live?.rides&&Date.now()-s.live.at<12e4)return;
+ s.live=got;live();
+}
+const canRefresh=()=>state&&!document.hidden&&Date.now()-state.now<20*6e4&&!['no_lta_key','lta_key_refused'].includes(state.live?.error);
+setInterval(()=>{if(canRefresh())getLive();else if(state)live()},30000);
+document.addEventListener('visibilitychange',()=>{if(canRefresh())getLive()});
+
+function live(){
+ const r=state.list[state.sel],L=state.live,now=Date.now(),stale=L?.rides&&now-L.at>12e4;
+ r.legs.forEach((l,i)=>{
+  const box=state.boxes?.[i];if(!box||l.vehicle!=='BUS')return;
+  if(!L){box.replaceChildren('Checking live bus times…');return}
+  if(L.error){box.replaceChildren(LTA[L.error]?'No live bus times':'Live bus times aren’t available right now');return}
+  if(stale){box.replaceChildren('Live times are out of date. Tap Check again.');return}
+  const b=Trip.busTimes(r.legs,i,L.rides[i],now);
+  if(b.state==='unknown'||b.state==='none'){box.replaceChildren(b.state==='none'?'LTA has no live estimate for this bus right now':'No live times for this stop');return}
+  box.replaceChildren(el('b',{textContent:'Live '}),...b.buses.map(x=>el('span',{className:'bus'+(x===b.pick?' next':'')+(x.load?' '+x.load:''),textContent:(x.min?x.min+' min':'Arriving')+(x.text?', '+x.text:'')+(x.tracked?'':', timetable')})),
+   el('small',{textContent:[{ok:'The outlined bus is the first you can catch.',missed:'These leave before you can walk there.',early:'You reach this stop after these buses. Check again closer to the time.'}[b.state],b.mixed&&'This stop has buses in both directions, so check the sign.','As of '+hm(L.at)+'.'].filter(Boolean).join(' ')}))});
+ crowd(r);
+}
+
 function say(t){$('msg').textContent=t;$('msg').hidden=!t}
 function busy(b){for(const i of['go','again'])$(i).disabled=b;$('go').textContent=b?'Checking…':'Find route'}
 
@@ -63,12 +94,12 @@ async function search(){
  const mine=++run;$('setup').hidden=true;busy(true);$('out').hidden=true;state=null;say('Finding routes to '+nice(to)+'…');
  try{
   const A=await place(from),B=await place(to);if(mine!==run)return;
-  const d=await getRoutes(A,B),now=Date.now(),r=Trip.rank(Trip.normaliseRoutes(d,now));if(mine!==run)return;
+  const d=await ask('/api/route',{from:A,to:B}),now=Date.now(),r=Trip.rank(Trip.normaliseRoutes(d,now));if(mine!==run)return;
   if(!r.top){say('No public transport route found to “'+to+'” right now. Check the spelling, or try a postal code. Services may also have stopped for the night.');return}
   const list=[r.top,r.fastest,...r.others].filter(Boolean);
-  state={from,to:nice(to),toRaw:to,now,list,fastest:r.fastest,sel:0,wx:null};
+  state={from,to:nice(to),toRaw:to,now,list,fastest:r.fastest,sel:0,wx:null,live:null,asking:null,boxes:[]};
   store.set('recent',[from,to].filter(x=>!isHome(x)&&!isMe(x)&&x!==store.get('home','')).concat(store.get('recent',[])).filter((x,i,a)=>a.indexOf(x)===i).slice(0,12));chips();
-  say('');$('out').hidden=false;render();busy(false);
+  say('');$('out').hidden=false;render();busy(false);getLive();
   const pts=list[0].legs.flatMap(l=>l.points),s=state;
   const ends=pts.length?[{name:'start',point:pts[0]},{name:'destination',point:pts.at(-1)}]:[];
   const wx=ends.length?await weather(ends):{failed:'The route has no map points.',places:[]};
@@ -89,26 +120,33 @@ function render(){
   const tag=[i===0&&'Best match',x===fastest&&'Fastest'].filter(Boolean).join(', ');
   const b=el('button',{type:'button',className:'opt'},pills,el('b',{textContent:mins(x.durationS)}),
    el('small',{textContent:[tag,t.length?(x.changes?plural(x.changes,'change'):'No changes'):'',`${hm(x.leaveMs)} to ${hm(x.arriveMs)}`,mins(x.walkS)+' walking'].filter(Boolean).join(' · ')}));
-  b.setAttribute('aria-pressed',i===sel);b.onclick=()=>{state.sel=i;render();$('opts').children[i].focus()};return b}));
- let t=r.leaveMs;
+  b.setAttribute('aria-pressed',i===sel);b.onclick=()=>{if(state.sel!==i){state.sel=i;state.live=null}render();getLive();$('opts').children[i].focus()};return b}));
+ let t=r.leaveMs;state.boxes=[];
  const rows=r.legs.map((l,i)=>{
   const walk=l.mode==='WALK',at=walk?t:l.departMs;t=walk?t+l.seconds*1000:l.arriveMs;
   const next=r.legs[i+1],box=el('div');
   if(walk)box.append(el('strong',{textContent:'Walk '+mins(l.seconds)}),el('p',{textContent:'to '+(next?next.from:to)}));
   else box.append(el('span',{className:'line'},pill(l),el('strong',{textContent:l.from})),el('p',{textContent:`Towards ${l.headsign||l.lineName}. ${plural(l.stops,'stop')}, ${mins(l.seconds)}.`}),el('p',{textContent:`Get off at ${l.to}, ${hm(l.arriveMs)}`}));
+  if(l.vehicle==='BUS')box.append(state.boxes[i]=el('p',{className:'live'}));
   const li=el('li',{className:walk?'walk':''},el('time',{textContent:hm(at)}),box);li.style.setProperty('--c',walk?'var(--dim)':col(l));return li});
  const end=el('li',{},el('time',{textContent:hm(r.arriveMs)}),el('div',{},el('strong',{textContent:'Arrive: '+to})));end.style.setProperty('--c','var(--red)');rows.push(end);
  if(r.laterMs.length)rows.push(el('li',{},el('span'),el('div',{textContent:'Same route, leaving later: '+r.laterMs.map(hm).join(', ')})));
  $('steps').replaceChildren(...rows);
  $('gmap').hidden=isHome(state.toRaw)||isMe(state.toRaw)||state.toRaw===store.get('home','');$('gmap').href='https://www.google.com/maps/dir/?api=1&travelmode=transit&destination='+encodeURIComponent(addr(state.toRaw));
- peak(r);rain();draw();
+ live();rain();draw();
 }
 
-function peak(r){
- const box=$('peak'),p=Trip.peak(r.legs),n=p.rides.length;box.hidden=!rides(r).length;box.classList.toggle('busy',n>0);
- const names=[...new Set(p.rides.map(l=>(l.vehicle==='BUS'?'Bus ':'')+l.line))].join(' and ');
- box.replaceChildren(el('h2',{textContent:n?'Peak hour. Likely crowded.':'Outside peak hours'}),
-  el('p',{textContent:(n?`Affects ${names}. `:'')+'Based on usual peak times, not a live crowd count.'+(p.holidaysKnown?'':' Public holidays not checked.')}));
+function crowd(r){
+ const box=$('peak'),L=state.live,now=Date.now(),fresh=L?.rides&&now-L.at<=12e4,c=Trip.crowd(r,fresh?L.rides:null,now);box.hidden=!c.rows.length;
+ if(!L&&Trip.liveAsk(r).length){box.classList.remove('busy');box.replaceChildren(el('h2',{textContent:'Checking crowds…'}));return}
+ box.classList.toggle('busy',c.level==='h'||c.level==='likely');
+ const head={h:'Crowded on this trip',likely:'Peak hour. Likely crowded.',m:'Moderately busy',l:'Not crowded',part:'Not crowded where LTA has data',off:'Outside usual peak hours'}[c.level];
+ const word=x=>x.source==='usual'?(x.level?'usual peak time':'no LTA data, outside usual peak'):{l:'not crowded',m:'moderate',h:'crowded'}[x.level]+(x.source==='live'?', live':', LTA forecast');
+ const busy=c.rows.filter((x,i,a)=>x.busy&&a.findIndex(y=>y.place===x.place&&y.name===x.name)===i);
+ box.replaceChildren(el('h2',{textContent:head}),
+  el('ul',{className:'hours'},...c.rows.map(x=>el('li',{textContent:`${x.name} at ${x.place}: ${word(x)}`}))),
+  ...busy.map(x=>el('p',{textContent:`Busiest at ${x.place} (${x.name}) today: `+x.busy.map(([a,b])=>hm(a)+' to '+hm(b)).join(', ')})),
+  el('p',{textContent:c.real?'From LTA. Train levels are for the station, not each train.':(L?.error&&LTA[L.error]||'No LTA crowd data right now.')+' Based on usual peak times.'+(Trip.peak(r.legs).holidaysKnown?'':' Public holidays not checked.')}));
 }
 
 function rain(){

@@ -1,0 +1,35 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import '../public/trip.js'; import '../public/peak.js'; import '../public/live.js';
+const M = 6e4, now = Date.parse('2026-12-21T06:00:00Z'); // Monday 14:00, off-peak
+const walk = m => ({ mode: 'WALK', seconds: m * 60 });
+const ride = (vehicle, line, from, dep, arr) => ({ mode: 'TRANSIT', vehicle, line, from, fromPoint: [1.3, 103.8], headsign: 'X', departMs: now + dep * M, arriveMs: now + arr * M });
+const at = (m, load = 'SEA') => ({ at: now + m * M, load, tracked: true });
+const legs = [walk(5), ride('BUS', '53', 'Stop', 6, 20), walk(2), ride('TRAIN', 'EW', 'Bugis', 25, 40), ride('BUS', '7', 'Other', 45, 50)];
+
+test('asks about buses and trains, keeping their place in the trip', () => {
+  assert.deepEqual(Trip.liveAsk({ legs }).map(x => [x.leg, x.ask.kind]), [[1, 'bus'], [3, 'train'], [4, 'bus']]);
+});
+test('picks the first bus you can walk to, with minutes rounded down', () => {
+  const b = Trip.busTimes(legs, 1, { next: [at(3.9), at(9.9), at(20)] }, now);
+  assert.deepEqual(b.buses.map(x => x.min), [3, 9, 20]);
+  assert.equal(b.pick.min, 9); assert.equal(b.state, 'ok');
+});
+test('buses you cannot use are called missed or too early, and gone ones are dropped', () => {
+  assert.equal(Trip.busTimes(legs, 1, { next: [at(2)] }, now).state, 'missed');
+  assert.equal(Trip.busTimes(legs, 4, { next: [at(2), at(30)] }, now).state, 'early');
+  assert.equal(Trip.busTimes(legs, 1, { next: [at(-2)] }, now).state, 'none');
+  assert.equal(Trip.busTimes(legs, 1, null, now).state, 'unknown');
+});
+test('crowd level comes from LTA first', () => {
+  const c = Trip.crowd({ legs }, { 1: { next: [at(3, 'LSD'), at(9, 'SEA')] }, 3: { level: 'm', live: false, busy: [[1, 2]] }, 4: { next: [] } }, now);
+  assert.deepEqual(c.rows.map(r => [r.level, r.source]), [['l', 'live'], ['m', 'forecast'], [null, 'usual']]);
+  assert.equal(c.level, 'm');
+});
+test('missing data is never called quiet', () => {
+  assert.equal(Trip.crowd({ legs }, null, now).level, 'off');
+  assert.equal(Trip.crowd({ legs }, { 3: { level: 'l', live: true } }, now).level, 'part');
+  const peak = legs.map(l => (l.departMs ? { ...l, departMs: l.departMs + 240 * M, arriveMs: l.arriveMs + 240 * M } : l));
+  assert.equal(Trip.crowd({ legs: peak }, null, now).level, 'likely');
+  assert.equal(Trip.crowd({ legs: peak }, { 3: { level: 'h', live: false } }, now).level, 'h');
+});

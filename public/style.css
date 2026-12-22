@@ -342,3 +342,9 @@ ol.steps{list-style:none;margin:0;padding:4px 0 0}
 footer{display:flex;flex-wrap:wrap;gap:8px;margin-top:32px}
 footer button{background:none;border-color:var(--rule);color:var(--ink)}
 @media(min-width:860px){#setup{grid-template-columns:minmax(0,1fr)}}
+.live{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.live small{flex-basis:100%;color:var(--dim)}
+.bus{border:2px solid var(--rule);border-left-width:6px;border-radius:6px;padding:2px 8px;font-size:15px}
+.bus.SEA{border-left-color:#00a651}.bus.SDA{border-left-color:#f5b716}.bus.LSD{border-left-color:#d42e12}
+.bus.next{border-top-color:var(--ink);border-right-color:var(--ink);border-bottom-color:var(--ink);font-weight:700}
+.rain .hours+p{margin-top:10px}
