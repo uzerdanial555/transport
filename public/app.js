@@ -72,9 +72,51 @@ async function getLive(){
  if(got.error&&s.live?.rides&&Date.now()-s.live.at<12e4)return;
  s.live=got;live();
 }
-const canRefresh=()=>state&&!document.hidden&&Date.now()-state.now<20*6e4&&!['no_lta_key','lta_key_refused'].includes(state.live?.error);
+const canRefresh=()=>state&&(!document.hidden||notifyOn())&&Date.now()-state.now<20*6e4&&!['no_lta_key','lta_key_refused'].includes(state.live?.error);
 setInterval(()=>{if(canRefresh())getLive();else if(state)live()},30000);
-document.addEventListener('visibilitychange',()=>{if(canRefresh())getLive()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(canRefresh())getLive();if(Date.now()-trains.at>45e3)getAlerts()});
+
+// ---- Alerts: train disruptions, checked every minute, and late buses on the chosen trip.
+let trains={at:0,data:null,error:null},shown=null;
+async function getAlerts(){
+ if(document.hidden&&!notifyOn())return;
+ try{trains={at:Date.now(),data:await ask('/api/alerts',{}),error:null}}
+ catch(e){const old=trains.data&&Date.now()-trains.at<3e5;trains=old?trains:{at:Date.now(),data:null,error:e?.code||'lta_down'}}
+ alerts();
+}
+function alerts(){
+ const r=state?.list[state.sel],L=state?.live,now=Date.now(),box=$('alerts'),d=trains.data;
+ const late=r&&L?.rides&&now-L.at<=12e4?Trip.lateBuses(r,L.rides,now):[],items=[...(d?Trip.trainAlerts(d,r):[]),...late].sort((a,b)=>b.mine-a.mine);
+ // With no passcode yet there is nothing to say: the first search asks for it.
+ $('alertsat').textContent=d?(d.disrupted||items.some(x=>x.kind!=='bus')?'':'No train disruptions reported by LTA. ')+'Train alerts checked at '+hm(trains.at)+'.':!trains.error||trains.error==='passcode'?'':LTA[trains.error]||'Couldn’t check for train disruptions right now.';
+ const key=JSON.stringify(items.map(x=>[x.key,x.mine,x.text]));
+ if(key!==shown){shown=key;box.hidden=!items.length;
+  box.replaceChildren(...items.map(x=>el('div',{className:'alert'+(x.kind==='stop'?' stop':'')},el('strong',{textContent:x.title}),el('p',{textContent:x.text}),...(x.mine&&x.kind!=='bus'?[el('p',{className:'mine',textContent:'Your chosen trip uses this line.'})]:[]))))}
+ tell(items);
+}
+setInterval(getAlerts,60000);
+
+// ---- Phone and computer notifications, each alert once. They need this page to be open or recently open.
+const canNotify='Notification'in window&&'serviceWorker'in navigator;
+function notifyOn(){return canNotify&&Notification.permission==='granted'&&store.get('notify',false)}
+async function tell(items){
+ const told=store.get('told',[]),fresh=items.filter(x=>!told.includes(x.key));if(!fresh.length)return;
+ if(!notifyOn())return;
+ store.set('told',[...fresh.map(x=>x.key),...told].slice(0,60));
+ // The page already shows it when it is in front of you.
+ if(!document.hidden)return;
+ const reg=await navigator.serviceWorker.getRegistration();
+ for(const x of fresh)reg?.showNotification(x.title,{body:x.text,tag:x.key,icon:'/icons/icon-192.png',badge:'/icons/icon-192.png'}).catch(()=>{});
+}
+function notifyLabel(){$('notify').textContent=notifyOn()?'Turn off alerts':'Turn on alerts'}
+$('notify').onclick=async()=>{
+ if(!canNotify){say('This browser can’t show alerts. On iPhone, add the app to your Home Screen first, then turn them on there.');return}
+ if(notifyOn()){store.set('notify',false);notifyLabel();say('Alerts are off.');return}
+ const p=await Notification.requestPermission();
+ if(p!=='granted'){say('Alerts are blocked. Allow notifications for this app in your browser or phone settings, then try again.');return}
+ store.set('notify',true);notifyLabel();say('Alerts are on for train disruptions and late buses on your trip. They work while the app is open or in the background, not after it is closed.');
+ const reg=await navigator.serviceWorker.getRegistration();reg?.showNotification('Alerts are on',{body:'This is what an alert looks like.',tag:'test',icon:'/icons/icon-192.png'}).catch(()=>{});
+};
 
 function live(){
  const r=state.list[state.sel],L=state.live,now=Date.now(),stale=L?.rides&&now-L.at>12e4;
@@ -85,9 +127,10 @@ function live(){
   if(stale){box.replaceChildren('Live times are out of date. Tap Check again.');return}
   const b=Trip.busTimes(r.legs,i,L.rides[i],now);
   if(b.state==='unknown'||b.state==='none'){box.replaceChildren(b.state==='none'?'LTA has no live estimate for this bus right now':'No live times for this stop');return}
+  const late=Trip.lateBuses(r,L.rides,now).find(x=>x.leg===i);
   box.replaceChildren(el('b',{textContent:'Live '}),...b.buses.map(x=>el('span',{className:'bus'+(x===b.pick?' next':'')+(x.load?' '+x.load:''),textContent:(x.min?x.min+' min':'Arriving')+(x.text?', '+x.text:'')+(x.tracked?'':', timetable')})),
-   el('small',{textContent:[{ok:'The outlined bus is the first you can catch.',missed:'These leave before you can walk there.',early:'You reach this stop after these buses. Check again closer to the time.'}[b.state],b.mixed&&'This stop has buses in both directions, so check the sign.','As of '+hm(L.at)+'.'].filter(Boolean).join(' ')}))});
- crowd(r);
+   el('small',{textContent:[late&&`About ${late.min} min later than planned.`,{ok:'The outlined bus is the first you can catch.',missed:'These leave before you can walk there.',early:'You reach this stop after these buses. Check again closer to the time.'}[b.state],b.mixed&&'This stop has buses in both directions, so check the sign.','As of '+hm(L.at)+'.'].filter(Boolean).join(' ')}))});
+ crowd(r);alerts();
 }
 
 function say(t){$('msg').textContent=t;$('msg').hidden=!t}
@@ -205,5 +248,5 @@ addEventListener('appinstalled',()=>{$('install').hidden=true});
 $('install').onclick=async()=>{if(!installer)return;installer.prompt();await installer.userChoice;installer=null;$('install').hidden=true};
 if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 
-chips();pick('from');
+notifyLabel();chips();pick('from');getAlerts();
 }

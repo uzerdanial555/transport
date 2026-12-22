@@ -31,6 +31,8 @@
 <button id="go">Find route</button></form>
 <p class="fills" id="fills"></p><div class="chips" id="chips"></div></div></header>
 <main>
+<div id="alerts" role="status" hidden></div>
+<p class="note" id="alertsat"></p>
 <form id="setup" hidden><label for="secret" id="setuplabel"></label><div class="setrow"><input id="secret" autocomplete="off"><button>Save</button></div><p id="setupnote"></p></form>
 <p class="msg" id="msg" role="status">Enter where you are and where you’re going in Singapore. Routes are for leaving now.</p>
 <div id="out" hidden>
@@ -42,7 +44,7 @@
 <p class="note">Streets © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Route times from Google Maps. Live bus times and crowd levels from <a href="https://datamall.lta.gov.sg/" target="_blank" rel="noopener">LTA DataMall</a>. Weather from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>, at the start and end of the trip.</p></section>
 <section class="pane-steps"><ol class="steps" id="steps"></ol></section></div>
 </div>
-<footer><button type="button" id="sethome">Set home address</button><button type="button" id="install" hidden>Install app</button></footer></main>
+<footer><button type="button" id="sethome">Set home address</button><button type="button" id="notify">Turn on alerts</button><button type="button" id="install" hidden>Install app</button></footer></main>
 <script src="/trip.js"></script>
 <script src="/peak.js"></script>
 <script src="/live.js"></script>

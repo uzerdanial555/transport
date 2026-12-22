@@ -28,6 +28,8 @@ A train-first public transport planner for Singapore. Installable on a phone, wi
 - Station crowd levels are LTA's live reading for trains leaving within 15 minutes, and LTA's half-hourly forecast after that. They describe the station, not each train. Its busy times today are the half-hours LTA expects to be crowded, or moderate if none are.
 - `public/` is the app: plain HTML, CSS and JavaScript, with no build step.
 - Routes are ranked by fewest changes, then fewer buses, then shorter time, then less walking.
+- `api/alerts.js` reads LTA's train disruptions, checked every minute while the page is open. LTA has no bus delay feed, so a bus counts as late when the first tracked one you can catch comes 5 or more minutes after the plan.
+- **Turn on alerts** shows each new alert as a notification while the app is open in the background. Nothing is sent once the app is closed.
 - Where LTA has no data, the app falls back to usual peak times (weekdays, not public holidays) and says so. Holiday dates in `public/peak.js` run to the end of 2027.
 - Offline, the app opens but can't look up new routes. Old results are never shown as new.
 

@@ -20,3 +20,9 @@ self.addEventListener('fetch', e => {
     ? caches.match(key).then(hit => hit || fresh())
     : fresh().catch(async () => (await caches.match(key)) || Response.error()));
 });
+
+// Tapping an alert brings the app forward, or opens it.
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(open => (open[0] ? open[0].focus() : self.clients.openWindow('/'))));
+});

@@ -36,4 +36,26 @@ Trip.crowd=(route,rides,now)=>{
  const level=has(real,'h')?'h':has(rows,'h')?'likely':has(real,'m')?'m':real.length&&real.length===rows.length?'l':real.length?'part':'off';
  return{level,rows,real:real.length};
 };
+
+// ---- Disruptions and late buses
+const LINES={EWL:'East-West Line',NSL:'North-South Line',NEL:'North East Line',CCL:'Circle Line',DTL:'Downtown Line',TEL:'Thomson-East Coast Line',BPL:'Bukit Panjang LRT',STL:'Sengkang LRT',PTL:'Punggol LRT'};
+const FEED={EW:'EWL',CG:'EWL',NS:'NSL',NE:'NEL',CC:'CCL',CE:'CCL',DT:'DTL',TE:'TEL',BP:'BPL',SE:'STL',SW:'STL',SK:'STL',PE:'PTL',PW:'PTL',PG:'PTL'};
+const feedOf=l=>/sengkang/i.test(l.line+l.lineName)?'STL':/punggol/i.test(l.line+l.lineName)?'PTL':FEED[String(l.line).slice(0,2).toUpperCase()];
+
+// LTA's answer -> what to show. `mine` means the chosen trip uses that line; it may not pass the affected stations.
+Trip.trainAlerts=(d,route)=>{
+ const used=new Set((route?.legs||[]).filter(l=>l.mode==='TRANSIT'&&l.vehicle==='TRAIN').map(feedOf));
+ const said=t=>Object.keys(LINES).filter(k=>new RegExp('\\b'+k+'\\b|'+LINES[k].replace(/[- ]/g,'[- ]?'),'i').test(t));
+ const items=d.lines.map(x=>({kind:'stop',key:['stop',x.line,x.towards,x.stations.join()].join('|'),mine:used.has(x.line),title:(LINES[x.line]||x.line||'Train')+' disrupted',
+  text:[x.stations.length?(x.stations.length>1?`${x.stations[0]} to ${x.stations.at(-1)}`:x.stations[0]):'',x.towards&&(/^both$/i.test(x.towards)?'both directions':'towards '+x.towards)].filter(Boolean).join(', ')+'.'+(x.freeBus?' Free buses are running.':'')+(x.shuttle?' Free shuttle buses are running.':'')}));
+ if(d.disrupted&&!items.length)items.push({kind:'stop',key:'stop|unknown',mine:false,title:'Train service disrupted',text:'LTA hasn’t said which line yet.'});
+ const notes=d.messages.map(m=>({kind:'note',key:'note|'+m.text,mine:said(m.text).some(k=>used.has(k)),title:'LTA notice',text:m.text}));
+ return[...items,...notes].sort((a,b)=>b.mine-a.mine);
+};
+
+// LTA has no bus delay feed. A bus counts as late when the first one you can catch, tracked live, comes 5 or more minutes after the plan.
+Trip.lateBuses=(route,rides,now)=>route.legs.flatMap((l,i)=>{
+ if(l.vehicle!=='BUS'||!rides?.[i])return[];
+ const{pick}=Trip.busTimes(route.legs,i,rides[i],now),min=pick?.tracked?Math.floor((pick.at-l.departMs)/MIN):0;
+ return min>=5?[{leg:i,min,kind:'bus',key:['bus',l.line,l.from,l.departMs].join('|'),mine:true,title:`Bus ${l.line} is late`,text:`About ${min} min later than planned at ${l.from}.`}]:[]});
 }

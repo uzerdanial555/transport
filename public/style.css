@@ -348,3 +348,10 @@ footer button{background:none;border-color:var(--rule);color:var(--ink)}
 .bus.SEA{border-left-color:#00a651}.bus.SDA{border-left-color:#f5b716}.bus.LSD{border-left-color:#d42e12}
 .bus.next{border-top-color:var(--ink);border-right-color:var(--ink);border-bottom-color:var(--ink);font-weight:700}
 .rain .hours+p{margin-top:10px}
+#alerts{display:grid;gap:8px;margin-bottom:8px}
+.alert{background:var(--card);border:2px solid var(--rule);border-left:8px solid #f5b716;border-radius:8px;padding:12px 14px}
+.alert.stop{border-color:var(--sel)}
+.alert p{margin:2px 0 0;font-size:15px;overflow-wrap:anywhere}
+.alert .mine{font-weight:700}
+#alertsat{margin:0 0 14px}
+#alertsat:empty{display:none}
