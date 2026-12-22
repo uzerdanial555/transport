@@ -51,3 +51,11 @@ test('PM2.5 comes from the nearest region, and old or missing readings are dropp
   assert.equal(Trip.pmAt(d, [1.3, 103.8], at + 4 * 36e5), null);
   for (const x of [null, {}, { data: { items: [] } }]) assert.equal(Trip.pmAt(x, [1.3, 103.8], at), null);
 });
+
+test('PM2.5 for the whole island uses the worst region', () => {
+  const at = Date.parse('2026-12-22T15:00:00Z'), d = v => ({ data: { items: [{ timestamp: new Date(at).toISOString(), readings: { pm25_one_hourly: v } }] } });
+  const x = Trip.pmIsland(d({ north: 9, south: 60, east: 14 }), at + 6e5);
+  assert.deepEqual([x.low, x.high, x.region, x.colour], [9, 60, 'south', Trip.pmBand(60).colour]);
+  assert.equal(Trip.pmIsland(d({ north: 9 }), at + 4 * 36e5), null);
+  assert.equal(Trip.pmIsland(d({}), at), null); assert.equal(Trip.pmIsland(null, at), null);
+});

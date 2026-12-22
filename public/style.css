@@ -233,7 +233,7 @@ h2{font-size:20px;line-height:1.2;font-weight:800;margin:0 0 10px}
 #streets{position:absolute;inset:0;width:100%;height:100%}
 .zoom{display:flex;gap:6px;margin-top:8px}
 .zoom button{background:var(--card);border-color:var(--ink);color:var(--ink);min-width:44px;padding:0 12px}
-#map{position:relative;touch-action:none;cursor:grab;display:block;width:100%;height:clamp(280px,56vw,420px)}
+#map{position:relative;touch-action:manipulation;cursor:grab;display:block;width:100%;height:clamp(280px,56vw,420px)}
 #map text{font:700 14px Barlow,system-ui,sans-serif;fill:var(--ink);stroke:var(--bg);stroke-width:4;paint-order:stroke}
 .note{font-size:14px;color:var(--dim);margin:8px 0 0;overflow-wrap:anywhere}
 a{color:var(--ink);font-weight:700}
@@ -359,7 +359,7 @@ footer button{background:none;border-color:var(--rule);color:var(--ink)}
 .air .yellow{background:#ffd43b}
 .air .red{background:#b3180d;color:#fff}
 .rain .air-note{font-size:14px;margin-bottom:10px}
-h1 small{display:block;font-size:.42em;font-weight:700;letter-spacing:0;margin-top:6px}
+h1 small{display:block;max-width:calc(100% - 184px);text-wrap:balance;line-height:1.3;font-size:.42em;font-weight:700;letter-spacing:0;margin-top:6px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .fillbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}
 .fillbar .fills{margin:0}
@@ -473,8 +473,8 @@ ol.steps{background:var(--card);border:2px solid var(--rule);padding:18px 14px 1
 input:placeholder-shown+.clear{display:none}
 
 /* ---- Bottom bar, on every page */
-body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
-html{scroll-padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+body{padding-bottom:calc(3rem + 20px + env(safe-area-inset-bottom))}
+html{scroll-padding-bottom:calc(3rem + 32px + env(safe-area-inset-bottom))}
 header,main{padding-inline:max(16px,env(safe-area-inset-left),env(safe-area-inset-right),calc((100% - 1160px)/2))}
 header{padding-top:calc(24px + env(safe-area-inset-top))}
 .tabs{position:fixed;inset:auto 0 0;z-index:30;display:flex;justify-content:center;gap:4px;padding:4px max(8px,env(safe-area-inset-left)) calc(4px + env(safe-area-inset-bottom));background:var(--card);border-top:2px solid var(--rule)}
@@ -551,3 +551,34 @@ ul.stoplist,ul.services,ul.hits{list-style:none;margin:0;padding:0}
 @media(min-width:860px){.sub #find{grid-template-columns:minmax(0,560px) auto;justify-content:start}#stop,#home,#found{max-width:760px}}
 /* Headings that receive focus by script, so screen readers announce them, need no ring. */
 h2[tabindex='-1']:focus{outline:none}
+
+/* ---- Home Screen steps for iPhone */
+#guide-ios{width:min(440px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflow:auto;padding:20px;border:2px solid var(--rule);border-radius:14px;background:var(--card);color:var(--ink)}
+#guide-ios::backdrop{background:#000a}
+#guide-ios h2{margin-right:40px}
+#guide-ios ol{margin:0;padding-left:1.4em;display:grid;gap:10px}
+#guide-ios li::marker{font-weight:800}
+#guide-ios p{color:var(--dim);margin:14px 0}
+#guide-ios .share{width:1.35em;height:1.35em;vertical-align:-.25em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#iosdone{width:100%;background:var(--go);color:var(--goink);border-color:var(--go)}
+
+/* ---- Full-screen map */
+#expand{display:flex;align-items:center;gap:8px}
+#expand svg,.pan svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.pan{display:none}
+html:has(dialog[open]){overflow:hidden}
+#bigmap{width:100%;height:100dvh;max-width:none;max-height:none;margin:0;border:0;background:var(--bg);color:var(--ink);overflow:auto;overscroll-behavior:contain;
+ padding:calc(8px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+#bigmap[open]{display:flex;flex-direction:column;gap:8px}
+.bighead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.bighead h2{margin:0}
+#bigmap #mapwrap{flex:1;display:flex;flex-direction:column}
+#bigmap .map-frame{flex:1 0 240px;display:flex}
+#bigmap #map{touch-action:none;flex:1;height:auto}
+#bigmap #expand{display:none}
+#bigmap .pan{display:grid;place-items:center;padding:0;width:44px}
+
+/* ---- Singapore right now, until there is a trip to show */
+#out:not([hidden])~#island{display:none}
+#island{margin-bottom:20px}
+#island .skymap{margin-bottom:0}

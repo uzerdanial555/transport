@@ -3,7 +3,7 @@
 // Classes: a motorway/trunk, b primary, c secondary, d tertiary, e small street, l slip road, r rail, w water, p park, s coast.
 {
 const K=Math.cos(1.35*Math.PI/180),P=([a,b])=>[b*K,-a],NS='http://www.w3.org/2000/svg';
-Trip.streetMap=(box,svg,canvas,onStatus,onDrag)=>{
+Trip.streetMap=(box,svg,canvas,onStatus,onDrag,onTap)=>{
  const roads={main:null,small:null};let view=null,route=null,mine=null,near=0,facing=null,follow=false,moved=false,queued=false,W=0,H=0;
  const load=async(k,file)=>{try{const r=await fetch(file);if(!r.ok)throw 0;const rows=await r.json();
    roads[k]=rows.map(([c,name,line])=>{const q=Trip.decodePolyline(line).map(P);let x0=1/0,x1=-1/0,y0=1/0,y1=-1/0;
@@ -80,18 +80,22 @@ Trip.streetMap=(box,svg,canvas,onStatus,onDrag)=>{
   if(facing!==null)S('path',{d:'M0 -30 L13 -9 Q0 -17 -13 -9 Z',transform:`translate(${x} ${y}) rotate(${facing-view.r*180/Math.PI})`,fill:'#1b75d0',stroke:'#fff','stroke-width':2.5,'stroke-linejoin':'round',class:'facing'});
   S('circle',{cx:x,cy:y,r:9,fill:'#1b75d0',stroke:'#fff','stroke-width':3,class:'me'})}
  const centre=()=>{if(!follow||!mine||!view)return;[view.x,view.y]=P(mine);view.r=facing===null?0:facing*Math.PI/180;moved=true};
- // One finger or mouse drags, two fingers zoom. Plain wheel still scrolls the page; Ctrl or Cmd with wheel zooms.
- const fingers=new Map();
- svg.addEventListener('pointerdown',e=>{if(!view)return;fingers.set(e.pointerId,[e.clientX,e.clientY]);try{svg.setPointerCapture(e.pointerId)}catch{}});
+ // On the page a finger always scrolls, so a swipe is never caught by the map, and a tap opens it full screen.
+ // Full screen, or with a mouse: one finger or the mouse drags, two fingers zoom. Plain wheel still scrolls the page; Ctrl or Cmd with wheel zooms.
+ const loose=()=>{if(!follow)return;const[x,y]=back(0,H/2-cy());follow=false;view.x+=x/view.z;view.y+=y/view.z;onDrag?.()};
+ const pan=(dx,dy)=>{if(!view)return;loose();const[x,y]=back(dx,dy);view.x-=x/view.z;view.y-=y/view.z;moved=true;redraw()};
+ const fingers=new Map();let full=false,touch=false;
+ svg.addEventListener('click',()=>{if(touch&&!full)onTap?.()});
+ svg.addEventListener('pointerdown',e=>{touch=e.pointerType!=='mouse';if(!view||touch&&!full)return;fingers.set(e.pointerId,[e.clientX,e.clientY]);try{svg.setPointerCapture(e.pointerId)}catch{}});
  svg.addEventListener('pointermove',e=>{const a=fingers.get(e.pointerId);if(!a||!view)return;const b=[e.clientX,e.clientY];
-  if(fingers.size===1){if(follow){const[x,y]=back(0,H/2-cy());follow=false;view.x+=x/view.z;view.y+=y/view.z;onDrag?.()}const[x,y]=back(b[0]-a[0],b[1]-a[1]);view.x-=x/view.z;view.y-=y/view.z;moved=true;redraw()}
+  if(fingers.size===1)pan(b[0]-a[0],b[1]-a[1]);
   else{const o=[...fingers].find(([i])=>i!==e.pointerId)[1],r=svg.getBoundingClientRect(),was=Math.hypot(a[0]-o[0],a[1]-o[1]),is=Math.hypot(b[0]-o[0],b[1]-o[1]);if(was>5&&is>5)zoom(is/was,(b[0]+o[0])/2-r.left,(b[1]+o[1])/2-r.top)}
   fingers.set(e.pointerId,b)});
  for(const t of['pointerup','pointercancel','lostpointercapture'])svg.addEventListener(t,e=>fingers.delete(e.pointerId));
  svg.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();const r=svg.getBoundingClientRect();zoom(Math.exp(-e.deltaY/200),e.clientX-r.left,e.clientY-r.top)},{passive:false});
  const size=new ResizeObserver(redraw);size.observe(svg);matchMedia('(prefers-color-scheme:dark)').addEventListener('change',redraw);
  const theme=new MutationObserver(redraw);theme.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
- return{show(r){route=r;view=null;moved=false;start();redraw()},zoom,me(p,accuracy=0){mine=p;near=accuracy;centre();redraw()},face(deg){facing=deg;centre();redraw()},
+ return{pan,full(on){full=on;fingers.clear();redraw()},show(r){route=r;view=null;moved=false;start();redraw()},zoom,me(p,accuracy=0){mine=p;near=accuracy;centre();redraw()},face(deg){facing=deg;centre();redraw()},
   follow(on){follow=on;if(on&&view){if(view.z<200000)view.z=260000;centre()}else if(view)view.r=0;redraw()},fit(){moved=false;redraw()},info:()=>({z:view?.z,r:view?.r,follow,tiles:[...kept.values()].filter(t=>t.ok).length,main:roads.main?.length,small:roads.small?.length})};
 };
 }

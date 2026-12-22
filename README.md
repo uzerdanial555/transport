@@ -18,7 +18,7 @@ A train-first public transport planner for Singapore. Installable on a phone, wi
 
 ## Install on a phone
 
-- **iPhone:** open the site in Safari, then Share > Add to Home Screen.
+- **iPhone:** open the site in Safari, then Share > Add to Home Screen. The **Add to Home Screen** button at the bottom of the Plan page shows the steps.
 - **Android:** open it in Chrome, then tap **Install app** at the bottom of the page.
 
 ## How it works
@@ -27,6 +27,7 @@ A train-first public transport planner for Singapore. Installable on a phone, wi
 - Live bus times refresh every 30 seconds while the page is open, for up to 20 minutes after a search.
 - Station crowd levels are LTA's live reading for trains leaving within 15 minutes, and LTA's half-hourly forecast after that. They describe the station, not each train. Its busy times today are the half-hours LTA expects to be crowded, or moderate if none are.
 - **Bus** (`public/bus.html`) finds any stop by number, name, road or location and shows the next 3 buses for every service. `api/stop.js` asks LTA for the times and shares each answer for 15 seconds. They refresh every 30 seconds while the page is in view, for up to 20 minutes after the last tap. Up to 8 stops can be saved.
+- `api/nea.js` serves NEA's wind and PM2.5 readings, kept by Vercel for 5 minutes, because data.gov.sg limits how often one connection may ask.
 - `api/stops.js` serves LTA's public list of bus stops, kept by Vercel for a day. It holds nothing personal, so it needs no passcode.
 - **MRT map** (`public/mrt.html`) shows `public/mrt.svg`. Stations with class `soon` appear on the date set in `public/stations.js`. When a station opens, add it to both files and raise `VERSION` in `public/sw.js`; a test checks that the two match.
 - `public/` is the app: plain HTML, CSS and JavaScript, with no build step.
@@ -42,6 +43,8 @@ A train-first public transport planner for Singapore. Installable on a phone, wi
 - Live location is read only after "My location" is used.
 - PM2.5 is NEA's 1-hour reading from data.gov.sg (no key) for the region nearest each end of the trip. Colours follow [NEA's bands](https://www.nea.gov.sg/service-and-information/pollution-control/air-quality/1-hour-pm2-5-readings): green 0 to 55, yellow 56 to 150, red 151 and above.
 - The map shows OneMap tiles, so OneMap can see roughly which area is on screen. The streets-*.json files are the backup when tiles can't load.
+- Before a search, the Plan page shows NEA's wind and PM2.5 for all of Singapore, with the sun and moon. No location is sent for it.
+- On a phone, swiping over the map scrolls the page. Tap it, or **Expand map**, for a full-screen map you can drag and pinch.
 - Walking mode turns the map with the phone's compass and points to the next part of the path. The turns come from Google; the direction is worked out on the phone.
 - The sun side of each ride is worked out from the sun's position and the route's direction. It is left out at night, underground and when the forecast is cloudy or wet.
 - The sky picture shows NEA's wind stations (readings every minute, 10-minute averages) and where the sun and moon really are. The moon is drawn in its real phase.

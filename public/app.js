@@ -64,16 +64,32 @@ async function weather(points){
  }catch{return{failed:'the weather service didn’t answer.',places:points.map(p=>({name:p.name,current:null,forecasts:null}))}}
 }
 
-// NEA's PM2.5 for the whole island. No location is sent.
-async function air(){
- try{const r=await fetch('https://api-open.data.gov.sg/v2/real-time/api/pm25',{signal:AbortSignal.timeout(10000)});return r.ok?await r.json():null}catch{return null}
-}
-
-// NEA's wind stations, for the little sky picture. No location is sent.
-async function breeze(){
- try{const[a,b]=await Promise.all(['wind-direction','wind-speed'].map(k=>fetch('https://api-open.data.gov.sg/v2/real-time/api/'+k,{signal:AbortSignal.timeout(10000)}).then(r=>{if(!r.ok)throw 0;return r.json()})));return Trip.winds(a,b,Date.now())}catch{return null}
-}
+// NEA's readings for the whole island: one copy is shared by everyone (api/nea.js), and NEA is asked directly only for what that copy lacks. No location is sent.
+let shared={until:0};
+function copy(){
+ if(Date.now()>=shared.until){const c=shared={until:Date.now()+24e4};c.got=fetch('/api/nea',{signal:AbortSignal.timeout(10000)}).then(r=>r.ok?r.json():null).catch(()=>null).then(d=>{if(!d)c.until=0;return d})}
+ return shared.got}
+const nea1=async k=>(await copy())?.[k]||fetch('https://api-open.data.gov.sg/v2/real-time/api/'+k,{signal:AbortSignal.timeout(10000)}).then(r=>{if(!r.ok)throw 0;return r.json()});
+const air=()=>nea1('pm25').catch(()=>null);
+// The wind stations, for the little sky picture.
+async function breeze(){try{const[a,b]=await Promise.all(['wind-direction','wind-speed'].map(nea1));return Trip.winds(a,b,Date.now())}catch{return null}}
 const skymap=Trip.skyMap();
+const haze=v=>v>250?'Very hazy. Keep time outdoors to a minimum. ':v>150?'Hazy. Cut down on time outdoors. ':v>55?'A bit hazy. Go easy on hard exercise outdoors. ':'';
+
+// ---- Before a trip is chosen: NEA's wind and PM2.5 for all of Singapore, with the sun and moon. Read again every 10 minutes while it shows.
+const nea={wind:undefined,air:undefined,asked:{}};
+// One reading is shared by this card and the trip's weather, because NEA stops answering when asked too often. A failed one is tried again after a minute.
+function reading(k,get){const c=nea.asked[k];if(c&&Date.now()<c.until)return c.got;const n=nea.asked[k]={until:Date.now()+6e5};return n.got=get().then(d=>{if(!d)n.until=Date.now()+6e4;return nea[k]=d})}
+function island(){
+ if(state)return;const now=Date.now(),{wind,air:d}=nea,pm=d&&Trip.pmIsland(d,now);
+ if(skymap.el.parentElement!==$('island'))$('island').append(skymap.el);
+ skymap.show({winds:wind,now,ends:[],note:wind?'':wind===undefined?'Checking the wind…':'Couldn’t get the wind right now.'});
+ if(wind)skymap.el.lastChild.append(` NEA wind stations at ${hm(wind.at)}.`);
+ $('islandair').replaceChildren(...d===undefined?[]:!pm?[el('p',{className:'air-note',textContent:'Couldn’t get NEA’s PM2.5 reading right now.'})]:[
+  el('ul',{className:'air'},el('li',{className:pm.colour},el('strong',{textContent:`PM2.5 ${pm.low===pm.high?pm.high:pm.low+' to '+pm.high} ${pm.word}`}),pm.low===pm.high?' across Singapore':`, highest in the ${pm.region==='central'?'central area':pm.region}`)),
+  el('p',{className:'air-note',textContent:haze(pm.high)+'NEA reading at '+hm(pm.at)+'. Search a route for the weather on your trip.'})]);
+}
+function getNea(){if(state||document.hidden)return;reading('wind',breeze).then(island);reading('air',air).then(island)}
 
 // ---- Live LTA data for the chosen route: refreshed every 30 seconds while the page is open, for up to 20 minutes.
 const LTA={no_lta_key:'Live bus times and crowd levels are off. Add LTA_ACCOUNT_KEY in Vercel, then redeploy.',lta_key_refused:'LTA refused the key. Check LTA_ACCOUNT_KEY in Vercel, then redeploy.',offline:'You seem to be offline, so there is no live LTA data.'};
@@ -89,8 +105,8 @@ async function getLive(){
  s.live=got;live();
 }
 const canRefresh=()=>state&&(!document.hidden||notifyOn())&&Date.now()-state.now<20*6e4&&!['no_lta_key','lta_key_refused'].includes(state.live?.error);
-setInterval(()=>{if(canRefresh())getLive();else if(state)live()},30000);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(canRefresh())getLive();if(Date.now()-trains.at>45e3)getAlerts()});
+setInterval(()=>{if(canRefresh())getLive();else if(state)live();getNea()},30000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;getNea();if(canRefresh())getLive();if(Date.now()-trains.at>45e3)getAlerts()});
 
 // ---- Alerts: train disruptions, checked every minute, and late buses on the chosen trip.
 let trains={at:0,data:null,error:null},shown=null;
@@ -155,7 +171,7 @@ function busy(b){for(const i of['go','again'])$(i).disabled=b;$('go').textConten
 async function search(){
  const from=$('from').value.trim(),to=$('to').value.trim();if(!from||!to){say(from?'Where are you going?':'Where are you starting from? Type a place, or tap My location.');pick(from?'to':'from');$(active).focus();return}
  if((isHome(from)||isHome(to))&&!store.get('home','')){say('');askFor('home');return}
- const mine=++run;$('setup').hidden=true;busy(true);$('out').hidden=true;state=null;say('Finding routes to '+nice(to)+'…');
+ const mine=++run;$('setup').hidden=true;busy(true);$('out').hidden=true;state=null;island();getNea();say('Finding routes to '+nice(to)+'…');
  try{
   const A=await place(from),B=await place(to);if(mine!==run)return;
   const d=await ask('/api/route',{from:A,to:B}),now=Date.now(),r=Trip.rank(Trip.normaliseRoutes(d,now));if(mine!==run)return;
@@ -166,8 +182,8 @@ async function search(){
   say('');$('out').hidden=false;render();busy(false);getLive();
   const pts=list[0].legs.flatMap(l=>l.points),s=state;
   const ends=pts.length?[{name:'start',point:pts[0]},{name:'destination',point:pts.at(-1)}]:[];
-  breeze().then(d=>{if(state===s){s.breeze=d;rain()}});
-  if(ends.length)air().then(d=>{if(state===s){s.air=ends.map(e=>Trip.pmAt(d,e.point,Date.now()));rain()}});
+  reading('wind',breeze).then(d=>{if(state===s){s.breeze=d;rain()}});
+  if(ends.length)reading('air',air).then(d=>{if(state===s){s.air=ends.map(e=>Trip.pmAt(d,e.point,Date.now()));rain()}});
   const wx=ends.length?await weather(ends):{failed:'The route has no map points.',places:[]};
   if(state===s){s.wx=wx;rain()}
  }catch(e){if(mine===run){state=null;$('out').hidden=true;if(e?.code==='passcode'){say('');askFor('pass')}else say('Couldn’t get routes. '+explain(e))}}
@@ -234,7 +250,7 @@ function rain(){
  const pm=state.air,got=(pm||[]).filter(Boolean),worst=Math.max(...got.map(x=>x.value));
  const airBits=!pm?[]:!got.length?[el('p',{className:'air-note',textContent:'Couldn’t get NEA’s PM2.5 reading right now.'})]:[
   el('ul',{className:'air'},...pm.map((x,i)=>x&&el('li',{className:x.colour},el('strong',{textContent:`PM2.5 ${x.value} ${x.word}`}),` ${i?'Destination':'Start'}, ${x.region}`)).filter(Boolean)),
-  el('p',{className:'air-note',textContent:(worst>250?'Very hazy. Keep time outdoors to a minimum. ':worst>150?'Hazy. Cut down on time outdoors. ':worst>55?'A bit hazy. Go easy on hard exercise outdoors. ':'')+'NEA reading at '+hm(got[0].at)+', not a forecast.'})];
+  el('p',{className:'air-note',textContent:haze(worst)+'NEA reading at '+hm(got[0].at)+', not a forecast.'})];
  // The forecast's wind stands in when NEA's stations can't be read.
  const here=wx.places[0]?.sky,spare=typeof here?.wind==='number'&&typeof here.from==='number'?{list:[{point:[1.35,103.82],kmh:here.wind,from:here.from}]}:null,winds=state.breeze||(state.breeze===null?spare:null);
  skymap.show({winds,now:Date.now(),code:here?.code,ends:[r.legs.find(l=>l.points.length)?.points[0],r.legs.findLast(l=>l.points.length)?.points.at(-1)].filter(Boolean),note:winds?'':state.breeze===undefined?'Checking the wind…':'Couldn’t get the wind right now.'});
@@ -243,7 +259,8 @@ function rain(){
   el('ul',{className:'hours'},...a.hours.map(h=>el('li',{textContent:`${hm(h.startMs)} hour: ${word[h.level]}`+(h.level==='dry'||h.level==='unknown'||!h.place?'':` at ${h.place}`)+(h.probability==null?'':` (${h.probability}%)`)}))));
 }
 
-const map=Trip.streetMap($('frame'),$('map'),$('streets'),t=>{$('mapnote').textContent=t},()=>{$('centre').hidden=false});
+const map=Trip.streetMap($('frame'),$('map'),$('streets'),t=>{$('mapnote').textContent=t},()=>{$('centre').hidden=false},()=>bigger());
+if(matchMedia('(hover:hover) and (pointer:fine)').matches)$('mapnote').textContent='Drag to move, or use + and − to zoom.';
 function draw(){
  const r=state.list[state.sel],all=r.legs.flatMap(l=>l.points),ts=rides(r);
  $('map').setAttribute('aria-label','Street map of the route from start to '+state.to+(ts.length?' by '+ts.map(l=>l.line).join(', then '):' on foot'));
@@ -252,6 +269,17 @@ function draw(){
  map.show({legs:r.legs,marks});
 }
 $('zin').onclick=()=>map.zoom(1.7);$('zout').onclick=()=>map.zoom(1/1.7);$('zfit').onclick=()=>{if(walking){map.follow(false);$('centre').hidden=false}map.fit()};
+
+// ---- Full-screen map: the same map moves into the window and back. The phone's Back button closes it too.
+const big=$('bigmap'),step=(x,y)=>map.pan(x*90,y*90);
+function bigger(){if(big.open)return;big.append($('mapwrap'));big.showModal();map.full(true);history.pushState({map:1},'')}
+$('expand').onclick=bigger;$('bigshut').onclick=()=>big.close();
+big.addEventListener('close',()=>{document.querySelector('.pane-map').prepend($('mapwrap'));map.full(false);
+ if(walking){map.follow(true);$('centre').hidden=true}else map.fit();
+ $('expand').focus({preventScroll:true});if(history.state?.map)history.back()});
+addEventListener('popstate',()=>{if(big.open)big.close()});
+for(const[i,x,y]of[['pl',1,0],['pr',-1,0],['pu',0,1],['pd',0,-1]])$(i).onclick=()=>step(x,y);
+big.addEventListener('keydown',e=>{const d={ArrowLeft:[1,0],ArrowRight:[-1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];if(d){e.preventDefault();step(...d)}});
 
 // ---- Walking mode: the map turns the way you face, and an arrow points where to go.
 let walking=false,facing=null,shaky=false,awake=null;
@@ -377,7 +405,12 @@ $('sethome').onclick=()=>{askFor('home');$('setup').scrollIntoView({block:'cente
 let installer=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installer=e;$('install').hidden=false});
 addEventListener('appinstalled',()=>{$('install').hidden=true});
-$('install').onclick=async()=>{if(!installer)return;installer.prompt();await installer.userChoice;installer=null;$('install').hidden=true};
+// iPhones and iPads can't be asked to install, so they get the steps instead. Newer iPads call themselves Macs.
+const ios=(/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)&&!navigator.standalone&&!matchMedia('(display-mode:standalone)').matches;
+if(ios){$('install').textContent='Add to Home Screen';$('install').hidden=false}
+for(const i of['iosshut','iosdone'])$(i).onclick=()=>$('guide-ios').close();
+$('guide-ios').onclick=e=>{if(e.target===e.currentTarget)e.target.close()};
+$('install').onclick=async()=>{if(ios)return $('guide-ios').showModal();if(!installer)return;installer.prompt();await installer.userChoice;installer=null;$('install').hidden=true};
 if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 
 notifyLabel();chips();pick('from');getAlerts();
@@ -395,5 +428,6 @@ function handed(){
  if(!handed()&&was?.trip&&Date.now()-was.trip.now<12e5){
   try{state={...was.trip,fastest:was.trip.list[was.trip.fastest]};say('');$('out').hidden=false;render();getLive()}catch{state=null;$('out').hidden=true}}
 }
+island();getNea();
 addEventListener('hashchange',handed);
 }

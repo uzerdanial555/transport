@@ -14,7 +14,7 @@ function draw(){
  const q=$('q').value.trim(),view=q?'found':near?'near':open?'stop':'home';
  $('stop').hidden=view!=='stop';$('home').hidden=view!=='home';$('found').hidden=view!=='found'&&view!=='near';
  if(view==='stop')drawStop();else if(view==='home')drawHome();else drawFound(q);
- document.title=(view==='stop'?open.name+' - ':'')+'Bus stops - Da Map';
+ document.title=(view==='stop'?open.name+' - ':'')+'Da Bus stops - Da Map';
 }
 const row=(s,extra)=>el('li',{},el('button',{type:'button',className:'stoprow',onclick:()=>show(s)},el('strong',{textContent:s.name}),el('span',{textContent:[s.code,s.road,extra].filter(Boolean).join(' · ')})));
 function drawFound(q){

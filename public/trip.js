@@ -285,3 +285,9 @@ Trip.pmAt=(d,point,now)=>{
  const near=(d.data.regionMetadata||[]).filter(r=>r.labelLocation).sort((a,b)=>far(a)-far(b))[0],value=it.readings?.pm25_one_hourly?.[near?.name],band=Trip.pmBand(value);
  return band&&{region:near.name,value,at,...band};
 };
+// The whole island: lowest and highest region, coloured by the highest.
+Trip.pmIsland=(d,now)=>{
+ const it=d?.data?.items?.[0],at=Date.parse(it?.timestamp);if(!(now-at<=108e5))return null;
+ const all=Object.entries(it.readings?.pm25_one_hourly||{}).filter(([,v])=>Trip.pmBand(v)).sort((a,b)=>a[1]-b[1]);if(!all.length)return null;
+ const[region,high]=all.at(-1);return{low:all[0][1],high,region,at,...Trip.pmBand(high)};
+};
