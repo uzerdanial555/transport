@@ -26,7 +26,7 @@ Trip.crowd=(route,rides,now)=>{
  const usual=new Set(Trip.peak(route.legs).rides);
  const rows=route.legs.flatMap((l,i)=>{
   if(l.mode!=='TRANSIT')return[];
-  const r=rides?.[i],row={name:label(l),place:l.from,busy:r?.busy?.length?r.busy:null};
+  const r=rides?.[i],row={name:label(l),place:l.from,busy:r?.busy?.length?r.busy:null,busyLevel:r?.busyLevel};
   if(l.vehicle==='BUS'){
    const load=r&&Trip.busTimes(route.legs,i,r,now).pick?.load;
    if(load)return[{...row,level:{SEA:'l',SDA:'m',LSD:'h'}[load],source:'live'}];

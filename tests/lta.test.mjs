@@ -34,13 +34,25 @@ test('finds the stop by name and returns its next buses', async () => {
   assert.ok(calls.includes('v3/BusArrival?BusStopCode=76141&ServiceNo=53'));
 });
 test('the stop list is fetched once and reused, but not after a failure', async () => {
-  over = p => (p === 'BusStops?$skip=500' ? new Response('', { status: 500 }) : undefined);
+  over = p => (p === 'BusStops?$skip=0' ? new Response('', { status: 500 }) : undefined);
   assert.equal((await call([busRide])).status, 502);
   over = null;
   assert.equal((await call([busRide])).status, 200);
   const n = calls.filter(c => c.startsWith('BusStops')).length;
   await call([busRide]);
   assert.equal(calls.filter(c => c.startsWith('BusStops')).length, n);
+});
+test('a brief LTA error is retried, and every page of stops is read in turn', async () => {
+  let fails = 1, open = 0, most = 0;
+  const pages = [Array.from({ length: 500 }, (_, i) => stop('1' + i, 'Far ' + i, 1.2, 103.7)), [stop('76141', 'Opp Tampines Stn/Int', 1.3545, 103.9432)]];
+  over = p => {
+    if (!p.startsWith('BusStops')) return undefined;
+    if (fails-- > 0) return new Response('slow down', { status: 500 });
+    most = Math.max(most, ++open); queueMicrotask(() => { open--; });
+    return Response.json({ value: pages[Number(p.split('=')[1]) / 500] });
+  };
+  const [b] = (await (await call([busRide])).json()).rides;
+  assert.equal(b.stop, '76141'); assert.equal(most, 1);
 });
 test('a matching name beats a nearer stop, and a far stop is never guessed', () => {
   const s = [{ code: 'a', name: 'Blk 1', at: [1.35, 103.94] }, { code: 'b', name: 'Opp Blk 1', at: [1.3503, 103.94] }];
@@ -72,6 +84,11 @@ test('NA and old readings are missing data, never "low"', async () => {
   over = p => (p.startsWith('PCDRealTime') ? Response.json({ value: [{ Station: 'EW12', StartTime: iso(Date.now() - 90 * MIN), EndTime: iso(Date.now() - 80 * MIN), CrowdLevel: 'l' }] }) : p.startsWith('PCDForecast') ? Response.json({ value: [{ Date: iso(slotNow()), Station: 'EW12', Start: iso(slotNow()), CrowdLevel: 'NA' }] }) : undefined);
   const [r] = (await (await call([{ ...trainRide(), at: Date.now() + 1000 }])).json()).rides;
   assert.equal(r.level, null); assert.equal(r.busy, null);
+});
+test('a day with nothing crowded shows its moderate times instead', async () => {
+  over = p => (p.startsWith('PCDForecast') ? Response.json({ value: [{ Stations: [{ Station: 'EW12', Interval: ['l', 'm', 'm', 'l'].map((v, i) => ({ Start: iso(slotNow() + i * 30 * MIN), CrowdLevel: v })) }] }] }) : undefined);
+  const [r] = (await (await call([trainRide()])).json()).rides;
+  assert.equal(r.busyLevel, 'm'); assert.deepEqual(r.busy, [[slotNow() + 30 * MIN, slotNow() + 90 * MIN]]);
 });
 test('busy half-hours join into windows', () => {
   const h = 30 * MIN;

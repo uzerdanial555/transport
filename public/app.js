@@ -150,7 +150,7 @@ function crowd(r){
  const busy=c.rows.filter((x,i,a)=>x.busy&&a.findIndex(y=>y.place===x.place&&y.name===x.name)===i);
  box.replaceChildren(el('h2',{textContent:head}),
   el('ul',{className:'hours'},...c.rows.map(x=>el('li',{textContent:`${x.name} at ${x.place}: ${word(x)}`}))),
-  ...busy.map(x=>el('p',{textContent:`Busiest at ${x.place} (${x.name}) today: `+x.busy.map(([a,b])=>hm(a)+' to '+hm(b)).join(', ')})),
+  ...busy.map(x=>el('p',{textContent:`${x.busyLevel==='h'?'Crowded':'Moderately busy'} at ${x.place} (${x.name}) today: `+x.busy.map(([a,b])=>hm(a)+' to '+hm(b)).join(', ')})),
   el('p',{textContent:c.real?'From LTA. Train levels are for the station, not each train.':(L?.error&&LTA[L.error]||'No LTA crowd data right now.')+' Based on usual peak times.'+(Trip.peak(r.legs).holidaysKnown?'':' Public holidays not checked.')}));
 }
 

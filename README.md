@@ -25,7 +25,7 @@ A train-first public transport planner for Singapore. Installable on a phone, wi
 
 - `api/route.js` sends the two places to Google and returns the routes. `api/live.js` asks LTA about the buses and stations on the chosen route.
 - Live bus times refresh every 30 seconds while the page is open, for up to 20 minutes after a search.
-- Station crowd levels are LTA's live reading for trains leaving within 15 minutes, and LTA's half-hourly forecast after that. They describe the station, not each train.
+- Station crowd levels are LTA's live reading for trains leaving within 15 minutes, and LTA's half-hourly forecast after that. They describe the station, not each train. Its busy times today are the half-hours LTA expects to be crowded, or moderate if none are.
 - `public/` is the app: plain HTML, CSS and JavaScript, with no build step.
 - Routes are ranked by fewest changes, then fewer buses, then shorter time, then less walking.
 - Where LTA has no data, the app falls back to usual peak times (weekdays, not public holidays) and says so. Holiday dates in `public/peak.js` run to the end of 2027.
