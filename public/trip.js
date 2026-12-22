@@ -270,3 +270,13 @@ Trip.skyAt=(place,ms,now)=>{
  const n=v=>typeof v==='number';
  return{icon:w?.[0]||'',text:[w?.[1],Math.round(o.temp)+'°C',n(o.feels)?`feels like ${Math.round(o.feels)}°C`:'',n(o.humid)?`humidity ${Math.round(o.humid)}%`:''].filter(Boolean).join(', ')};
 };
+
+// NEA's 1-hour PM2.5 bands (ug/m3): 0-55 Normal, 56-150 Elevated, 151-250 High, 251 and above Very high.
+Trip.pmBand=v=>typeof v!=='number'||!(v>=0)?null:v<=55?{colour:'green',word:'Normal'}:v<=150?{colour:'yellow',word:'Elevated'}:v<=250?{colour:'red',word:'High'}:{colour:'red',word:'Very high'};
+// NEA's answer -> the reading for the region nearest a [lat, lng] point. Readings are hourly, so anything over 3 hours old is dropped.
+Trip.pmAt=(d,point,now)=>{
+ const it=d?.data?.items?.[0],at=Date.parse(it?.timestamp),far=r=>(r.labelLocation.latitude-point[0])**2+(r.labelLocation.longitude-point[1])**2;
+ if(!point||!(now-at<=108e5))return null;
+ const near=(d.data.regionMetadata||[]).filter(r=>r.labelLocation).sort((a,b)=>far(a)-far(b))[0],value=it.readings?.pm25_one_hourly?.[near?.name],band=Trip.pmBand(value);
+ return band&&{region:near.name,value,at,...band};
+};

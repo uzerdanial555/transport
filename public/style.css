@@ -358,3 +358,9 @@ footer button{background:none;border-color:var(--rule);color:var(--ink)}
 .sky{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:8px;font-size:15px}
 .sky li{display:flex;gap:10px;align-items:center}
 .sky-icon{font-size:28px;line-height:1;flex:none;width:34px;text-align:center}
+.air{list-style:none;margin:0 0 6px;padding:0;display:flex;flex-wrap:wrap;gap:8px;font-size:14px}
+.air li{border-radius:4px;padding:5px 10px;color:#15181c}
+.air .green{background:#7fd694}
+.air .yellow{background:#ffd43b}
+.air .red{background:#b3180d;color:#fff}
+.rain .air-note{font-size:14px;margin-bottom:10px}

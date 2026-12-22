@@ -37,6 +37,7 @@ A train-first public transport planner for Singapore. Installable on a phone, wi
 
 - The home address and passcode are saved only in the browser on that device. The address goes to Google, through the server, when "home" is used in a trip.
 - Live location is read only after "My location" is used.
+- PM2.5 is NEA's 1-hour reading from data.gov.sg (no key) for the region nearest each end of the trip. Colours follow [NEA's bands](https://www.nea.gov.sg/service-and-information/pollution-control/air-quality/1-hour-pm2-5-readings): green 0 to 55, yellow 56 to 150, red 151 and above.
 - Weather lookups use coordinates rounded to about 1 km.
 
 ## Test

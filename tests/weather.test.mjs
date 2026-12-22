@@ -34,3 +34,20 @@ test('never sunny at night, and nothing is shown without data', () => {
   assert.equal(Trip.skyWords(0, 0)[1], 'Clear night');
   for (const d of [undefined, {}, { current: { precipitation: 0 } }]) assert.equal(Trip.skyAt(Trip.openMeteo('x', d), t0 * 1000, t0 * 1000), null);
 });
+
+test('PM2.5 colours change exactly at NEA\'s cut-offs', () => {
+  const c = v => { const b = Trip.pmBand(v); return b && b.colour + ' ' + b.word; };
+  assert.deepEqual([0, 55, 56, 150, 151, 250, 251].map(c), ['green Normal', 'green Normal', 'yellow Elevated', 'yellow Elevated', 'red High', 'red High', 'red Very high']);
+  assert.deepEqual([undefined, null, '9', -1, NaN].map(c), [null, null, null, null, null]);
+});
+test('PM2.5 comes from the nearest region, and old or missing readings are dropped', () => {
+  const at = Date.parse('2026-12-22T17:00:00+08:00'), reg = (name, latitude, longitude) => ({ name, labelLocation: { latitude, longitude } });
+  const d = { data: { regionMetadata: [reg('north', 1.41803, 103.82), reg('south', 1.29587, 103.82), reg('east', 1.35735, 103.94), reg('west', 1.35735, 103.7), reg('central', 1.35735, 103.82)],
+    items: [{ timestamp: '2026-12-22T17:00:00+08:00', readings: { pm25_one_hourly: { north: 12, south: 60, east: 3, west: 6, central: 5 } } }] } };
+  assert.equal(Trip.pmAt(d, [1.3007, 103.856], at + 6e5).region, 'south');
+  assert.equal(Trip.pmAt(d, [1.3007, 103.856], at + 6e5).colour, 'yellow');
+  assert.equal(Trip.pmAt(d, [1.4369, 103.7865], at).region, 'north');
+  assert.equal(Trip.pmAt(d, [1.3535, 103.945], at).region, 'east');
+  assert.equal(Trip.pmAt(d, [1.3, 103.8], at + 4 * 36e5), null);
+  for (const x of [null, {}, { data: { items: [] } }]) assert.equal(Trip.pmAt(x, [1.3, 103.8], at), null);
+});

@@ -59,6 +59,11 @@ async function weather(points){
  }catch{return{failed:'the weather service didn’t answer.',places:points.map(p=>({name:p.name,current:null,forecasts:null}))}}
 }
 
+// NEA's PM2.5 for the whole island. No location is sent.
+async function air(){
+ try{const r=await fetch('https://api-open.data.gov.sg/v2/real-time/api/pm25',{signal:AbortSignal.timeout(10000)});return r.ok?await r.json():null}catch{return null}
+}
+
 // ---- Live LTA data for the chosen route: refreshed every 30 seconds while the page is open, for up to 20 minutes.
 const LTA={no_lta_key:'Live bus times and crowd levels are off. Add LTA_ACCOUNT_KEY in Vercel, then redeploy.',lta_key_refused:'LTA refused the key. Check LTA_ACCOUNT_KEY in Vercel, then redeploy.',offline:'You seem to be offline, so there is no live LTA data.'};
 async function getLive(){
@@ -150,6 +155,7 @@ async function search(){
   say('');$('out').hidden=false;render();busy(false);getLive();
   const pts=list[0].legs.flatMap(l=>l.points),s=state;
   const ends=pts.length?[{name:'start',point:pts[0]},{name:'destination',point:pts.at(-1)}]:[];
+  if(ends.length)air().then(d=>{if(state===s){s.air=ends.map(e=>Trip.pmAt(d,e.point,Date.now()));rain()}});
   const wx=ends.length?await weather(ends):{failed:'The route has no map points.',places:[]};
   if(state===s){s.wx=wx;rain()}
  }catch(e){if(mine===run){state=null;$('out').hidden=true;if(e?.code==='passcode'){say('');askFor('pass')}else say('Couldn’t get routes. '+explain(e))}}
@@ -206,7 +212,11 @@ function rain(){
  if(a.level==='rain'||a.level==='possible')box.classList.add('wet');
  const skies=wx.places.map((p,i)=>{const at=i?r.arriveMs:r.leaveMs,k=Trip.skyAt(p,at,state.now);
   return k&&el('li',{},el('span',{className:'sky-icon',textContent:k.icon,ariaHidden:'true'}),el('span',{},el('strong',{textContent:(i?'Destination':'Start')+', '+hm(at)}),el('br'),k.text))}).filter(Boolean);
- box.replaceChildren(el('h2',{textContent:head}),...(skies.length?[el('ul',{className:'sky'},...skies)]:[]),el('p',{textContent:'Whole trip, '+span+(wx.failed?'. Some weather data is missing: '+wx.failed:'')}),
+ const pm=state.air,got=(pm||[]).filter(Boolean),worst=Math.max(...got.map(x=>x.value));
+ const airBits=!pm?[]:!got.length?[el('p',{className:'air-note',textContent:'Couldn’t get NEA’s PM2.5 reading right now.'})]:[
+  el('ul',{className:'air'},...pm.map((x,i)=>x&&el('li',{className:x.colour},el('strong',{textContent:`PM2.5 ${x.value} ${x.word}`}),` ${i?'Destination':'Start'}, ${x.region}`)).filter(Boolean)),
+  el('p',{className:'air-note',textContent:(worst>250?'Very hazy. Keep time outdoors to a minimum. ':worst>150?'Hazy. Cut down on time outdoors. ':worst>55?'A bit hazy. Go easy on hard exercise outdoors. ':'')+'NEA reading at '+hm(got[0].at)+', not a forecast.'})];
+ box.replaceChildren(el('h2',{textContent:head}),...(skies.length?[el('ul',{className:'sky'},...skies)]:[]),...airBits,el('p',{textContent:'Whole trip, '+span+(wx.failed?'. Some weather data is missing: '+wx.failed:'')}),
   el('ul',{className:'hours'},...a.hours.map(h=>el('li',{textContent:`${hm(h.startMs)} hour: ${word[h.level]}`+(h.level==='dry'||h.level==='unknown'||!h.place?'':` at ${h.place}`)+(h.probability==null?'':` (${h.probability}%)`)}))));
 }
 
