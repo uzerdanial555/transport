@@ -355,3 +355,6 @@ footer button{background:none;border-color:var(--rule);color:var(--ink)}
 .alert .mine{font-weight:700}
 #alertsat{margin:0 0 14px}
 #alertsat:empty{display:none}
+.sky{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:8px;font-size:15px}
+.sky li{display:flex;gap:10px;align-items:center}
+.sky-icon{font-size:28px;line-height:1;flex:none;width:34px;text-align:center}

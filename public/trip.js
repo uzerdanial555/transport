@@ -241,6 +241,32 @@
 // One Open-Meteo place -> {name, current, forecasts} for Trip.assessRain. 0.2 mm in an hour counts as rain.
 Trip.openMeteo=(name,d)=>{
  const h=d?.hourly,mm=d?.current?.precipitation,num=v=>typeof v==='number';
- return{name,current:num(mm)?{has_precipitation:mm>=.1,weather_text:''}:null,
+ const feel=(x,i)=>{const g=k=>i==null?x?.[k]:x?.[k]?.[i],o={code:g('weather_code'),temp:g('temperature_2m'),feels:g('apparent_temperature'),humid:g('relative_humidity_2m'),day:g('is_day')};return num(o.code)&&num(o.temp)?o:null};
+ return{name,sky:feel(d?.current),skies:Array.isArray(h?.time)?h.time.map((t,i)=>({at:t*1000,sky:feel(h,i)})):[],
+  current:num(mm)?{has_precipitation:mm>=.1,weather_text:''}:null,
   forecasts:Array.isArray(h?.time)?h.time.map((t,i)=>{const p=h.precipitation?.[i],c=h.precipitation_probability?.[i];
    return{date_time:new Date((t-3600)*1000).toISOString(),HasPrecipitation:num(p)?p>=.2:undefined,precipitation_probability:num(c)?c:undefined,icon_phrase:''}}):null}};
+
+// WMO weather code -> plain words. "Sunny" only in daylight.
+Trip.skyWords=(code,day)=>{
+ const n=day===0;
+ if(code===0)return n?['🌙','Clear night']:['☀️','Sunny'];
+ if(code===1)return n?['🌙','Mostly clear']:['🌤️','Mostly sunny'];
+ if(code===2)return['⛅','Partly cloudy'];
+ if(code===3)return['☁️','Cloudy'];
+ if(code===45||code===48)return['🌫️','Foggy'];
+ if(code>=51&&code<=57)return['🌦️','Cloudy with a light drizzle'];
+ if(code>=61&&code<=67)return['🌧️','Rainy'];
+ if(code>=80&&code<=82)return['🌧️','Showers'];
+ if(code>=95&&code<=99)return['⛈️','Thunderstorm'];
+ return null;
+};
+// The sky at one place and time: the live reading within 30 minutes of now, else the nearest hourly forecast.
+// Temperature and humidity are readings for the timestamp itself, so unlike rain they are not moved back an hour.
+Trip.skyAt=(place,ms,now)=>{
+ let o=ms-now<18e5?place?.sky:null;
+ if(!o){const near=(place?.skies||[]).filter(x=>x.sky&&Math.abs(x.at-ms)<=36e5).sort((a,b)=>Math.abs(a.at-ms)-Math.abs(b.at-ms))[0];o=near?.sky}
+ const w=o&&Trip.skyWords(o.code,o.day);if(!o)return null;
+ const n=v=>typeof v==='number';
+ return{icon:w?.[0]||'',text:[w?.[1],Math.round(o.temp)+'°C',n(o.feels)?`feels like ${Math.round(o.feels)}°C`:'',n(o.humid)?`humidity ${Math.round(o.humid)}%`:''].filter(Boolean).join(', ')};
+};

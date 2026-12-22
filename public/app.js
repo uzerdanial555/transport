@@ -53,7 +53,7 @@ function follow(){if(watching)return;watching=true;navigator.geolocation.watchPo
 async function weather(points){
  const at=i=>points.map(p=>p.point[i].toFixed(2)).join(',');
  try{
-  const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${at(0)}&longitude=${at(1)}&current=precipitation&hourly=precipitation,precipitation_probability&forecast_hours=14&timeformat=unixtime&timezone=GMT`,{signal:AbortSignal.timeout(10000)});
+  const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${at(0)}&longitude=${at(1)}&current=precipitation,temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,is_day&hourly=precipitation,precipitation_probability,temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,is_day&forecast_hours=14&timeformat=unixtime&timezone=GMT`,{signal:AbortSignal.timeout(10000)});
   if(!r.ok)throw 0;const d=[].concat(await r.json());
   return{failed:'',places:points.map((p,i)=>Trip.openMeteo(p.name,d[i]))};
  }catch{return{failed:'the weather service didn’t answer.',places:points.map(p=>({name:p.name,current:null,forecasts:null}))}}
@@ -199,12 +199,14 @@ function crowd(r){
 
 function rain(){
  const r=state.list[state.sel],box=$('rain'),wx=state.wx,span=`${hm(r.leaveMs)} to ${hm(r.arriveMs)}`;box.className='rain';
- if(!wx){box.replaceChildren(el('h2',{textContent:'Checking for rain…'}),el('p',{textContent:'For the whole trip, '+span}));return}
+ if(!wx){box.replaceChildren(el('h2',{textContent:'Checking the weather…'}),el('p',{textContent:'For the whole trip, '+span}));return}
  const a=Trip.assessRain({startMs:r.leaveMs,endMs:r.arriveMs,nowMs:state.now,places:wx.places});
  const head={rain:'Rain during this trip. Take an umbrella.',possible:'Rain is possible during this trip',dry:'No rain expected during this trip',unknown:'Couldn’t check rain for the whole trip'}[a.level];
  const word={rain:'rain',possible:'possible rain',dry:'dry',unknown:'no data'};
  if(a.level==='rain'||a.level==='possible')box.classList.add('wet');
- box.replaceChildren(el('h2',{textContent:head}),el('p',{textContent:'Whole trip, '+span+(wx.failed?'. Some weather data is missing: '+wx.failed:'')}),
+ const skies=wx.places.map((p,i)=>{const at=i?r.arriveMs:r.leaveMs,k=Trip.skyAt(p,at,state.now);
+  return k&&el('li',{},el('span',{className:'sky-icon',textContent:k.icon,ariaHidden:'true'}),el('span',{},el('strong',{textContent:(i?'Destination':'Start')+', '+hm(at)}),el('br'),k.text))}).filter(Boolean);
+ box.replaceChildren(el('h2',{textContent:head}),...(skies.length?[el('ul',{className:'sky'},...skies)]:[]),el('p',{textContent:'Whole trip, '+span+(wx.failed?'. Some weather data is missing: '+wx.failed:'')}),
   el('ul',{className:'hours'},...a.hours.map(h=>el('li',{textContent:`${hm(h.startMs)} hour: ${word[h.level]}`+(h.level==='dry'||h.level==='unknown'||!h.place?'':` at ${h.place}`)+(h.probability==null?'':` (${h.probability}%)`)}))));
 }
 

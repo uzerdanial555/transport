@@ -1,6 +1,6 @@
 # Dan's map
 
-A train-first public transport planner for Singapore. Installable on a phone, with a street map, live location, live bus times, rain for the whole trip and crowd levels.
+A train-first public transport planner for Singapore. Installable on a phone, with a street map, live location, live bus times, rain for the whole trip, sky, temperature and humidity, and crowd levels.
 
 ## Deploy on Vercel
 

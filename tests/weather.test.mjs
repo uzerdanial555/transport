@@ -20,3 +20,17 @@ test('missing data is unknown, never dry', () => {
   assert.equal(check(undefined, t0, t0 + H).level, 'unknown');
   assert.equal(check(data([0, 0], [0, 0]), t0, t0 + 5 * H).level, 'unknown');
 });
+
+const sky = (code, temp, day = 1) => ({ weather_code: code, temperature_2m: temp, apparent_temperature: temp + 5, relative_humidity_2m: 80, is_day: day });
+const hours = (...s) => Object.fromEntries(['weather_code', 'temperature_2m', 'apparent_temperature', 'relative_humidity_2m', 'is_day'].map(k => [k, s.map(x => x[k])]));
+test('sky uses the live reading now and the nearest hour later', () => {
+  const p = Trip.openMeteo('start', { current: sky(0, 31.4), hourly: { time: [t0, t0 + H, t0 + 2 * H], ...hours(sky(3, 30), sky(2, 29), sky(95, 26)) } });
+  assert.equal(Trip.skyAt(p, t0 * 1000, t0 * 1000).text, 'Sunny, 31°C, feels like 36°C, humidity 80%');
+  assert.match(Trip.skyAt(p, (t0 + 1.2 * H) * 1000, t0 * 1000).text, /^Partly cloudy, 29°C/);
+  assert.match(Trip.skyAt(p, (t0 + 1.8 * H) * 1000, t0 * 1000).text, /^Thunderstorm, 26°C/);
+  assert.equal(Trip.skyAt(p, (t0 + 9 * H) * 1000, t0 * 1000), null);
+});
+test('never sunny at night, and nothing is shown without data', () => {
+  assert.equal(Trip.skyWords(0, 0)[1], 'Clear night');
+  for (const d of [undefined, {}, { current: { precipitation: 0 } }]) assert.equal(Trip.skyAt(Trip.openMeteo('x', d), t0 * 1000, t0 * 1000), null);
+});
