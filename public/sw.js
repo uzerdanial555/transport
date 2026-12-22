@@ -1,7 +1,7 @@
 // Keeps the app and street map usable offline. Routes and weather are never cached, so old times are never shown as new.
 // Change VERSION when icons or street files change; pages, scripts and styles update by themselves.
-const VERSION = 'v2';
-const SHELL = ['/', '/style.css', '/trip.js', '/peak.js', '/live.js', '/map.js', '/app.js', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/apple-touch-icon.png', '/streets-main.json', '/streets-small.json'];
+const VERSION = 'v3';
+const SHELL = ['/', '/style.css', '/trip.js', '/peak.js', '/live.js', '/walk.js', '/sun.js', '/map.js', '/app.js', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/apple-touch-icon.png', '/streets-main.json', '/streets-small.json'];
 const FIXED = /^\/(icons\/|streets-)/;
 
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));

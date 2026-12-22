@@ -364,3 +364,29 @@ footer button{background:none;border-color:var(--rule);color:var(--ink)}
 .air .yellow{background:#ffd43b}
 .air .red{background:#b3180d;color:#fff}
 .rain .air-note{font-size:14px;margin-bottom:10px}
+h1 small{display:block;font-size:.42em;font-weight:700;letter-spacing:0;margin-top:6px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.fillbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}
+.fillbar .fills{margin:0}
+#editchips,#putback{background:none;color:#fff;text-decoration:underline;padding-inline:8px;font-size:15px}
+.chips button{position:relative;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.chips.edit{gap:14px 12px;padding:6px 0 0 6px}
+.chips.edit button:not(:disabled){animation:shake .28s ease-in-out infinite alternate;animation-delay:calc(var(--i)*-.09s)}
+.chips.edit button:not(:disabled)::before{content:'×';position:absolute;left:-10px;top:-10px;width:24px;height:24px;border-radius:50%;background:#fff;color:#15181c;border:2px solid #15181c;font:800 17px/19px Barlow,system-ui,sans-serif;text-align:center}
+@keyframes shake{from{transform:rotate(-1.4deg)}to{transform:rotate(1.4deg)}}
+@media(prefers-reduced-motion:reduce){.chips.edit button:not(:disabled){animation:none}}
+.zoom{flex-wrap:wrap}
+#walk[aria-pressed=true]{background:#1b66b8;border-color:#1b66b8;color:#fff}
+.guide{display:flex;gap:14px;align-items:center;background:var(--card);border:2px solid #1b75d0;border-radius:10px;padding:12px 14px;margin-bottom:8px;scroll-margin-top:8px}
+.guide svg{width:58px;height:58px;flex:none;fill:#1b75d0}
+.guide strong{font-size:22px;line-height:1.2;font-weight:800}
+.guide p{margin:3px 0 0;font-size:15px;overflow-wrap:anywhere}
+.guide p:empty{display:none}
+#waytip{color:var(--dim);font-size:14px}
+.walking #map{height:clamp(380px,62vh,640px)}
+.credit img{vertical-align:-5px}
+.steps details{margin-top:4px;font-size:15px}
+.steps summary{cursor:pointer;font-weight:700;padding:8px 0}
+.steps details ol{margin:0;padding-left:20px}
+.steps .sun{color:var(--ink)}
+.steps .sun:empty{display:none}

@@ -109,11 +109,14 @@
             walkS += secs;
             if (transitCount === 0) walkBefore += secs;
             if (afterLastTransit) walkAfter += secs;
+            var said = step.navigationInstruction && step.navigationInstruction.instructions;
+            var turn = typeof said === 'string' && said.trim() ? said.replace(/\s+/g, ' ').trim().slice(0, 160) : '';
             var previous = legs[legs.length - 1];
             if (previous && previous.mode === 'WALK') {
               previous.seconds += secs;
+              if (turn) previous.turns.push({ text: turn, at: previous.points.length });
               previous.points = previous.points.concat(points);
-            } else legs.push({ mode: 'WALK', seconds: secs, points: points });
+            } else legs.push({ mode: 'WALK', seconds: secs, points: points, turns: turn ? [{ text: turn, at: 0 }] : [] });
             return;
           }
           if (mode !== 'TRANSIT') return;
@@ -241,7 +244,7 @@
 // One Open-Meteo place -> {name, current, forecasts} for Trip.assessRain. 0.2 mm in an hour counts as rain.
 Trip.openMeteo=(name,d)=>{
  const h=d?.hourly,mm=d?.current?.precipitation,num=v=>typeof v==='number';
- const feel=(x,i)=>{const g=k=>i==null?x?.[k]:x?.[k]?.[i],o={code:g('weather_code'),temp:g('temperature_2m'),feels:g('apparent_temperature'),humid:g('relative_humidity_2m'),day:g('is_day')};return num(o.code)&&num(o.temp)?o:null};
+ const feel=(x,i)=>{const g=k=>i==null?x?.[k]:x?.[k]?.[i],o={code:g('weather_code'),temp:g('temperature_2m'),feels:g('apparent_temperature'),humid:g('relative_humidity_2m'),day:g('is_day'),wind:g('wind_speed_10m'),from:g('wind_direction_10m')};return num(o.code)&&num(o.temp)?o:null};
  return{name,sky:feel(d?.current),skies:Array.isArray(h?.time)?h.time.map((t,i)=>({at:t*1000,sky:feel(h,i)})):[],
   current:num(mm)?{has_precipitation:mm>=.1,weather_text:''}:null,
   forecasts:Array.isArray(h?.time)?h.time.map((t,i)=>{const p=h.precipitation?.[i],c=h.precipitation_probability?.[i];
@@ -268,7 +271,7 @@ Trip.skyAt=(place,ms,now)=>{
  if(!o){const near=(place?.skies||[]).filter(x=>x.sky&&Math.abs(x.at-ms)<=36e5).sort((a,b)=>Math.abs(a.at-ms)-Math.abs(b.at-ms))[0];o=near?.sky}
  const w=o&&Trip.skyWords(o.code,o.day);if(!o)return null;
  const n=v=>typeof v==='number';
- return{icon:w?.[0]||'',text:[w?.[1],Math.round(o.temp)+'°C',n(o.feels)?`feels like ${Math.round(o.feels)}°C`:'',n(o.humid)?`humidity ${Math.round(o.humid)}%`:''].filter(Boolean).join(', ')};
+ return{icon:w?.[0]||'',text:[w?.[1],Math.round(o.temp)+'°C',n(o.feels)?`feels like ${Math.round(o.feels)}°C`:'',n(o.humid)?`humidity ${Math.round(o.humid)}%`:'',n(o.wind)?Math.round(o.wind)<2?'no wind':`${o.wind>=39?'strong ':''}wind ${Math.round(o.wind)} km/h`+(n(o.from)?' from the '+Trip.compassWord(o.from):''):''].filter(Boolean).join(', ')};
 };
 
 // NEA's 1-hour PM2.5 bands (ug/m3): 0-55 Normal, 56-150 Elevated, 151-250 High, 251 and above Very high.

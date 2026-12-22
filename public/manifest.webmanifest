@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Dan's map",
-  "short_name": "Dan's map",
+  "name": "Da Map - public transport",
+  "short_name": "Da Map",
   "description": "Train-first Singapore public transport routes, with streets, rain and peak hours.",
   "start_url": "/",
   "scope": "/",

@@ -45,7 +45,7 @@ function locate(){return new Promise((ok,no)=>{
  navigator.geolocation.getCurrentPosition(p=>{seen(p);follow();
   me[0]>1.15&&me[0]<1.48&&me[1]>103.59&&me[1]<104.1?ok({lat:me[0],lng:me[1]}):no({code:'loc_away'})},
   e=>no({code:e.code===1?'loc_denied':'loc_failed'}),{enableHighAccuracy:true,timeout:12000,maximumAge:20000})})}
-function seen(p){me=[p.coords.latitude,p.coords.longitude];map.me(me)}
+function seen(p){me=[p.coords.latitude,p.coords.longitude];map.me(me,p.coords.accuracy);course(p.coords);guide()}
 function follow(){if(watching)return;watching=true;navigator.geolocation.watchPosition(seen,()=>{},{enableHighAccuracy:true,maximumAge:10000})}
 
 // ---- Weather. Points are rounded to about 1 km, so an exact address is never sent.
@@ -53,7 +53,7 @@ function follow(){if(watching)return;watching=true;navigator.geolocation.watchPo
 async function weather(points){
  const at=i=>points.map(p=>p.point[i].toFixed(2)).join(',');
  try{
-  const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${at(0)}&longitude=${at(1)}&current=precipitation,temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,is_day&hourly=precipitation,precipitation_probability,temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,is_day&forecast_hours=14&timeformat=unixtime&timezone=GMT`,{signal:AbortSignal.timeout(10000)});
+  const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${at(0)}&longitude=${at(1)}&current=precipitation,temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,wind_direction_10m&hourly=precipitation,precipitation_probability,temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,wind_direction_10m&forecast_hours=14&timeformat=unixtime&timezone=GMT`,{signal:AbortSignal.timeout(10000)});
   if(!r.ok)throw 0;const d=[].concat(await r.json());
   return{failed:'',places:points.map((p,i)=>Trip.openMeteo(p.name,d[i]))};
  }catch{return{failed:'the weather service didn’t answer.',places:points.map(p=>({name:p.name,current:null,forecasts:null}))}}
@@ -175,19 +175,20 @@ function render(){
   const b=el('button',{type:'button',className:'opt'},pills,el('b',{textContent:mins(x.durationS)}),
    el('small',{textContent:[tag,t.length?(x.changes?plural(x.changes,'change'):'No changes'):'',`${hm(x.leaveMs)} to ${hm(x.arriveMs)}`,mins(x.walkS)+' walking'].filter(Boolean).join(' · ')}));
   b.setAttribute('aria-pressed',i===sel);b.onclick=()=>{if(state.sel!==i){state.sel=i;state.live=null}render();getLive();$('opts').children[i].focus()};return b}));
- let t=r.leaveMs;state.boxes=[];
+ let t=r.leaveMs;state.boxes=[];state.suns=[];
  const rows=r.legs.map((l,i)=>{
   const walk=l.mode==='WALK',at=walk?t:l.departMs;t=walk?t+l.seconds*1000:l.arriveMs;
   const next=r.legs[i+1],box=el('div');
-  if(walk)box.append(el('strong',{textContent:'Walk '+mins(l.seconds)}),el('p',{textContent:'to '+(next?next.from:to)}));
+  if(walk)box.append(el('strong',{textContent:'Walk '+mins(l.seconds)}),el('p',{textContent:'to '+(next?next.from:to)}),...(l.turns?.length>1?[el('details',{},el('summary',{textContent:'Turns'}),el('ol',{},...l.turns.map(x=>el('li',{textContent:x.text}))))]:[]));
   else box.append(el('span',{className:'line'},pill(l),el('strong',{textContent:l.from})),el('p',{textContent:`Towards ${l.headsign||l.lineName}. ${plural(l.stops,'stop')}, ${mins(l.seconds)}.`}),el('p',{textContent:`Get off at ${l.to}, ${hm(l.arriveMs)}`}));
+  if(!walk)box.append(state.suns[i]=el('p',{className:'sun'}));
   if(l.vehicle==='BUS')box.append(state.boxes[i]=el('p',{className:'live'}));
   const li=el('li',{className:walk?'walk':''},el('time',{textContent:hm(at)}),box);li.style.setProperty('--c',walk?'var(--dim)':col(l));return li});
  const end=el('li',{},el('time',{textContent:hm(r.arriveMs)}),el('div',{},el('strong',{textContent:'Arrive: '+to})));end.style.setProperty('--c','var(--red)');rows.push(end);
  if(r.laterMs.length)rows.push(el('li',{},el('span'),el('div',{textContent:'Same route, leaving later: '+r.laterMs.map(hm).join(', ')})));
  $('steps').replaceChildren(...rows);
  $('gmap').hidden=isHome(state.toRaw)||isMe(state.toRaw)||state.toRaw===store.get('home','');$('gmap').href='https://www.google.com/maps/dir/?api=1&travelmode=transit&destination='+encodeURIComponent(addr(state.toRaw));
- live();rain();draw();
+ live();rain();draw();if(walking){map.follow(true);$('centre').hidden=true;guide()}
 }
 
 function crowd(r){
@@ -203,8 +204,14 @@ function crowd(r){
   el('p',{textContent:c.real?'From LTA. Train levels are for the station, not each train.':(L?.error&&LTA[L.error]||'No LTA crowd data right now.')+' Based on usual peak times.'+(Trip.peak(r.legs).holidaysKnown?'':' Public holidays not checked.')}));
 }
 
+// Which side the sun is on for each ride. Waits for the weather, so it isn't shown for a cloudy or rainy trip.
+function sunny(){
+ if(!state.wx)return;
+ state.list[state.sel].legs.forEach((l,i)=>{const box=state.suns[i];if(!box)return;
+  const near=(state.wx.places[0]?.skies||[]).filter(x=>x.sky&&Math.abs(x.at-l.departMs)<=36e5).sort((a,b)=>Math.abs(a.at-l.departMs)-Math.abs(b.at-l.departMs))[0];
+  box.textContent=Trip.sunTip(l,near?.sky.code)})}
 function rain(){
- const r=state.list[state.sel],box=$('rain'),wx=state.wx,span=`${hm(r.leaveMs)} to ${hm(r.arriveMs)}`;box.className='rain';
+ sunny();const r=state.list[state.sel],box=$('rain'),wx=state.wx,span=`${hm(r.leaveMs)} to ${hm(r.arriveMs)}`;box.className='rain';
  if(!wx){box.replaceChildren(el('h2',{textContent:'Checking the weather…'}),el('p',{textContent:'For the whole trip, '+span}));return}
  const a=Trip.assessRain({startMs:r.leaveMs,endMs:r.arriveMs,nowMs:state.now,places:wx.places});
  const head={rain:'Rain during this trip. Take an umbrella.',possible:'Rain is possible during this trip',dry:'No rain expected during this trip',unknown:'Couldn’t check rain for the whole trip'}[a.level];
@@ -220,7 +227,7 @@ function rain(){
   el('ul',{className:'hours'},...a.hours.map(h=>el('li',{textContent:`${hm(h.startMs)} hour: ${word[h.level]}`+(h.level==='dry'||h.level==='unknown'||!h.place?'':` at ${h.place}`)+(h.probability==null?'':` (${h.probability}%)`)}))));
 }
 
-const map=Trip.streetMap($('frame'),$('map'),$('streets'),t=>{$('mapnote').textContent=t});
+const map=Trip.streetMap($('frame'),$('map'),$('streets'),t=>{$('mapnote').textContent=t},()=>{$('centre').hidden=false});
 function draw(){
  const r=state.list[state.sel],all=r.legs.flatMap(l=>l.points),ts=rides(r);
  $('map').setAttribute('aria-label','Street map of the route from start to '+state.to+(ts.length?' by '+ts.map(l=>l.line).join(', then '):' on foot'));
@@ -228,17 +235,67 @@ function draw(){
  for(const l of ts){if(l.fromPoint)marks.push([l.fromPoint,l.from]);if(l.toPoint)marks.push([l.toPoint,l.to])}
  map.show({legs:r.legs,marks});
 }
-$('zin').onclick=()=>map.zoom(1.7);$('zout').onclick=()=>map.zoom(1/1.7);$('zfit').onclick=()=>map.fit();
+$('zin').onclick=()=>map.zoom(1.7);$('zout').onclick=()=>map.zoom(1/1.7);$('zfit').onclick=()=>{if(walking){map.follow(false);$('centre').hidden=false}map.fit()};
+
+// ---- Walking mode: the map turns the way you face, and an arrow points where to go.
+let walking=false,facing=null,shaky=false,awake=null;
+const compass=Trip.compass((h,poor)=>{shaky=poor;if(facing!==null&&Math.abs(((h-facing)%360+540)%360-180)<1.2)return;facing=h;map.face(h);guide()});
+// Without a compass, the direction you are moving in is the next best thing.
+function course(c){if(walking&&!compass.works&&typeof c.heading==='number'&&c.speed>.7){facing=c.heading;map.face(facing)}}
+const far=m=>m<1000?Math.max(10,Math.round(m/10)*10)+' m':(m/1000).toFixed(1)+' km';
+function guide(){
+ if(!walking||!state)return;
+ const g=me&&Trip.guide(state.list[state.sel],me,state.to);let big='Finding where you are…',small='',turn=null;
+ if(me&&!g)big='This route has no walking directions';
+ else if(g?.state==='far'){big='You’re not near a walking part of this trip';small=`The closest one is about ${far(g.off)} away. Directions start when you get there.`}
+ else if(g?.state==='there'){big='You’re there';small=g.name}
+ else if(g){
+  turn=facing===null?null:g.bearing-facing;big=turn===null?'Head '+Trip.compassWord(g.bearing):Trip.turnWord(turn);
+  small=g.state==='off'?`You’re about ${far(g.off)} off the path. Go this way to get back to it.`:(g.next?`In ${far(g.next.in)}: ${g.next.text}. `:'')+`${far(g.left)} to ${g.name}.`}
+ $('arrow').style.visibility=turn===null?'hidden':'';if(turn!==null)$('arrow').style.transform=`rotate(${turn}deg)`;
+ if($('way').textContent!==big)$('way').textContent=big;$('wayto').textContent=small;
+ $('waytip').textContent=facing===null?'No compass reading yet, so the map keeps north at the top.':shaky?'The compass is unsure. Move your phone in a figure 8, away from metal.':'';
+}
+async function walk(on){
+ walking=on;$('walk').textContent=on?'Stop walking mode':'Walking mode';$('walk').setAttribute('aria-pressed',on);$('guide').hidden=!on;$('centre').hidden=true;$('frame').classList.toggle('walking',on);
+ if(!on){compass.stop();facing=null;map.face(null);map.follow(false);map.fit();awake?.release?.().catch(()=>{});awake=null;return}
+ guide();const allowed=compass.start();map.follow(true);$('guide').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+ try{await allowed;await locate();if(!walking)return;map.follow(true);guide();awake=await navigator.wakeLock?.request('screen').catch(()=>null)}
+ catch(e){if(walking&&!me||e?.code==='loc_away'||e?.code==='loc_denied'){$('way').textContent='Can’t show you on the map';$('wayto').textContent=explain(e);$('waytip').textContent=''}}
+}
+$('walk').onclick=()=>walk(!walking);
+$('centre').onclick=()=>{map.follow(true);$('centre').hidden=true};
+
 
 function age(){if(!state)return;const m=Math.floor((Date.now()-state.now)/60000),gone=Date.now()>state.list[state.sel].leaveMs+60000;
  $('checked').textContent='Checked at '+hm(state.now)+(m?` (${m} min ago)`:'')+(gone&&m?'. Time to leave has passed, check again.':'')}
 // The list fills whichever box was picked last; it moves on to the other box while that one is empty.
 let active='from';
-function pick(i){active=i;for(const k of['from','to'])$(k).closest('.field').classList.toggle('on',k===i);$('fills').textContent='Tap a place to fill '+(i==='from'?'From':'To')}
-function chips(){const old=store.get('recent',[]).filter(x=>!PRESETS.includes(x)).slice(0,3);
- $('chips').replaceChildren(...['My location',...PRESETS,...old].map(t=>el('button',{type:'button',textContent:t,onclick(){
+function pick(i){active=i;for(const k of['from','to'])$(k).closest('.field').classList.toggle('on',k===i);if(!editing)$('fills').textContent='Tap a place to fill '+(i==='from'?'From':'To')}
+// Hold any place to shake the list, then tap places to remove them. Built-in ones can be put back.
+let editing=false,held=false,holding=0;
+const builtin=()=>PRESETS.filter(x=>!store.get('hidden',[]).includes(x)),olds=()=>store.get('recent',[]).filter(x=>!builtin().includes(x)).slice(0,3);
+function edit(on){editing=on;chips()}
+function remove(t){
+ const at=[...$('chips').children].findIndex(b=>b.dataset.t===t);store.set('recent',olds().filter(x=>x!==t));
+ if(PRESETS.includes(t))store.set('hidden',[...new Set([...store.get('hidden',[]),t])]);
+ chips();const b=$('chips').children;b[Math.min(at,b.length-1)]?.focus();$('gone').textContent=t+' removed'}
+function hold(e){held=false;clearTimeout(holding);if(editing||e.button)return;const x=e.clientX,y=e.clientY,b=e.currentTarget,stop=()=>{clearTimeout(holding);b.removeEventListener('pointermove',move)},move=m=>{if(Math.hypot(m.clientX-x,m.clientY-y)>10)stop()};
+ b.addEventListener('pointermove',move);for(const k of['pointerup','pointercancel','pointerleave'])b.addEventListener(k,stop,{once:true});
+ holding=setTimeout(()=>{held=true;navigator.vibrate?.(15);editing=true;marks()},500)}
+// Marks the buttons already there, so the one under your finger isn't swapped out mid-press.
+function marks(){
+ $('chips').classList.toggle('edit',editing);$('editchips').textContent=editing?'Done':'Edit';$('putback').hidden=!editing||!store.get('hidden',[]).length;
+ for(const b of $('chips').children){const t=b.dataset.t,fixed=t==='My location';b.disabled=editing&&fixed;if(editing&&!fixed)b.setAttribute('aria-label','Remove '+t);else b.removeAttribute('aria-label')}
+ if(editing)$('fills').textContent='Tap a place to remove it';else pick(active)}
+$('editchips').onclick=()=>edit(!editing);$('putback').onclick=()=>{store.set('hidden',[]);chips()};
+document.addEventListener('pointerdown',e=>{if(editing&&!e.target.closest('#places'))edit(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&editing)edit(false)});
+function chips(){
+ $('chips').replaceChildren(...['My location',...builtin(),...olds()].map((t,i)=>{const b=el('button',{type:'button',textContent:t,oncontextmenu:e=>e.preventDefault(),onclick(){
+  if(held){held=false;return}if(editing)return remove(t);
   $(active).value=t;const other=active==='from'?'to':'from';
-  if($(other).value.trim())search();else pick(other)}})))}
+  if($(other).value.trim())search();else pick(other)}});b.dataset.t=t;b.style.setProperty('--i',i%3);if(i)b.addEventListener('pointerdown',hold);return b}));marks()}
 
 $('form').onsubmit=e=>{e.preventDefault();search()};$('again').onclick=()=>{if(state){$('from').value=state.from;$('to').value=state.toRaw}search()};
 for(const i of['from','to'])for(const t of['focus','pointerdown','input'])$(i).addEventListener(t,()=>pick(i));

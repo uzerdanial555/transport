@@ -2,7 +2,7 @@
 // A place is {text} or {lat, lng}. Nothing about a trip is logged or stored.
 import { inSingapore, readJson, refuse, reply } from '../lib/guard.js';
 
-const MASK = 'routes.duration,routes.legs.steps.travelMode,routes.legs.steps.staticDuration,routes.legs.steps.polyline.encodedPolyline,routes.legs.steps.transitDetails';
+const MASK = 'routes.duration,routes.legs.steps.travelMode,routes.legs.steps.staticDuration,routes.legs.steps.polyline.encodedPolyline,routes.legs.steps.transitDetails,routes.legs.steps.navigationInstruction.instructions';
 
 function place(p) {
   if (typeof p?.text === 'string') {

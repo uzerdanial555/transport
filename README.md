@@ -1,6 +1,6 @@
-# Dan's map
+# Da Map - public transport
 
-A train-first public transport planner for Singapore. Installable on a phone, with a street map, live location, live bus times, rain for the whole trip, sky, temperature and humidity, and crowd levels.
+A train-first public transport planner for Singapore. Installable on a phone, with a street map, live location, live bus times, rain for the whole trip, sky, temperature, humidity and wind, and crowd levels.
 
 ## Deploy on Vercel
 
@@ -38,6 +38,9 @@ A train-first public transport planner for Singapore. Installable on a phone, wi
 - The home address and passcode are saved only in the browser on that device. The address goes to Google, through the server, when "home" is used in a trip.
 - Live location is read only after "My location" is used.
 - PM2.5 is NEA's 1-hour reading from data.gov.sg (no key) for the region nearest each end of the trip. Colours follow [NEA's bands](https://www.nea.gov.sg/service-and-information/pollution-control/air-quality/1-hour-pm2-5-readings): green 0 to 55, yellow 56 to 150, red 151 and above.
+- The map shows OneMap tiles, so OneMap can see roughly which area is on screen. The streets-*.json files are the backup when tiles can't load.
+- Walking mode turns the map with the phone's compass and points to the next part of the path. The turns come from Google; the direction is worked out on the phone.
+- The sun side of each ride is worked out from the sun's position and the route's direction. It is left out at night, underground and when the forecast is cloudy or wet.
 - Weather lookups use coordinates rounded to about 1 km.
 
 ## Test
