@@ -466,3 +466,8 @@ ol.steps{background:var(--card);border:2px solid var(--rule);padding:18px 14px 1
 @media(prefers-reduced-motion:reduce){#windpause{display:none}}
 /* A white sticker edge keeps the otter's dark outlines visible at night. */
 @media(prefers-color-scheme:dark){.header-art{filter:drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff)}}
+/* Shown only while its box has text in it. */
+.input-box .clear{position:absolute;right:2px;top:50%;width:44px;height:44px;min-height:0;margin-top:-22px;padding:0;border:0;background:none;display:grid;place-items:center;z-index:1}
+.clear svg{width:26px;height:26px;padding:6px;border-radius:50%;background:var(--tint);fill:none;stroke:var(--ink);stroke-width:3.4;stroke-linecap:round}
+#from,#to{padding-right:48px}
+input:placeholder-shown+.clear{display:none}

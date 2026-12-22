@@ -288,7 +288,7 @@ function pick(i){active=i;for(const k of['from','to'])$(k).closest('.field').cla
 // Hold any place to shake the list, then tap places to remove them. Built-in ones can be put back.
 let editing=false,held=false,holding=0;
 let bin=[];
-const builtin=()=>PRESETS.filter(x=>!store.get('hidden',[]).includes(x)&&!fav(x)),olds=()=>store.get('recent',[]).filter(x=>!builtin().includes(x)&&!fav(x)).slice(0,3);
+const builtin=()=>PRESETS.filter(x=>!store.get('hidden',[]).includes(x)&&!fav(x)),olds=()=>store.get('recent',[]).filter((x,i,all)=>!builtin().some(y=>same(x,y))&&!fav(x)&&all.findIndex(y=>same(x,y))===i).slice(0,3);
 // Everything the suggestions may offer besides stations.
 const mine=()=>['My location',...(store.get('home','')?['Home']:[]),...favs().map(f=>f.name),...builtin(),...olds()];
 function edit(on){editing=on;chips()}
@@ -350,6 +350,8 @@ function offer(input,chosen){
 }
 for(const i of['from','to'])offer($(i),t=>{pick(i);const other=i==='from'?'to':'from';if(!$(other).value.trim())$(other).focus();else{$(i).blur();fill(t)}});
 offer($('addplace'),()=>$('addname').focus());
+// The × in each box. Telling the box it changed also closes any open suggestions.
+for(const b of document.querySelectorAll('.clear')){const input=$(b.dataset.for);b.addEventListener('pointerdown',e=>e.preventDefault());b.onclick=()=>{input.value='';input.dispatchEvent(new Event('input'));input.focus()}}
 // Leaves room for the suggestions above the phone's keyboard, once it has slid up.
 $('addplace').addEventListener('focus',()=>setTimeout(()=>{if(document.activeElement===$('addplace'))$('addform').scrollIntoView({block:'start'})},300));
 
