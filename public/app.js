@@ -1,0 +1,166 @@
+{
+const $=i=>document.getElementById(i);
+const PRESETS=['Bugis MRT','Tampines MRT','NUS MD6','Bishan MRT','Paya Lebar MRT','Woodlands MRT','Changi Airport Terminal 3','Orchard MRT','Raffles Place MRT'];
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('trip.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('trip.'+k,JSON.stringify(v))}catch{}}};
+const tf=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Singapore',hour:'2-digit',minute:'2-digit',hour12:false}),hm=t=>tf.format(t);
+const mins=s=>{const m=Math.max(1,Math.round(s/60));return m<60?m+' min':Math.floor(m/60)+' h '+(m%60?m%60+' min':'')};
+const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
+const isHome=s=>/^(my )?(home|house)$/i.test(s.trim()),nice=s=>isHome(s)?'Home':isMe(s)?'My location':s;
+const addr=s=>/^\d{6}$/.test(s)?'Singapore '+s:/singapore/i.test(s)?s:s+', Singapore';
+const place=async s=>isMe(s)?locate():{text:addr(isHome(s)?store.get('home',''):s)};
+let run=0,state=null;
+
+// ---- Routes: this site's own server, which holds the Google key.
+const FIX={
+ no_key:'The server has no Google Maps key yet. Add GOOGLE_MAPS_API_KEY in Vercel, then redeploy.',
+ key_refused:'Google refused the key. Check that the Routes API is on and the key is allowed to use it.',
+ quota:'Today’s Google Maps limit is used up. Try again later.',
+ not_found:'Google couldn’t find one of those places. Check the spelling, or try a postal code.',
+ bad_place:'One of those places can’t be used. It must be in Singapore.',
+ google_down:'Google Maps didn’t answer. Try again in a moment.',
+ offline:'You seem to be offline. Connect, then try again.',
+ loc_denied:'Location is turned off for this app. Allow it in your browser or phone settings, or type a place.',
+ loc_failed:'Couldn’t find where you are. Try again, or type a place.',
+ loc_away:'You seem to be outside Singapore, so type a place instead.'};
+const explain=e=>FIX[e?.code]||'Something went wrong. Try again in a moment.';
+
+async function getRoutes(from,to){
+ let r;try{r=await fetch('/api/route',{method:'POST',headers:{'Content-Type':'application/json','X-App-Passcode':encodeURIComponent(store.get('pass',''))},body:JSON.stringify({from,to})})}catch{throw{code:'offline'}}
+ let d={};try{d=await r.json()}catch{}
+ if(!r.ok)throw{code:d.error||'google_down'};
+ return d;
+}
+
+// ---- Live location. Asked for only when "My location" is used.
+let me=null,watching=false;
+const isMe=s=>/^my location$/i.test(s.trim());
+function locate(){return new Promise((ok,no)=>{
+ if(!navigator.geolocation)return no({code:'loc_failed'});
+ navigator.geolocation.getCurrentPosition(p=>{seen(p);follow();
+  me[0]>1.15&&me[0]<1.48&&me[1]>103.59&&me[1]<104.1?ok({lat:me[0],lng:me[1]}):no({code:'loc_away'})},
+  e=>no({code:e.code===1?'loc_denied':'loc_failed'}),{enableHighAccuracy:true,timeout:12000,maximumAge:20000})})}
+function seen(p){me=[p.coords.latitude,p.coords.longitude];map.me(me)}
+function follow(){if(watching)return;watching=true;navigator.geolocation.watchPosition(seen,()=>{},{enableHighAccuracy:true,maximumAge:10000})}
+
+// ---- Weather. Points are rounded to about 1 km, so an exact address is never sent.
+// Open-Meteo's hourly figures cover the hour BEFORE each timestamp, so each one is moved back an hour.
+async function weather(points){
+ const at=i=>points.map(p=>p.point[i].toFixed(2)).join(',');
+ try{
+  const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${at(0)}&longitude=${at(1)}&current=precipitation&hourly=precipitation,precipitation_probability&forecast_hours=14&timeformat=unixtime&timezone=GMT`,{signal:AbortSignal.timeout(10000)});
+  if(!r.ok)throw 0;const d=[].concat(await r.json());
+  return{failed:'',places:points.map((p,i)=>Trip.openMeteo(p.name,d[i]))};
+ }catch{return{failed:'the weather service didn’t answer.',places:points.map(p=>({name:p.name,current:null,forecasts:null}))}}
+}
+
+function say(t){$('msg').textContent=t;$('msg').hidden=!t}
+function busy(b){for(const i of['go','again'])$(i).disabled=b;$('go').textContent=b?'Checking…':'Find route'}
+
+async function search(){
+ const from=$('from').value.trim(),to=$('to').value.trim();if(!from||!to){say(from?'Where are you going?':'Where are you starting from? Type a place, or tap My location.');pick(from?'to':'from');$(active).focus();return}
+ if((isHome(from)||isHome(to))&&!store.get('home','')){say('');askFor('home');return}
+ const mine=++run;$('setup').hidden=true;busy(true);$('out').hidden=true;state=null;say('Finding routes to '+nice(to)+'…');
+ try{
+  const A=await place(from),B=await place(to);if(mine!==run)return;
+  const d=await getRoutes(A,B),now=Date.now(),r=Trip.rank(Trip.normaliseRoutes(d,now));if(mine!==run)return;
+  if(!r.top){say('No public transport route found to “'+to+'” right now. Check the spelling, or try a postal code. Services may also have stopped for the night.');return}
+  const list=[r.top,r.fastest,...r.others].filter(Boolean);
+  state={from,to:nice(to),toRaw:to,now,list,fastest:r.fastest,sel:0,wx:null};
+  store.set('recent',[from,to].filter(x=>!isHome(x)&&!isMe(x)&&x!==store.get('home','')).concat(store.get('recent',[])).filter((x,i,a)=>a.indexOf(x)===i).slice(0,12));chips();
+  say('');$('out').hidden=false;render();busy(false);
+  const pts=list[0].legs.flatMap(l=>l.points),s=state;
+  const ends=pts.length?[{name:'start',point:pts[0]},{name:'destination',point:pts.at(-1)}]:[];
+  const wx=ends.length?await weather(ends):{failed:'The route has no map points.',places:[]};
+  if(state===s){s.wx=wx;rain()}
+ }catch(e){if(mine===run){state=null;$('out').hidden=true;if(e?.code==='passcode'){say('');askFor('pass')}else say('Couldn’t get routes. '+explain(e))}}
+ finally{if(mine===run)busy(false)}
+}
+
+const lum=h=>{const c=[1,3,5].map(i=>{const v=parseInt(h.slice(i,i+2),16)/255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*c[0]+.7152*c[1]+.0722*c[2]};
+const col=l=>l.color||'#5b5f66';
+const pill=l=>{const p=el('span',{className:'pill',textContent:(l.vehicle==='BUS'?'Bus ':'')+l.line});p.style.background=col(l);p.style.color=lum(col(l))>.18?'#000':'#fff';return p};
+const rides=r=>r.legs.filter(l=>l.mode==='TRANSIT');
+
+function render(){
+ const {list,sel,fastest,to}=state,r=list[sel];age();
+ $('opts').replaceChildren(...list.map((x,i)=>{
+  const t=rides(x),pills=el('span',{className:'line'},...(t.length?t.map(pill):['Walk']));
+  const tag=[i===0&&'Best match',x===fastest&&'Fastest'].filter(Boolean).join(', ');
+  const b=el('button',{type:'button',className:'opt'},pills,el('b',{textContent:mins(x.durationS)}),
+   el('small',{textContent:[tag,t.length?(x.changes?plural(x.changes,'change'):'No changes'):'',`${hm(x.leaveMs)} to ${hm(x.arriveMs)}`,mins(x.walkS)+' walking'].filter(Boolean).join(' · ')}));
+  b.setAttribute('aria-pressed',i===sel);b.onclick=()=>{state.sel=i;render();$('opts').children[i].focus()};return b}));
+ let t=r.leaveMs;
+ const rows=r.legs.map((l,i)=>{
+  const walk=l.mode==='WALK',at=walk?t:l.departMs;t=walk?t+l.seconds*1000:l.arriveMs;
+  const next=r.legs[i+1],box=el('div');
+  if(walk)box.append(el('strong',{textContent:'Walk '+mins(l.seconds)}),el('p',{textContent:'to '+(next?next.from:to)}));
+  else box.append(el('span',{className:'line'},pill(l),el('strong',{textContent:l.from})),el('p',{textContent:`Towards ${l.headsign||l.lineName}. ${plural(l.stops,'stop')}, ${mins(l.seconds)}.`}),el('p',{textContent:`Get off at ${l.to}, ${hm(l.arriveMs)}`}));
+  const li=el('li',{className:walk?'walk':''},el('time',{textContent:hm(at)}),box);li.style.setProperty('--c',walk?'var(--dim)':col(l));return li});
+ const end=el('li',{},el('time',{textContent:hm(r.arriveMs)}),el('div',{},el('strong',{textContent:'Arrive: '+to})));end.style.setProperty('--c','var(--red)');rows.push(end);
+ if(r.laterMs.length)rows.push(el('li',{},el('span'),el('div',{textContent:'Same route, leaving later: '+r.laterMs.map(hm).join(', ')})));
+ $('steps').replaceChildren(...rows);
+ $('gmap').hidden=isHome(state.toRaw)||isMe(state.toRaw)||state.toRaw===store.get('home','');$('gmap').href='https://www.google.com/maps/dir/?api=1&travelmode=transit&destination='+encodeURIComponent(addr(state.toRaw));
+ peak(r);rain();draw();
+}
+
+function peak(r){
+ const box=$('peak'),p=Trip.peak(r.legs),n=p.rides.length;box.hidden=!rides(r).length;box.classList.toggle('busy',n>0);
+ const names=[...new Set(p.rides.map(l=>(l.vehicle==='BUS'?'Bus ':'')+l.line))].join(' and ');
+ box.replaceChildren(el('h2',{textContent:n?'Peak hour. Likely crowded.':'Outside peak hours'}),
+  el('p',{textContent:(n?`Affects ${names}. `:'')+'Based on usual peak times, not a live crowd count.'+(p.holidaysKnown?'':' Public holidays not checked.')}));
+}
+
+function rain(){
+ const r=state.list[state.sel],box=$('rain'),wx=state.wx,span=`${hm(r.leaveMs)} to ${hm(r.arriveMs)}`;box.className='rain';
+ if(!wx){box.replaceChildren(el('h2',{textContent:'Checking for rain…'}),el('p',{textContent:'For the whole trip, '+span}));return}
+ const a=Trip.assessRain({startMs:r.leaveMs,endMs:r.arriveMs,nowMs:state.now,places:wx.places});
+ const head={rain:'Rain during this trip. Take an umbrella.',possible:'Rain is possible during this trip',dry:'No rain expected during this trip',unknown:'Couldn’t check rain for the whole trip'}[a.level];
+ const word={rain:'rain',possible:'possible rain',dry:'dry',unknown:'no data'};
+ if(a.level==='rain'||a.level==='possible')box.classList.add('wet');
+ box.replaceChildren(el('h2',{textContent:head}),el('p',{textContent:'Whole trip, '+span+(wx.failed?'. Some weather data is missing: '+wx.failed:'')}),
+  el('ul',{className:'hours'},...a.hours.map(h=>el('li',{textContent:`${hm(h.startMs)} hour: ${word[h.level]}`+(h.level==='dry'||h.level==='unknown'||!h.place?'':` at ${h.place}`)+(h.probability==null?'':` (${h.probability}%)`)}))));
+}
+
+const map=Trip.streetMap($('frame'),$('map'),$('streets'),t=>{$('mapnote').textContent=t});
+function draw(){
+ const r=state.list[state.sel],all=r.legs.flatMap(l=>l.points),ts=rides(r);
+ $('map').setAttribute('aria-label','Street map of the route from start to '+state.to+(ts.length?' by '+ts.map(l=>l.line).join(', then '):' on foot'));
+ const marks=all.length?[[all[0],'Start'],[all.at(-1),state.to]]:[];
+ for(const l of ts){if(l.fromPoint)marks.push([l.fromPoint,l.from]);if(l.toPoint)marks.push([l.toPoint,l.to])}
+ map.show({legs:r.legs,marks});
+}
+$('zin').onclick=()=>map.zoom(1.7);$('zout').onclick=()=>map.zoom(1/1.7);$('zfit').onclick=()=>map.fit();
+
+function age(){if(!state)return;const m=Math.floor((Date.now()-state.now)/60000),gone=Date.now()>state.list[state.sel].leaveMs+60000;
+ $('checked').textContent='Checked at '+hm(state.now)+(m?` (${m} min ago)`:'')+(gone&&m?'. Time to leave has passed, check again.':'')}
+// The list fills whichever box was picked last; it moves on to the other box while that one is empty.
+let active='from';
+function pick(i){active=i;for(const k of['from','to'])$(k).closest('.field').classList.toggle('on',k===i);$('fills').textContent='Tap a place to fill '+(i==='from'?'From':'To')}
+function chips(){const old=store.get('recent',[]).filter(x=>!PRESETS.includes(x)).slice(0,3);
+ $('chips').replaceChildren(...['My location',...PRESETS,...old].map(t=>el('button',{type:'button',textContent:t,onclick(){
+  $(active).value=t;const other=active==='from'?'to':'from';
+  if($(other).value.trim())search();else pick(other)}})))}
+
+$('form').onsubmit=e=>{e.preventDefault();search()};$('again').onclick=()=>{if(state){$('from').value=state.from;$('to').value=state.toRaw}search()};
+for(const i of['from','to'])for(const t of['focus','pointerdown','input'])$(i).addEventListener(t,()=>pick(i));
+setInterval(age,30000);
+
+// ---- One small form, used for the home address and, if the server wants one, the passcode. Both stay on this device.
+const ASK={home:['Your home address or postal code','Saved only on this device. Then type “home” in either box.'],pass:['Passcode','This app is private. Enter its passcode once on this device.']};
+let asking='home';
+function askFor(k){asking=k;$('setuplabel').textContent=ASK[k][0];$('setupnote').textContent=ASK[k][1];$('secret').type=k==='pass'?'password':'text';$('secret').value=k==='home'?store.get('home',''):'';$('setup').hidden=false;$('secret').focus()}
+$('setup').onsubmit=e=>{e.preventDefault();const v=$('secret').value.trim();if(!v&&asking==='pass')return;
+ if(isHome(v)||isMe(v)){$('setupnote').textContent='Enter a real address or postal code.';return}
+ store.set(asking,v);$('setup').hidden=true;if($('from').value.trim()&&$('to').value.trim())search();else say(asking==='home'?(v?'Home saved on this device.':'Home address removed.'):'')};
+$('sethome').onclick=()=>{askFor('home');$('setup').scrollIntoView({block:'center'})};
+
+// ---- Install and offline
+let installer=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installer=e;$('install').hidden=false});
+addEventListener('appinstalled',()=>{$('install').hidden=true});
+$('install').onclick=async()=>{if(!installer)return;installer.prompt();await installer.userChoice;installer=null;$('install').hidden=true};
+if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+
+chips();pick('from');
+}

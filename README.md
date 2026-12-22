@@ -1,0 +1,45 @@
+# Dan's map
+
+A train-first public transport planner for Singapore. Installable on a phone, with a street map, live location, rain for the whole trip and peak-hour warnings.
+
+## Deploy on Vercel
+
+1. In Vercel, choose **Add New > Project** and import this repo. Leave every build setting as it is.
+2. In [Google Cloud](https://console.cloud.google.com/), turn on the **Routes API** and create an API key restricted to that API. Set a daily quota so a surprise can't cost much.
+3. In Vercel, under **Settings > Environment Variables**, add:
+
+   | Name | Needed | What it does |
+   |---|---|---|
+   | `GOOGLE_MAPS_API_KEY` | Yes | Looks up routes. Stays on the server. |
+   | `APP_PASSCODE` | Strongly advised | Asked for once per device. Without it, anyone who finds the site can use your Google quota. |
+
+4. Redeploy so the variables take effect.
+
+## Install on a phone
+
+- **iPhone:** open the site in Safari, then Share > Add to Home Screen.
+- **Android:** open it in Chrome, then tap **Install app** at the bottom of the page.
+
+## How it works
+
+- `api/route.js` is the only server code. It sends the two places to Google and returns the routes.
+- `public/` is the app: plain HTML, CSS and JavaScript, with no build step.
+- Routes are ranked by fewest changes, then fewer buses, then shorter time, then less walking.
+- Peak hours are usual times (weekdays, not public holidays), not a live crowd count. Holiday dates in `public/peak.js` run to the end of 2027.
+- Offline, the app opens but can't look up new routes. Old results are never shown as new.
+
+## Privacy
+
+- The home address and passcode are saved only in the browser on that device. The address goes to Google, through the server, when "home" is used in a trip.
+- Live location is read only after "My location" is used.
+- Weather lookups use coordinates rounded to about 1 km.
+
+## Test
+
+```bash
+npm test
+```
+
+## Credits
+
+Streets © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the ODbL. Weather by [Open-Meteo](https://open-meteo.com/), CC BY 4.0. Routes by Google Maps.

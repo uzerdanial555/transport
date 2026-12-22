@@ -1,0 +1,246 @@
+(function () {
+  'use strict';
+
+  function decodePolyline(str) {
+    if (typeof str !== 'string' || !str) return [];
+    var points = [];
+    var index = 0;
+    var lat = 0;
+    var lng = 0;
+    try {
+      while (index < str.length) {
+        var result = 0;
+        var shift = 0;
+        var byte;
+        do {
+          if (index >= str.length) return [];
+          byte = str.charCodeAt(index++) - 63;
+          if (byte < 0 || byte > 63 || shift > 30) return [];
+          result |= (byte & 0x1f) << shift;
+          shift += 5;
+        } while (byte >= 0x20);
+        lat += (result & 1) ? ~(result >> 1) : (result >> 1);
+
+        result = 0;
+        shift = 0;
+        do {
+          if (index >= str.length) return [];
+          byte = str.charCodeAt(index++) - 63;
+          if (byte < 0 || byte > 63 || shift > 30) return [];
+          result |= (byte & 0x1f) << shift;
+          shift += 5;
+        } while (byte >= 0x20);
+        lng += (result & 1) ? ~(result >> 1) : (result >> 1);
+        points.push([lat / 1e5, lng / 1e5]);
+      }
+      return points;
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function unwrap(payload, index) {
+    var value = payload;
+    if (typeof value === 'string') {
+      try { value = JSON.parse(value); }
+      catch (error) { throw new Error('Could not parse payload: ' + error.message); }
+    }
+    if (!value || typeof value !== 'object') throw new Error('Invalid payload');
+    if (value.error) throw new Error(String(value.error.message || value.error));
+    var results = value.data && value.data.results || value.results;
+    if (!Array.isArray(results) || results.length === 0) throw new Error('No results');
+    var item = results.find(function (entry) { return entry && entry.index === index; });
+    if (!item) item = results[index];
+    if (!item) throw new Error('Result item missing');
+    if (item.response && item.response.successful === false) {
+      var ownError = item.response.error || item.error;
+      throw new Error('Tool call failed' + (ownError ? ': ' + String(ownError.message || ownError) : ''));
+    }
+    var data = item.response && item.response.data;
+    if (data == null) throw new Error('Result data missing');
+    return data;
+  }
+
+  function seconds(value) {
+    if (typeof value === 'number' && Number.isFinite(value) && value >= 0) return value;
+    if (typeof value !== 'string') return NaN;
+    var match = /^\s*(\d+(?:\.\d+)?)\s*s\s*$/.exec(value);
+    return match ? Number(match[1]) : NaN;
+  }
+
+  function point(location) {
+    var ll = location && location.latLng;
+    if (!ll || !Number.isFinite(Number(ll.latitude)) || !Number.isFinite(Number(ll.longitude))) return null;
+    return [Number(ll.latitude), Number(ll.longitude)];
+  }
+
+  function normaliseRoutes(data, nowMs) {
+    var routes = data && data.response_data && data.response_data.routes || data && data.routes;
+    if (!Array.isArray(routes) || routes.length === 0) return [];
+    var output = [];
+    routes.forEach(function (raw) {
+      try {
+        if (!raw) return;
+        var durationS = seconds(raw.duration);
+        if (!Number.isFinite(durationS)) return;
+        var rawLegs = Array.isArray(raw.legs) ? raw.legs : [];
+        var steps = [];
+        rawLegs.forEach(function (leg) {
+          if (leg && Array.isArray(leg.steps)) steps = steps.concat(leg.steps);
+        });
+        if (!steps.length) return;
+        var legs = [];
+        var busLegs = 0;
+        var walkS = 0;
+        var walkBefore = 0;
+        var walkAfter = 0;
+        var transitCount = 0;
+        var firstDepart = null;
+        var lastArrive = null;
+        var afterLastTransit = false;
+
+        steps.forEach(function (step) {
+          if (!step) throw new Error('Malformed step');
+          var mode = step.travelMode;
+          var secs = seconds(step.staticDuration);
+          if (!Number.isFinite(secs)) secs = 0;
+          var points = decodePolyline(step.polyline && step.polyline.encodedPolyline);
+          if (mode === 'WALK') {
+            walkS += secs;
+            if (transitCount === 0) walkBefore += secs;
+            if (afterLastTransit) walkAfter += secs;
+            var previous = legs[legs.length - 1];
+            if (previous && previous.mode === 'WALK') {
+              previous.seconds += secs;
+              previous.points = previous.points.concat(points);
+            } else legs.push({ mode: 'WALK', seconds: secs, points: points });
+            return;
+          }
+          if (mode !== 'TRANSIT') return;
+          var details = step.transitDetails || {};
+          var stop = details.stopDetails || {};
+          var dep = Date.parse(stop.departureTime);
+          var arr = Date.parse(stop.arrivalTime);
+          if (!Number.isFinite(dep) || !Number.isFinite(arr) || arr < dep) throw new Error('Invalid transit time');
+          var vehicleType = details.transitLine && details.transitLine.vehicle && details.transitLine.vehicle.type;
+          var vehicle = /^(SUBWAY|METRO_RAIL|LIGHT_RAIL|HEAVY_RAIL|COMMUTER_TRAIN|RAIL|TRAM|MONORAIL)$/.test(vehicleType) ? 'TRAIN' : vehicleType === 'BUS' ? 'BUS' : 'OTHER';
+          if (vehicle === 'BUS') busLegs++;
+          var lineObj = details.transitLine || {};
+          var color = typeof lineObj.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(lineObj.color) ? lineObj.color : null;
+          legs.push({
+            mode: 'TRANSIT', vehicle: vehicle, line: lineObj.nameShort || lineObj.name || '',
+            lineName: lineObj.name || '', color: color, headsign: details.headsign || '',
+            from: stop.departureStop && stop.departureStop.name || '',
+            to: stop.arrivalStop && stop.arrivalStop.name || '',
+            fromPoint: point(stop.departureStop && stop.departureStop.location),
+            toPoint: point(stop.arrivalStop && stop.arrivalStop.location),
+            departMs: dep, arriveMs: arr, stops: Number.isFinite(Number(details.stopCount)) ? Number(details.stopCount) : 0,
+            seconds: secs, points: points
+          });
+          if (firstDepart === null) firstDepart = dep;
+          lastArrive = arr;
+          transitCount++;
+          afterLastTransit = true;
+          walkAfter = 0; // only walking after the final ride counts towards arrival
+        });
+        var changes = Math.max(0, transitCount - 1);
+        var leaveMs = transitCount ? firstDepart - walkBefore * 1000 : nowMs;
+        var arriveMs = transitCount ? lastArrive + walkAfter * 1000 : nowMs + durationS * 1000;
+        var key = transitCount ? legs.filter(function (leg) { return leg.mode === 'TRANSIT'; }).map(function (leg) { return leg.line + '|' + leg.from + '|' + leg.to; }).join('>') : 'WALK';
+        output.push({ durationS: durationS, leaveMs: leaveMs, arriveMs: arriveMs, legs: legs, changes: changes, busLegs: busLegs, walkS: walkS, key: key, laterMs: [] });
+      } catch (_) {
+        // A malformed route does not prevent usable routes from being returned.
+      }
+    });
+    return output;
+  }
+
+  function rank(routes) {
+    var groups = new Map();
+    (Array.isArray(routes) ? routes : []).forEach(function (route) {
+      var key = route.key;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(route);
+    });
+    var kept = [];
+    groups.forEach(function (members) {
+      var ordered = members.slice().sort(function (a, b) { return a.arriveMs - b.arriveMs; });
+      var best = Object.assign({}, ordered[0], { legs: ordered[0].legs, laterMs: ordered.slice(1).map(function (r) { return r.leaveMs; }).sort(function (a, b) { return a - b; }) });
+      kept.push(best);
+    });
+    kept.sort(function (a, b) { return a.changes - b.changes || a.busLegs - b.busLegs || a.durationS - b.durationS || a.walkS - b.walkS; });
+    var top = kept[0] || null;
+    var fastest = null;
+    if (top) {
+      var shortest = kept.reduce(function (a, b) { return b.durationS < a.durationS ? b : a; }, kept[0]);
+      if (top.durationS > shortest.durationS + 600) fastest = shortest;
+    }
+    return { top: top, fastest: fastest, others: kept.filter(function (r) { return r !== top && r !== fastest; }) };
+  }
+
+  function assessRain(input) {
+    input = input || {};
+    var nowMs = Number(input.nowMs);
+    var start = Math.max(Number(input.startMs), nowMs);
+    var end = Number(input.endMs);
+    var hour = 3600000;
+    var first = Math.floor(start / hour) * hour;
+    var lastExclusive = end > start ? end : start + 1;
+    var places = Array.isArray(input.places) ? input.places : [];
+    var rankLevel = { dry: 0, unknown: 1, possible: 2, rain: 3 };
+    var hours = [];
+    for (var bucket = first; bucket < lastExclusive; bucket += hour) {
+      var worst = 'dry';
+      var worstPlace = '';
+      var worstText = '';
+      var worstProbability = null;
+      var anyEvidence = false;
+      var havePlace = false;
+      places.forEach(function (place) {
+        var level = 'unknown';
+        var chosen = null;
+        var forecasts = Array.isArray(place && place.forecasts) ? place.forecasts : [];
+        forecasts.forEach(function (forecast) {
+          var time = Date.parse(forecast && forecast.date_time);
+          if (!Number.isFinite(time) || Math.floor(time / hour) * hour !== bucket) return;
+          var hasBool = typeof forecast.HasPrecipitation === 'boolean';
+          var prob = typeof forecast.precipitation_probability === 'number' && Number.isFinite(forecast.precipitation_probability) ? forecast.precipitation_probability : null;
+          if (!hasBool && prob === null) return;
+          var fLevel = hasBool && forecast.HasPrecipitation ? 'rain' : prob !== null && prob >= 50 ? 'possible' : 'dry';
+          if (!chosen || rankLevel[fLevel] > rankLevel[level]) {
+            level = fLevel;
+            chosen = { text: forecast.icon_phrase || '', probability: prob };
+          }
+        });
+        if (bucket === Math.floor(nowMs / hour) * hour && place && place.current) {
+          var cur = place.current;
+          if (cur.has_precipitation === true || cur.has_precipitation === false) {
+            var cLevel = cur.has_precipitation ? 'rain' : 'dry';
+            if (!chosen || rankLevel[cLevel] > rankLevel[level]) {
+              level = cLevel;
+              chosen = { text: cur.weather_text || '', probability: null };
+            }
+          }
+        }
+        if (chosen) anyEvidence = true;
+        if (!havePlace || rankLevel[level] > rankLevel[worst]) {
+          worst = level; worstPlace = place && place.name || ''; worstText = chosen && chosen.text || ''; worstProbability = chosen ? chosen.probability : null;
+        }
+        havePlace = true;
+      });
+      if (!places.length || !anyEvidence) { worst = 'unknown'; worstPlace = ''; worstText = ''; worstProbability = null; }
+      hours.push({ startMs: bucket, level: worst, place: worstPlace, text: worstText, probability: worstProbability });
+    }
+    var overall = hours.reduce(function (best, h) { return rankLevel[h.level] > rankLevel[best] ? h.level : best; }, 'dry');
+    return { level: overall, hours: hours };
+  }
+
+  globalThis.Trip = { decodePolyline: decodePolyline, unwrap: unwrap, normaliseRoutes: normaliseRoutes, rank: rank, assessRain: assessRain };
+})();
+
+// One Open-Meteo place -> {name, current, forecasts} for Trip.assessRain. 0.2 mm in an hour counts as rain.
+Trip.openMeteo=(name,d)=>{
+ const h=d?.hourly,mm=d?.current?.precipitation,num=v=>typeof v==='number';
+ return{name,current:num(mm)?{has_precipitation:mm>=.1,weather_text:''}:null,
+  forecasts:Array.isArray(h?.time)?h.time.map((t,i)=>{const p=h.precipitation?.[i],c=h.precipitation_probability?.[i];
+   return{date_time:new Date((t-3600)*1000).toISOString(),HasPrecipitation:num(p)?p>=.2:undefined,precipitation_probability:num(c)?c:undefined,icon_phrase:''}}):null}};

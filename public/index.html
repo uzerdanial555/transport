@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dan's map</title>
+<meta name="description" content="Train-first Singapore public transport routes, with streets, rain and peak hours.">
+<meta name="theme-color" content="#c41f12">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Dan's map">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="/style.css">
+</head><body>
+<header><svg class="header-art" aria-hidden="true" viewBox="0 0 600 280" preserveAspectRatio="xMaxYMid slice">
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M160 -20 240 60 400 60 480 140 480 300" stroke="#15181c" stroke-width="14"/>
+<path d="M620 60 400 60 320 140 240 220 240 300" stroke="#15181c" stroke-width="14"/>
+<path d="M240 -20 240 60 320 140 480 140 620 280" stroke="#15181c" stroke-width="14"/>
+<path d="M160 -20 240 60 400 60 480 140 480 300" stroke="#f5b716" stroke-width="8"/>
+<path d="M620 60 400 60 320 140 240 220 240 300" stroke="#00a651" stroke-width="8"/>
+<path d="M240 -20 240 60 320 140 480 140 620 280" stroke="#1b75d0" stroke-width="8"/>
+</g>
+<g fill="#fff" stroke="#15181c" stroke-width="3.5">
+<circle cx="240" cy="60" r="8"/><circle cx="400" cy="60" r="8"/><circle cx="536" cy="60" r="7"/>
+<circle cx="320" cy="140" r="8"/><circle cx="480" cy="140" r="8"/><circle cx="240" cy="220" r="7"/>
+</g></svg>
+<div class="header-in"><h1>Dan’s map</h1>
+<form id="form"><div class="stops"><div class="field field-from"><label for="from">From</label><div class="input-box"><input id="from" autocomplete="off" placeholder="Place, postal code or home"></div></div>
+<div class="field field-to"><label for="to">To</label><div class="input-box"><input id="to" autocomplete="off" placeholder="Place, postal code or home" enterkeyhint="search"></div></div></div>
+<button id="go">Find route</button></form>
+<p class="fills" id="fills"></p><div class="chips" id="chips"></div></div></header>
+<main>
+<form id="setup" hidden><label for="secret" id="setuplabel"></label><div class="setrow"><input id="secret" autocomplete="off"><button>Save</button></div><p id="setupnote"></p></form>
+<p class="msg" id="msg" role="status">Enter where you are and where you’re going in Singapore. Routes are for leaving now.</p>
+<div id="out" hidden>
+<div class="bar"><strong id="checked"></strong><button id="again" type="button">Check again</button></div>
+<div class="facts"><div class="rain" id="rain" aria-live="polite"></div><div class="rain" id="peak"></div></div>
+<div class="cols"><section class="pane-opts"><h2>Fewest changes first</h2><div class="opts" id="opts"></div></section>
+<section class="pane-map"><div class="map-frame" id="frame"><canvas id="streets" aria-hidden="true"></canvas><svg id="map" role="img"></svg></div><div class="zoom"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">−</button><button type="button" id="zfit">Whole route</button></div>
+<p class="note"><span id="mapnote">Drag to move, pinch or use + and − to zoom.</span> <a id="gmap" target="_blank" rel="noopener">Open in Google Maps</a></p>
+<p class="note">Streets © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Times from Google Maps, not live bus arrivals. Weather from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>, at the start and end of the trip.</p></section>
+<section class="pane-steps"><ol class="steps" id="steps"></ol></section></div>
+</div>
+<footer><button type="button" id="sethome">Set home address</button><button type="button" id="install" hidden>Install app</button></footer></main>
+<script src="/trip.js"></script>
+<script src="/peak.js"></script>
+<script src="/map.js"></script>
+<script src="/app.js"></script>
+</body></html>

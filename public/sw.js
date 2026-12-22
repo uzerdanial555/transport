@@ -1,0 +1,22 @@
+// Keeps the app and street map usable offline. Routes and weather are never cached, so old times are never shown as new.
+// Change VERSION when icons or street files change; pages, scripts and styles update by themselves.
+const VERSION = 'v1';
+const SHELL = ['/', '/style.css', '/trip.js', '/peak.js', '/map.js', '/app.js', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/apple-touch-icon.png', '/streets-main.json', '/streets-small.json'];
+const FIXED = /^\/(icons\/|streets-)/;
+
+self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+
+self.addEventListener('fetch', e => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
+  const key = e.request.mode === 'navigate' ? '/' : e.request;
+  const fresh = async () => {
+    const res = await fetch(e.request);
+    if (res.ok) { const copy = res.clone(); e.waitUntil(caches.open(VERSION).then(c => c.put(key, copy))); }
+    return res;
+  };
+  e.respondWith(FIXED.test(url.pathname)
+    ? caches.match(key).then(hit => hit || fresh())
+    : fresh().catch(async () => (await caches.match(key)) || Response.error()));
+});
