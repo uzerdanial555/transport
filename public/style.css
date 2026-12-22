@@ -1,19 +1,19 @@
 :root{
   color-scheme:light dark;
-  --bg:light-dark(#f0f4f1,#111513);
-  --head:light-dark(#ffffff,#1c2320);
-  --headink:light-dark(#17201b,#ffffff);
-  --go:light-dark(#17603d,#7fd6a4);
-  --goink:light-dark(#ffffff,#0c1a12);
-  --card:light-dark(#ffffff,#1c2320);
-  --ink:light-dark(#17201b,#ffffff);
-  --dim:light-dark(#46524b,#c3cec8);
-  --rule:light-dark(#66736b,#7f8e86);
+  --bg:light-dark(#f6f5f4,#121110);
+  --head:light-dark(#ffffff,#1f1d1c);
+  --headink:light-dark(#2b201b,#f5f1ee);
+  --go:light-dark(#4a2f22,#d9c3b5);
+  --goink:light-dark(#ffffff,#2a1a10);
+  --card:light-dark(#ffffff,#1f1d1c);
+  --ink:light-dark(#2b201b,#f5f1ee);
+  --dim:light-dark(#4c5055,#c4c7cb);
+  --rule:light-dark(#6c7177,#7d8288);
   --red:light-dark(#c0271c,#ff8a7d);
-  --sel:light-dark(#17603d,#7fd6a4);
-  --tint:light-dark(#e2f0e7,#26362e);
-  --chip:light-dark(#ffffff,#26302b);
-  --chip-b:light-dark(#66736b,#7f8e86);
+  --sel:light-dark(#4a2f22,#d9c3b5);
+  --tint:light-dark(#f1e9e4,#332b26);
+  --chip:light-dark(#ffffff,#1f1d1c);
+  --chip-b:light-dark(#6c7177,#7d8288);
   --rain:light-dark(#0b4f8a,#9fd0ff);
   --road:light-dark(#d3dad5,#39443e);
   --road2:light-dark(#e6c98d,#6b5a34);
@@ -425,8 +425,8 @@ h1 small{display:block;font-size:.42em;font-weight:700;letter-spacing:0;margin-t
 .skypic .gust{display:none}
 @media(prefers-reduced-motion:reduce){.skypic .gust{display:inline}}
 
-/* ---- Explorer look, kept quiet: white, near-black and leaf green. The otter carries the theme (art by Antigravity). */
-header{background:var(--head);color:var(--headink);border-bottom:3px solid var(--ink);overflow:clip}
+/* ---- Explorer look, kept quiet: white, near-black and the otter’s brown. The otter carries the theme (art by Antigravity). */
+header{background:var(--head);color:var(--headink);border-bottom:3px solid var(--rule);overflow:clip}
 h1,h2,.add>strong{font-family:Fredoka,Barlow,system-ui,sans-serif;font-weight:700;letter-spacing:.005em}
 h1{min-height:112px;margin:0;padding-top:14px}
 h2{font-size:1.375rem}
@@ -458,7 +458,7 @@ ol.steps{background:var(--card);border:2px solid var(--rule);padding:18px 14px 1
 .steps>li[style]>div::after{background:var(--card)}
 .steps p,.rain p,.alert p,.hours,.sky,.opt small,.note,.add p,.live small,.steps>li:not([style])>div,.rain .skymap p,.rain .air-note{font-size:1rem}
 #walk[aria-pressed=true]{background:#1b66b8;border-color:#1b66b8;color:#fff}
-.opt-s+.opt-s{border-color:light-dark(#d5ddd8,#3a4640)}
+.opt-s+.opt-s{border-color:light-dark(#dcd8d5,#45403c)}
 .opt-s:hover,.opt-s[aria-selected=true]{background:var(--tint)}
 .opt-s small{color:var(--dim);font-size:.9375rem}
 .skypic{border:2px solid var(--rule)}

@@ -130,6 +130,8 @@
           if (vehicle === 'BUS') busLegs++;
           var lineObj = details.transitLine || {};
           var color = typeof lineObj.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(lineObj.color) ? lineObj.color : null;
+          // Google paints every bus lime. Slate keeps them apart from the train lines without shouting.
+          if (vehicle === 'BUS') color = '#6f8597';
           legs.push({
             mode: 'TRANSIT', vehicle: vehicle, line: lineObj.nameShort || lineObj.name || '',
             lineName: lineObj.name || '', color: color, headsign: details.headsign || '',

@@ -139,3 +139,10 @@ test('arrival adds only the walk after the final ride, not walks between rides',
   const [r] = normaliseRoutes({ routes: [rawRoute([walk(60), transit(d, d + 5 * m), walk(120), transit(d + 9 * m, d + 15 * m), walk(30)])] }, 0);
   assert.equal(r.arriveMs, d + 15 * m + 30_000); assert.equal(r.leaveMs, d - m); assert.equal(r.walkS, 210);
 });
+
+test('buses are slate instead of Google\'s lime, and trains keep their line colour', () => {
+  const d = 10 * HOUR, a = d + 300_000;
+  const color = vehicle => normaliseRoutes({ response_data: { routes: [{ duration: '300s', legs: [{ steps: [transit(d, a, { vehicle, color: '#55dd33' })] }] }] } }, d - 50_000)[0].legs[0].color;
+  assert.equal(color('BUS'), '#6f8597');
+  assert.equal(color('SUBWAY'), '#55dd33');
+});
