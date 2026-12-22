@@ -10,7 +10,10 @@ const isHome=s=>/^(my )?(home|house)$/i.test(s.trim()),nice=s=>isHome(s)?'Home':
 const addr=s=>/^\d{6}$/.test(s)?'Singapore '+s:/singapore/i.test(s)?s:s+', Singapore';
 // Favourite places, kept only on this device: [{name, at}], where at is the address to search for.
 const favs=()=>{const f=store.get('saved',[]);return Array.isArray(f)?f.filter(x=>x&&typeof x.name==='string'&&typeof x.at==='string'):[]},same=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase(),fav=s=>favs().find(x=>same(x.name,s));
-const place=async s=>isMe(s)?locate():{text:addr(isHome(s)?store.get('home',''):fav(s)?.at??s)};
+// A bus stop, typed as 53239 or picked as "Bishan Stn (53239)", is sent as its exact position.
+let stops=null;const getStops=()=>Trip.loadStops().then(d=>stops=d,()=>null);
+const stopAt=async s=>{const code=Trip.stopCode(s);if(!code)return null;if(!stops)await getStops();const x=stops&&Trip.stopBy(stops,code);return x&&{lat:x.at[0],lng:x.at[1]}};
+const place=async s=>isMe(s)?locate():(!fav(s)&&await stopAt(s))||{text:addr(isHome(s)?store.get('home',''):fav(s)?.at??s)};
 let run=0,state=null;
 
 // ---- Routes: this site's own server, which holds the Google key.
@@ -334,18 +337,20 @@ function offer(input,chosen){
  const close=()=>{list.hidden=true;at=-1;input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant')};
  const mark=i=>{at=i;opts().forEach((o,k)=>o.setAttribute('aria-selected',k===i));if(i<0)input.removeAttribute('aria-activedescendant');else input.setAttribute('aria-activedescendant',opts()[i].id)};
  const take=t=>{input.value=t;close();chosen?.(t)};
- input.addEventListener('input',()=>{
-  const found=Trip.suggest(input.value,mine(),Date.now());if(!found.length||found.length===1&&same(found[0].label,input.value))return close();
-  list.replaceChildren(...found.map((x,i)=>{const o=el('div',{id:list.id+i,className:'opt-s',onclick:()=>take(x.label)},el('span',{textContent:x.label}));o.setAttribute('role','option');
-   if(x.lines)o.append(el('span',{className:'lines'},...x.lines.map(l=>el('i',{className:'l-'+l,textContent:l}))));else o.append(el('small',{textContent:fav(x.label)?'Favourite':'Your places'}));return o}));
-  list.hidden=false;input.setAttribute('aria-expanded','true');mark(-1)});
+ const look=()=>{
+  const code=/^\d{5}$/.test(input.value.trim())&&input.value.trim();if(code&&!stops)getStops().then(d=>{if(d&&input.value.trim()===code&&document.activeElement===input)look()});
+  const stop=code&&stops&&Trip.stopBy(stops,code),found=stop?[{label:Trip.stopLabel(stop),note:'Bus stop'},...(input.id==='addplace'?[]:[{label:'Live bus times at '+code,go:'/bus.html?stop='+code}])]:Trip.suggest(input.value,mine(),Date.now());if(!found.length||found.length===1&&same(found[0].label,input.value))return close();
+  list.replaceChildren(...found.map((x,i)=>{const o=el('div',{id:list.id+i,className:'opt-s',onclick:()=>x.go?location.href=x.go:take(x.label)},el('span',{textContent:x.label}));o.setAttribute('role','option');
+   if(x.lines)o.append(el('span',{className:'lines'},...x.lines.map(l=>el('i',{className:'l-'+l,textContent:l}))));else o.append(el('small',{textContent:x.go?'Open':x.note?x.note:fav(x.label)?'Favourite':'Your places'}));return o}));
+  list.hidden=false;input.setAttribute('aria-expanded','true');mark(-1)};
+ input.addEventListener('input',look);
  // Keeps the box focused while a suggestion is tapped, so the list doesn't vanish first.
  list.addEventListener('pointerdown',e=>e.preventDefault());list.addEventListener('mousedown',e=>e.preventDefault());
  input.addEventListener('blur',close);
  input.addEventListener('keydown',e=>{
   if(list.hidden)return;const n=opts().length;
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();mark(e.key==='ArrowDown'?(at+1)%n:(at<1?n:at)-1)}
-  else if(e.key==='Enter'){if(at>=0){e.preventDefault();take(opts()[at].firstChild.textContent)}else close()}
+  else if(e.key==='Enter'){if(at>=0){e.preventDefault();opts()[at].click()}else close()}
   else if(e.key==='Escape'){e.stopPropagation();close()}});
 }
 for(const i of['from','to'])offer($(i),t=>{pick(i);const other=i==='from'?'to':'from';if(!$(other).value.trim())$(other).focus();else{$(i).blur();fill(t)}});
@@ -376,4 +381,19 @@ $('install').onclick=async()=>{if(!installer)return;installer.prompt();await ins
 if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 
 notifyLabel();chips();pick('from');getAlerts();
+
+// ---- Coming back from the Bus or MRT map page: what was typed, and a trip up to 20 minutes old, are still here.
+const tab={get(){try{return JSON.parse(sessionStorage.getItem('trip.tab'))}catch{return null}},set(v){try{sessionStorage.setItem('trip.tab',JSON.stringify(v))}catch{}}};
+addEventListener('pagehide',()=>{const s=state;tab.set({from:$('from').value,to:$('to').value,trip:s&&{...s,fastest:s.list.indexOf(s.fastest),boxes:[],suns:[],asking:null,live:null}})});
+// A station or bus stop chosen on another page arrives as /#from=... or /#to=...
+function handed(){
+ const h=new URLSearchParams(location.hash.slice(1)),i=['from','to'].find(k=>h.get(k));if(!i)return false;
+ history.replaceState(null,'','/');$(i).value=h.get(i).slice(0,120);const other=i==='from'?'to':'from';
+ if($(other).value.trim())search();else{pick(other);$(other).focus()}return true}
+{
+ const was=tab.get();if(was){$('from').value=was.from||'';$('to').value=was.to||''}
+ if(!handed()&&was?.trip&&Date.now()-was.trip.now<12e5){
+  try{state={...was.trip,fastest:was.trip.list[was.trip.fastest]};say('');$('out').hidden=false;render();getLive()}catch{state=null;$('out').hidden=true}}
+}
+addEventListener('hashchange',handed);
 }

@@ -1,0 +1,207 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="mrt" viewBox="0 0 1400 1000">
+<!-- Singapore MRT and LRT map, adapted for Da Map.
+Original: "Singapore MRT and LRT System Map" by Aforl, https://commons.wikimedia.org/wiki/File:Singapore_MRT_and_LRT_System_Map.svg
+(version of 17 August 2026). Licence of the original and of this file: CC BY-SA 3.0, https://creativecommons.org/licenses/by-sa/3.0/
+Changes: removed the legend, translations and lines or stations that are not open; added Bedok South, Sungei Bedok and Xilin (class "soon",
+shown from 26 December 2026); grouped each station's dot and name; moved colours into styles. -->
+<style>.mrt path{fill:none;stroke-width:4}.mrt circle{fill:#fff;stroke-width:2}.mrt text{font:12px Arial,Helvetica,sans-serif}.mrt .s{font-size:10px}.mrt .x text{font-weight:700}.mrt .x circle{stroke:#000}.mrt .EW{stroke:#009645}.mrt .NS{stroke:#d42e12}.mrt .NE{stroke:#90a}.mrt .CC{stroke:#fa9e0d}.mrt .DT{stroke:#005ec4}.mrt .TE{stroke:#784008}.mrt .BP{stroke:#999}.mrt .SK{stroke:#999}.mrt .PG{stroke:#999}.mrt text{stroke:none}</style>
+<path class="EW" d="M1227 638v16q0 20 20 20h84"/>
+<path class="EW" d="m1284 523-25 25q-14.14 14.14-14.14 34.14v37q0 20-20 20h-220q-20 0-34.14 14.14l-182 182q-14.14 14.14-34.14 14.14h-43q-20 0-34.14-14.14l-9-9q-14.14-14.14-14.14-34.14T640.16 758l-230.4-230.4q-14.14-14.14-34.14-14.14H95.02q-20 0-20 20v94"/>
+<path class="NS" d="M286 514V107q0-20 20-20h391.5q20 0 34.4 14.4l40 40q14.4 14.14 14.14 34.14v255q0 20-14.14 34.14l-104 104q-14.14 14.14 0 28.28l162 162q14.14 14.14 0 28.28l-29.7 29.7q-14.14 14.14-14.14 20v125"/>
+<path class="NE" d="m582 866 173.2-173.2q14.14-14.14 14.14-28.28v-28q0-20 14.14-34.34l446.16-444.919"/>
+<path class="CC" d="M754 689q20 0 34.14 14.14l124 124q14.14 14.14 28.28 0"/>
+<path class="CC" d="M793 914c-73.779 15.029-150.575-2.077-211-47-67.202-49.961-106.894-128.929-106.894-212.668 0-145.375 119.625-265 265-265s265 119.625 265 265c0 125.491-89.14 234.619-212.106 259.668"/>
+<path class="DT" d="M479 225v157q0 20 14.14 34.14l48.5 48.5q14.14 14.14 34.14 14.14h56q20 0 34.14 14.14l284 284q13 14.14 0 30c-16.1 22.6-47.3 54.9-93.9 80q-20.34 9-41.1-10l-121-121"/>
+<path class="DT" d="M698 760q-14.14-14.14 0-28.28l10-10q14.14-14.14 28.28-14.14h61q20 0 34.14-14.14l99-99q14.14-14.14 34.14-14.14h301.5q20 0 20 20v89"/>
+<path class="TE" d="m496 34 147.8 147.8q14.14 14.14 14.14 34.14v557q0 20 14.14 34.14l132 132q14.14 14.14 34.14 14.14h40q19.25 0 48.12-19.22a355.03 355.03 0 0 0 122.89-148q8.52-20 19.77-20h127"/>
+<path class="BP" d="M284.4 225.6h207q10 0 17.07-7.07l19.2-19.2q7.07-7.07 17.07-7.07h10q10 0 10 10v46.6q0 10-10 10h-10q-10 0-17.07-7.07l-19.2-19.2q-7.07-7.07-17.07-7.07M1081 306l-7.76-7.76q-7.07-7.07-7.07-17.07v-20q0-10-7.07-17.07l-19-19q-7.07-7.07-14.14 0l-26 26q-7.07 7.07 0 14.14l19 19q7.07 7.07 17.07 7.07h20q10 0 17.07 7.07m7.9 7.62 7.76 7.76q7.07 7.07 7.07 17.07v20q0 10 7.07 17.07l19 19q7.07 7.07 14.14 0l26-26q7.07-7.07 0-14.14l-19-19q-7.07-7.07-17.07-7.07h-20q-10 0-17.07-7.07M1176 209.5l-7.76-7.76q-7.07-7.07-7.07-17.07v-20q0-10-7.07-17.07l-19-19q-7.07-7.07-14.14 0l-26 26q-7.07 7.07 0 14.14l19 19q7.07 7.07 17.07 7.07h20q10 0 17.07 7.07m8.9 7.62 7.76 7.76q7.07 7.07 7.07 17.07v20q0 10 7.07 17.07l19 19q7.07 7.07 14.14 0l26-26q7.07-7.07 0-14.14l-19-19q-7.07-7.07-17.07-7.07h-20q-10 0-17.07-7.07"/>
+<path class="DT soon" d="M1286 676V766"/>
+<path class="TE soon" d="M1196 766H1286"/>
+<g data-s="Gul Circle" class="EW"><circle cx="75" cy="542" r="3"/><text x="15" y="546">Gul Circle</text></g>
+<g data-s="Hillview" class="DT"><circle cx="479" cy="297" r="3"/><text x="433" y="301">Hillview</text></g>
+<g data-s="Redhill" class="EW"><circle cx="595.5" cy="714" r="3"/><text x="554" y="721">Redhill</text></g>
+<g data-s="Braddell" class="NS"><circle cx="786" cy="428" r="3"/><text x="734" y="432">Braddell</text></g>
+<g data-s="Meridian" class="PG"><circle cx="1198" cy="270" r="2.6"/><text x="1154" y="275" class="s">Meridian</text></g>
+<g data-s="Khatib" class="NS"><circle cx="786" cy="202" r="3"/><text x="746" y="205">Khatib</text></g>
+<g data-s="Tiong Bahru" class="EW"><circle cx="630" cy="748" r="3"/><text x="558.56" y="753">Tiong Bahru</text></g>
+<g data-s="Orchard Boulevard" class="TE"><circle cx="658" cy="549" r="3"/><text x="610" y="546">Orchard</text><text x="599" y="558">Boulevard</text></g>
+<g data-s="Coral Edge" class="PG"><circle cx="1215" cy="287" r="2.6"/><text x="1160" y="293" class="s">Coral Edge</text></g>
+<g data-s="Fernvale" class="SK"><circle cx="1002" cy="249" r="2.6"/><text x="961" y="246" class="s">Fernvale</text></g>
+<g data-s="one-north" class="CC"><circle cx="475.7" cy="637" r="3"/><text x="444" y="635">one-</text><text x="441" y="645">north</text></g>
+<g data-s="Layar" class="SK"><circle cx="1003.5" cy="269.5" r="2.6"/><text x="974" y="277" class="s">Layar</text></g>
+<g data-s="Soo Teck" class="PG"><circle cx="1141" cy="194.5" r="2.6"/><text x="1131" y="182" class="s">Soo</text><text x="1130" y="191" class="s">Teck</text></g>
+<g data-s="Napier" class="TE"><circle cx="658" cy="517" r="3"/><text x="617" y="520">Napier</text></g>
+<g data-s="Marina South Pier" class="NS"><circle cx="786" cy="962" r="3"/><text x="745" y="972">Marina</text><text x="724" y="984">South Pier</text></g>
+<g data-s="Farmway" class="SK"><circle cx="1061.4" cy="247" r="2.6"/><text x="1065" y="246" class="s">Farmway</text></g>
+<g data-s="Tuas Link" class="EW"><circle cx="75" cy="628" r="3"/><text x="15" y="632">Tuas Link</text></g>
+<g data-s="Little India" class="x"><circle cx="780" cy="606.5" r="6"/><text x="739" y="605">Little</text><text x="738" y="617">India</text></g>
+<g data-s="Bangkit" class="BP"><circle cx="565" cy="248" r="2.6"/><text x="569" y="251" class="s">Bangkit</text></g>
+<g data-s="Bartley" class="CC"><circle cx="964" cy="514" r="3"/><text x="968" y="514">Bartley</text></g>
+<g data-s="Bedok" class="EW"><circle cx="1186" cy="639" r="3"/><text x="1171" y="652">Bedok</text></g>
+<g data-s="Changi Airport" class="EW"><circle cx="1334" cy="674" r="3"/><text x="1310" y="687">Changi</text><text x="1312" y="699">Airport</text></g>
+<g data-s="Chinese Garden" class="EW"><circle cx="247" cy="514" r="3"/><text x="224" y="527">Chinese</text><text x="226" y="539">Garden</text></g>
+<g data-s="Eunos" class="EW"><circle cx="1066" cy="639" r="3"/><text x="1050" y="652">Eunos</text></g>
+<g data-s="Fajar" class="BP"><circle cx="565" cy="226" r="2.6"/><text x="569" y="229" class="s">Fajar</text></g>
+<g data-s="Maxwell" class="TE"><circle cx="690" cy="825" r="3"/><text x="694" y="827">Maxwell</text></g>
+<g data-s="Pioneer" class="EW"><circle cx="120" cy="514" r="3"/><text x="100" y="527">Pioneer</text></g>
+<g data-s="Segar" class="BP"><circle cx="565" cy="204" r="2.6"/><text x="569" y="207" class="s">Segar</text></g>
+<g data-s="Geylang Bahru" class="DT"><circle cx="927" cy="598" r="3"/><text x="882" y="582">Geylang</text><text x="895" y="594">Bahru</text></g>
+<g data-s="Katong Park" class="TE"><circle cx="1027" cy="829" r="3"/><text x="1028" y="842">Katong Park</text></g>
+<g data-s="Kupang" class="SK"><circle cx="1044" cy="229" r="2.6"/><text x="1048" y="228" class="s">Kupang</text></g>
+<g data-s="Rumbia" class="SK"><circle cx="1154" cy="339" r="2.6"/><text x="1155" y="335" class="s">Rumbia</text></g>
+<g data-s="Tongkang" class="SK"><circle cx="1018.7" cy="284.5" r="2.6"/><text x="973" y="293" class="s">Tongkang</text></g>
+<g data-s="Senja" class="BP"><circle cx="521" cy="206" r="2.6"/><text x="525" y="215" class="s">Senja</text></g>
+<g data-s="Dover" class="EW"><circle cx="451" cy="570" r="3"/><text x="452.142" y="565.86">Dover</text></g>
+<g data-s="Pasir Panjang" class="CC"><circle cx="493.5" cy="750" r="3"/><text x="458" y="758">Pasir</text><text x="442" y="770">Panjang</text></g>
+<g data-s="Nibong" class="PG"><circle cx="1098.5" cy="173" r="2.6"/><text x="1063" y="181" class="s">Nibong</text></g>
+<g data-s="Farrer Park" class="NE"><circle cx="807.5" cy="578.4" r="3"/><text x="810" y="591">Farrer</text><text x="810" y="603">Park</text></g>
+<g data-s="Tai Seng" class="CC"><circle cx="984.5" cy="552" r="3"/><text x="989" y="556">Tai Seng</text></g>
+<g data-s="Cheng Lim" class="SK"><circle cx="1066.5" cy="273.5" r="2.6"/><text x="1071" y="273" class="s">Cheng</text><text x="1071" y="283" class="s">Lim</text></g>
+<g data-s="Punggol Coast" class="NE"><circle cx="1229.64" cy="157.261" r="3"/><text x="1234.3" y="161.505">Punggol Coast</text></g>
+<g data-s="Simei" class="EW"><circle cx="1245" cy="614" r="3"/><text x="1209" y="617">Simei</text></g>
+<g data-s="Telok Blangah" class="CC"><circle cx="540" cy="827.5" r="3"/><text x="504" y="834">Telok</text><text x="488" y="846">Blangah</text></g>
+<g data-s="Tanjong Pagar" class="EW"><circle cx="698.5" cy="848" r="3"/><text x="650" y="857">Tanjong</text><text x="660" y="869">Pagar</text></g>
+<g data-s="Great World" class="TE"><circle cx="658" cy="648" r="3"/><text x="622" y="647">Great</text><text x="621" y="659">World</text></g>
+<g data-s="Aljunied" class="EW"><circle cx="984" cy="643" r="3"/><text x="945" y="638">Aljunied</text></g>
+<g data-s="Bright Hill" class="TE"><circle cx="658" cy="309" r="3"/><text x="622" y="292">Bright</text><text x="637" y="304">Hill</text></g>
+<g data-s="Damai" class="PG"><circle cx="1214" cy="224" r="2.6"/><text x="1198" y="219" class="s">Damai</text></g>
+<g data-s="Petir" class="BP"><circle cx="521" cy="245" r="2.6"/><text x="525" y="242" class="s">Petir</text></g>
+<g data-s="Phoenix" class="BP"><circle cx="426" cy="226" r="2.6"/><text x="407" y="221" class="s">Phoenix</text></g>
+<g data-s="Sam Kee" class="PG"><circle cx="1161" cy="177" r="2.6"/><text x="1166" y="177" class="s">Sam Kee</text></g>
+<g data-s="South View" class="BP"><circle cx="321" cy="226" r="2.6"/><text x="307" y="211" class="s">South</text><text x="309" y="221" class="s">View</text></g>
+<g data-s="Tanjong Rhu" class="TE"><circle cx="1001" cy="865" r="3"/><text x="1000" y="879">Tanjong</text><text x="1000" y="891">Rhu</text></g>
+<g data-s="Ubi" class="DT"><circle cx="1046" cy="580" r="3"/><text x="1036" y="575">Ubi</text></g>
+<g data-s="Woodlands North" class="TE"><circle cx="496" cy="34" r="3"/><text x="450" y="29">Woodlands North</text></g>
+<g data-s="Havelock" class="TE"><circle cx="658" cy="694" r="3"/><text x="603" y="697">Havelock</text></g>
+<g data-s="Downtown" class="DT"><circle cx="804" cy="866" r="3"/><text x="809" y="865">Downtown</text></g>
+<g data-s="Lavender" class="EW"><circle cx="926" cy="698" r="3"/><text x="875" y="693">Lavender</text></g>
+<g data-s="Kadaloor" class="PG"><circle cx="1254" cy="246.5" r="2.6"/><text x="1259" y="245" class="s">Kadaloor</text></g>
+<g data-s="Oasis" class="PG"><circle cx="1238" cy="230.5" r="2.6"/><text x="1243" y="229" class="s">Oasis</text></g>
+<g data-s="Tan Kah Kee" class="DT"><circle cx="524" cy="447.5" r="3"/><text x="529" y="434">Tan</text><text x="529" y="446">Kah Kee</text></g>
+<g data-s="Boon Keng" class="NE"><circle cx="833" cy="553" r="3"/><text x="838" y="564">Boon Keng</text></g>
+<g data-s="Kovan" class="NE"><circle cx="956" cy="430" r="3"/><text x="961" y="441">Kovan</text></g>
+<g data-s="Telok Ayer" class="DT"><circle cx="742" cy="803" r="3"/><text x="747" y="789">Telok</text><text x="747" y="801">Ayer</text></g>
+<g data-s="Woodleigh" class="NE"><circle cx="888" cy="498" r="3"/><text x="893" y="509">Woodleigh</text></g>
+<g data-s="Keat Hong" class="BP"><circle cx="356" cy="226" r="2.6"/><text x="345" y="239" class="s">Keat</text><text x="344" y="249" class="s">Hong</text></g>
+<g data-s="Pending" class="BP"><circle cx="546" cy="259" r="2.6"/><text x="525" y="272" class="s">Pending</text></g>
+<g data-s="Renjong" class="SK"><circle cx="1047" cy="291.5" r="2.6"/><text x="1025" y="286" class="s">Renjong</text></g>
+<g data-s="Teck Whye" class="BP"><circle cx="391" cy="226" r="2.6"/><text x="380" y="239" class="s">Teck</text><text x="378" y="249" class="s">Whye</text></g>
+<g data-s="Kangkar" class="SK"><circle cx="1113" cy="377.3" r="2.6"/><text x="1071" y="384" class="s">Kangkar</text></g>
+<g data-s="Rochor" class="DT"><circle cx="818" cy="645" r="3"/><text x="775" y="655">Rochor</text></g>
+<g data-s="Beauty World" class="DT"><circle cx="479" cy="361" r="3"/><text x="436" y="358">Beauty</text><text x="442" y="370">World</text></g>
+<g data-s="Yio Chu Kang" class="NS"><circle cx="786" cy="250" r="3"/><text x="763" y="246">Yio</text><text x="727" y="258">Chu Kang</text></g>
+<g data-s="Labrador Park" class="CC"><circle cx="513.8" cy="792" r="3"/><text x="458" y="798">Labrador</text><text x="483" y="810">Park</text></g>
+<g data-s="Bakau" class="SK"><circle cx="1151" cy="372" r="2.6"/><text x="1157" y="379" class="s">Bakau</text></g>
+<g data-s="Bedok North" class="DT"><circle cx="1129" cy="580" r="3"/><text x="1110" y="562">Bedok</text><text x="1112" y="574">North</text></g>
+<g data-s="Bedok Reservoir" class="DT"><circle cx="1172.5" cy="580" r="3"/><text x="1157" y="595">Bedok</text><text x="1149" y="607">Reservoir</text></g>
+<g data-s="Bras Basah" class="CC"><circle cx="824" cy="739" r="3"/><text x="830" y="727">Bras</text><text x="830" y="739">Basah</text></g>
+<g data-s="Bukit Batok" class="NS"><circle cx="286" cy="413" r="3"/><text x="292" y="415.385">Bukit Batok</text></g>
+<g data-s="Compassvale" class="SK"><circle cx="1127" cy="321" r="2.6"/><text x="1096" y="315" class="s">Compassvale</text></g>
+<g data-s="Dakota" class="CC"><circle cx="1005" cy="670" r="3"/><text x="1011" y="674">Dakota</text></g>
+<g data-s="Gardens by the Bay" class="TE"><circle cx="880" cy="953" r="3"/><text x="876" y="968">Gardens</text><text x="876" y="980">by the Bay</text></g>
+<g data-s="Jelapang" class="BP"><circle cx="546" cy="192" r="2.6"/><text x="525" y="186" class="s">Jelapang</text></g>
+<g data-s="Joo Koon" class="EW"><circle cx="90" cy="514" r="3"/><text x="80" y="496">Joo</text><text x="76" y="508">Koon</text></g>
+<g data-s="Kaki Bukit" class="DT"><circle cx="1089" cy="580" r="3"/><text x="1077" y="595">Kaki</text><text x="1075" y="607">Bukit</text></g>
+<g data-s="Kembangan" class="EW"><circle cx="1126" cy="639" r="3"/><text x="1092" y="633">Kembangan</text></g>
+<g data-s="Lakeside" class="EW"><circle cx="202" cy="514" r="3"/><text x="178" y="508">Lakeside</text></g>
+<g data-s="Marine Parade" class="TE"><circle cx="1085" cy="766" r="3"/><text x="1067" y="748">Marine</text><text x="1065" y="760">Parade</text></g>
+<g data-s="Mattar" class="DT"><circle cx="965" cy="580" r="3"/><text x="951.5" y="595">Mattar</text></g>
+<g data-s="Mountbatten" class="CC"><circle cx="1002" cy="695" r="3"/><text x="1008" y="700">Mountbatten</text></g>
+<g data-s="Potong Pasir" class="NE"><circle cx="861" cy="525" r="3"/><text x="867" y="532">Potong Pasir</text></g>
+<g data-s="Prince Edward Road" class="CC"><circle cx="735" cy="919" r="3"/><text x="717" y="934">Prince</text><text x="713" y="946">Edward</text><text x="720" y="958">Road</text></g>
+<g data-s="Tampines East" class="DT"><circle cx="1286" cy="612" r="3"/><text x="1292" y="609">Tampines</text><text x="1292" y="621">East</text></g>
+<g data-s="Tampines West" class="DT"><circle cx="1211" cy="580" r="3"/><text x="1184" y="562">Tampines</text><text x="1196" y="574">West</text></g>
+<g data-s="Teck Lee" class="PG"><circle cx="1156" cy="150" r="2.6"/><text x="1162" y="150" class="s">Teck Lee</text></g>
+<g data-s="Upper Changi" class="DT"><circle cx="1286" cy="647" r="3"/><text x="1292" y="643">Upper</text><text x="1292" y="655">Changi</text></g>
+<g data-s="Xilin" class="DT soon"><circle cx="1286" cy="726" r="3"/><text x="1292" y="731">Xilin</text></g>
+<g data-s="Yew Tee" class="NS"><circle cx="286" cy="173" r="3"/><text x="292" y="175">Yew Tee</text></g>
+<g data-s="Tuas Crescent" class="EW"><circle cx="75" cy="570" r="3"/><text x="41" y="566">Tuas</text><text x="19" y="578">Crescent</text></g>
+<g data-s="Bukit Gombak" class="NS"><circle cx="286" cy="351" r="3"/><text x="292" y="350">Bukit</text><text x="292" y="362">Gombak</text></g>
+<g data-s="Commonwealth" class="EW"><circle cx="519" cy="637" r="3"/><text x="525" y="636">Commonwealth</text></g>
+<g data-s="Punggol Point" class="PG"><circle cx="1139" cy="132" r="2.6"/><text x="1145" y="131" class="s">Punggol Point</text></g>
+<g data-s="Shenton Way" class="TE"><circle cx="745" cy="881" r="3"/><text x="736" y="863">Shenton</text><text x="746" y="875">Way</text></g>
+<g data-s="Sixth Avenue" class="DT"><circle cx="502" cy="425" r="3"/><text x="503" y="407">Sixth</text><text x="503" y="419">Avenue</text></g>
+<g data-s="Bukit Panjang" class="x"><circle cx="479" cy="225.5" r="6"/><text x="445" y="240">Bukit</text><text x="429" y="252">Panjang</text></g>
+<g data-s="Queenstown" class="EW"><circle cx="554.7" cy="673" r="3"/><text x="561" y="672.5">Queenstown</text></g>
+<g data-s="Esplanade" class="CC"><circle cx="870" cy="785" r="3"/><text x="872" y="779">Esplanade</text></g>
+<g data-s="Stevens" class="x"><circle cx="658" cy="486" r="6"/><text x="664" y="484">Stevens</text></g>
+<g data-s="Nicoll Highway" class="CC"><circle cx="980" cy="766" r="3"/><text x="950" y="748">Nicoll</text><text x="934" y="760">Highway</text></g>
+<g data-s="Clarke Quay" class="NE"><circle cx="723.5" cy="724.5" r="3"/><text x="730" y="729">Clarke</text><text x="730" y="741">Quay</text></g>
+<g data-s="Farrer Road" class="CC"><circle cx="515.5" cy="514" r="3"/><text x="522" y="520">Farrer Road</text></g>
+<g data-s="Pasir Ris" class="EW"><circle cx="1283" cy="524.5" r="3"/><text x="1289" y="522">Pasir Ris</text></g>
+<g data-s="Upper Thomson" class="TE"><circle cx="658" cy="357" r="3"/><text x="621" y="354">Upper</text><text x="604" y="366">Thomson</text></g>
+<g data-s="Tanjong Katong" class="TE"><circle cx="1044" cy="797" r="3"/><text x="995" y="788">Tanjong</text><text x="1000" y="800">Katong</text></g>
+<g data-s="Kent Ridge" class="CC"><circle cx="476" cy="674" r="3"/><text x="444.832" y="685.15">Kent</text><text x="438.574" y="697.15">Ridge</text></g>
+<g data-s="Clementi" class="EW"><circle cx="407" cy="526" r="3"/><text x="413.72" y="528.821">Clementi</text></g>
+<g data-s="Buangkok" class="NE"><circle cx="1018" cy="368" r="3"/><text x="962" y="365">Buangkok</text></g>
+<g data-s="Cove" class="PG"><circle cx="1191.7" cy="247.3" r="2.6"/><text x="1164" y="250" class="s">Cove</text></g>
+<g data-s="Admiralty" class="NS"><circle cx="612" cy="87" r="3"/><text x="586" y="80">Admiralty</text></g>
+<g data-s="Bayshore" class="TE"><circle cx="1202" cy="766" r="3"/><text x="1178" y="782">Bayshore</text></g>
+<g data-s="Bencoolen" class="DT"><circle cx="832" cy="693" r="3"/><text x="780" y="686">Bencoolen</text></g>
+<g data-s="Canberra" class="NS"><circle cx="735" cy="104" r="3"/><text x="742" y="108">Canberra</text></g>
+<g data-s="Cantonment" class="CC"><circle cx="681" cy="912" r="3"/><text x="636" y="928">Cantonment</text></g>
+<g data-s="Fort Canning" class="DT"><circle cx="703.5" cy="727" r="3"/><text x="685" y="708">Fort</text><text x="662" y="720">Canning</text></g>
+<g data-s="Holland Village" class="CC"><circle cx="497" cy="549" r="3"/><text x="504" y="556">Holland</text><text x="504" y="568">Village</text></g>
+<g data-s="Keppel" class="CC"><circle cx="630" cy="895" r="3"/><text x="599" y="911">Keppel</text></g>
+<g data-s="Kranji" class="NS"><circle cx="352" cy="87" r="3"/><text x="335.5" y="80">Kranji</text></g>
+<g data-s="Lentor" class="TE"><circle cx="658" cy="208" r="3"/><text x="665" y="212">Lentor</text></g>
+<g data-s="Marine Terrace" class="TE"><circle cx="1124" cy="766" r="3"/><text x="1106" y="782">Marine</text><text x="1104" y="794">Terrace</text></g>
+<g data-s="Marsiling" class="NS"><circle cx="435" cy="87" r="3"/><text x="410" y="80">Marsiling</text></g>
+<g data-s="Mayflower" class="TE"><circle cx="658" cy="247" r="3"/><text x="665" y="250">Mayflower</text></g>
+<g data-s="Riviera" class="PG"><circle cx="1245" cy="277.7" r="2.6"/><text x="1252" y="282" class="s">Riviera</text></g>
+<g data-s="Sembawang" class="NS"><circle cx="685" cy="87" r="3"/><text x="650" y="80">Sembawang</text></g>
+<g data-s="Somerset" class="NS"><circle cx="702" cy="632" r="3"/><text x="709" y="634">Somerset</text></g>
+<g data-s="Stadium" class="CC"><circle cx="997" cy="720" r="3"/><text x="1004" y="726">Stadium</text></g>
+<g data-s="Sungei Bedok" class="x soon"><circle cx="1286" cy="766" r="5.5"/><text x="1269" y="782">Sungei</text><text x="1271" y="794">Bedok</text></g>
+<g data-s="Woodlands South" class="TE"><circle cx="589" cy="127" r="3"/><text x="596" y="119">Woodlands</text><text x="596" y="131">South</text></g>
+<g data-s="Yishun" class="NS"><circle cx="775" cy="144" r="3"/><text x="730" y="151">Yishun</text></g>
+<g data-s="Marymount" class="CC"><circle cx="721" cy="390.8" r="3"/><text x="690" y="383">Marymount</text></g>
+<g data-s="MacPherson" class="x"><circle cx="995" cy="580" r="6"/><text x="1001" y="594">MacPherson</text></g>
+<g data-s="Paya Lebar" class="x"><circle cx="1005" cy="639" r="6"/><text x="1010" y="621">Paya</text><text x="1010" y="633">Lebar</text></g>
+<g data-s="Caldecott" class="x"><circle cx="658" cy="402.8" r="6"/><text x="595" y="399">Caldecott</text></g>
+<g data-s="Boon Lay" class="EW"><circle cx="155" cy="514" r="3"/><text x="122" y="496">Boon</text><text x="131" y="508">Lay</text></g>
+<g data-s="Bayfront" class="x"><circle cx="887" cy="871" r="6"/><text x="885" y="888">Bayfront</text></g>
+<g data-s="Bedok South" class="TE soon"><circle cx="1241" cy="766" r="3"/><text x="1224" y="746">Bedok</text><text x="1225" y="758">South</text></g>
+<g data-s="Buona Vista" class="x"><circle cx="481" cy="599" r="6"/><text x="489" y="600">Buona Vista</text></g>
+<g data-s="Hougang" class="NE"><circle cx="988" cy="398.5" r="3"/><text x="996" y="403">Hougang</text></g>
+<g data-s="Kallang" class="EW"><circle cx="946" cy="678" r="3"/><text x="954" y="682">Kallang</text></g>
+<g data-s="Siglap" class="TE"><circle cx="1163" cy="766" r="3"/><text x="1147" y="758">Siglap</text></g>
+<g data-s="Springleaf" class="TE"><circle cx="624" cy="161.8" r="3"/><text x="632" y="163">Springleaf</text></g>
+<g data-s="Bishan" class="x"><circle cx="786" cy="394" r="6"/><text x="793" y="390">Bishan</text></g>
+<g data-s="Tampines" class="x"><circle cx="1245" cy="580.5" r="6"/><text x="1250" y="574">Tampines</text></g>
+<g data-s="Tanah Merah" class="x"><circle cx="1227" cy="639" r="6"/><text x="1235" y="650">Tanah</text><text x="1235" y="662">Merah</text></g>
+<g data-s="Jurong East" class="x"><circle cx="286" cy="514" r="6"/><text x="292" y="495">Jurong</text><text x="292" y="508">East</text></g>
+<g data-s="Chinatown" class="x"><circle cx="693.5" cy="754" r="6"/><text x="702" y="758">Chinatown</text></g>
+<g data-s="Samudera" class="PG"><circle cx="1106" cy="144" r="2.6"/><text x="1056" y="142" class="s">Samudera</text></g>
+<g data-s="Tuas West Road" class="EW"><circle cx="75" cy="598" r="3"/><text x="10" y="598">Tuas West</text><text x="39" y="610">Road</text></g>
+<g data-s="Ranggung" class="SK"><circle cx="1095.5" cy="348.5" r="2.6"/><text x="1045" y="354" class="s">Ranggung</text></g>
+<g data-s="Bugis" class="x"><circle cx="899" cy="726" r="6"/><text x="908" y="730">Bugis</text></g>
+<g data-s="Haw Par Villa" class="CC"><circle cx="481" cy="709" r="3"/><text x="490" y="713">Haw Par</text><text x="490" y="725">Villa</text></g>
+<g data-s="Jalan Besar" class="DT"><circle cx="865" cy="659.8" r="3"/><text x="874" y="660">Jalan</text><text x="874" y="671">Besar</text></g>
+<g data-s="Newton" class="x"><circle cx="705" cy="532" r="6"/><text x="714" y="536">Newton</text></g>
+<g data-s="Novena" class="NS"><circle cx="739" cy="498" r="3"/><text x="748" y="504">Novena</text></g>
+<g data-s="Raffles Place" class="x"><circle cx="799" cy="822" r="6"/><text x="808" y="831">Raffles</text><text x="808" y="843">Place</text></g>
+<g data-s="Toa Payoh" class="NS"><circle cx="770" cy="467" r="3"/><text x="779" y="473">Toa</text><text x="779" y="485">Payoh</text></g>
+<g data-s="Sumang" class="PG"><circle cx="1115.5" cy="190" r="2.6"/><text x="1075" y="198" class="s">Sumang</text></g>
+<g data-s="Marina Bay" class="x"><circle cx="786" cy="916" r="6"/><text x="789" y="895">Marina</text><text x="789" y="907">Bay</text></g>
+<g data-s="City Hall" class="x"><circle cx="830.3" cy="790" r="6"/><text x="840" y="799">City</text><text x="840" y="811">Hall</text></g>
+<g data-s="Expo" class="x"><circle cx="1286" cy="674" r="6"/><text x="1252" y="687">Expo</text></g>
+<g data-s="Serangoon" class="x"><circle cx="923" cy="463.2" r="6"/><text x="933" y="468">Serangoon</text></g>
+<g data-s="King Albert Park" class="DT"><circle cx="485" cy="406" r="3"/><text x="415" y="396">King Albert</text><text x="450" y="408">Park</text></g>
+<g data-s="Thanggam" class="SK"><circle cx="1022" cy="229" r="2.6"/><text x="970" y="226" class="s">Thanggam</text></g>
+<g data-s="Outram Park" class="x"><circle cx="657" cy="790.5" r="6"/><text x="605" y="782">Outram</text><text x="621" y="794">Park</text></g>
+<g data-s="Cashew" class="DT"><circle cx="479" cy="265" r="3"/><text x="430.5" y="269">Cashew</text></g>
+<g data-s="HarbourFront" class="x"><circle cx="581" cy="866" r="6"/><text x="495" y="875">HarbourFront</text></g>
+<g data-s="Hume" class="DT"><circle cx="479" cy="329" r="3"/><text x="442" y="333">Hume</text></g>
+<g data-s="Ang Mo Kio" class="NS"><circle cx="786" cy="300" r="3"/><text x="758" y="317">Ang</text><text x="742" y="329">Mo Kio</text></g>
+<g data-s="Orchard" class="x"><circle cx="660" cy="583.036" r="6"/><text x="604" y="587.036">Orchard</text></g>
+<g data-s="Botanic Gardens" class="x"><circle cx="548" cy="471.5" r="6"/><text x="491" y="470">Botanic</text><text x="486" y="482">Gardens</text></g>
+<g data-s="Woodlands" class="x"><circle cx="549" cy="87" r="6"/><text x="480" y="100">Woodlands</text></g>
+<g data-s="Promenade" class="x"><circle cx="953.3" cy="806" r="6"/><text x="886" y="797">Promenade</text></g>
+<g data-s="Bendemeer" class="DT"><circle cx="896" cy="629" r="3"/><text x="825" y="632">Bendemeer</text></g>
+<g data-s="Choa Chu Kang" class="x"><circle cx="286" cy="225.5" r="6"/><text x="247" y="213">Choa</text><text x="221" y="225">Chu Kang</text></g>
+<g data-s="Punggol" class="x"><circle cx="1177" cy="209.5" r="6"/><text x="1117" y="215">Punggol</text></g>
+<g data-s="Sengkang" class="x"><circle cx="1080.7" cy="305.3" r="6"/><text x="1013" y="309">Sengkang</text></g>
+<g data-s="Lorong Chuan" class="CC"><circle cx="859" cy="418" r="3"/><text x="879" y="413">Lorong</text><text x="879" y="425">Chuan</text></g>
+<g data-s="Dhoby Ghaut" class="x"><circle cx="760.2" cy="689" r="6"/><text x="708" y="686">Dhoby</text><text x="709" y="698">Ghaut</text></g>
+</svg>

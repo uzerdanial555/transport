@@ -26,6 +26,9 @@ A train-first public transport planner for Singapore. Installable on a phone, wi
 - `api/route.js` sends the two places to Google and returns the routes. `api/live.js` asks LTA about the buses and stations on the chosen route.
 - Live bus times refresh every 30 seconds while the page is open, for up to 20 minutes after a search.
 - Station crowd levels are LTA's live reading for trains leaving within 15 minutes, and LTA's half-hourly forecast after that. They describe the station, not each train. Its busy times today are the half-hours LTA expects to be crowded, or moderate if none are.
+- **Bus** (`public/bus.html`) finds any stop by number, name, road or location and shows the next 3 buses for every service. `api/stop.js` asks LTA for the times and shares each answer for 15 seconds. They refresh every 30 seconds while the page is in view, for up to 20 minutes after the last tap. Up to 8 stops can be saved.
+- `api/stops.js` serves LTA's public list of bus stops, kept by Vercel for a day. It holds nothing personal, so it needs no passcode.
+- **MRT map** (`public/mrt.html`) shows `public/mrt.svg`. Stations with class `soon` appear on the date set in `public/stations.js`. When a station opens, add it to both files and raise `VERSION` in `public/sw.js`; a test checks that the two match.
 - `public/` is the app: plain HTML, CSS and JavaScript, with no build step.
 - Routes are ranked by fewest changes, then fewer buses, then shorter time, then less walking.
 - `api/alerts.js` reads LTA's train disruptions, checked every minute while the page is open. LTA has no bus delay feed, so a bus counts as late when the first tracked one you can catch comes 5 or more minutes after the plan.
@@ -43,6 +46,7 @@ A train-first public transport planner for Singapore. Installable on a phone, wi
 - The sun side of each ride is worked out from the sun's position and the route's direction. It is left out at night, underground and when the forecast is cloudy or wet.
 - The sky picture shows NEA's wind stations (readings every minute, 10-minute averages) and where the sun and moon really are. The moon is drawn in its real phase.
 - Station suggestions come from a list inside the app, so nothing is sent while typing. Favourite places are kept in the browser's own storage on that device.
+- Bus stop searches and "Stops near me" run on the phone against the downloaded list, so neither the words nor the location are sent. LTA is asked only for the stops shown. Saved stops stay in the browser.
 - Weather lookups use coordinates rounded to about 1 km.
 
 ## Test
@@ -53,4 +57,4 @@ npm test
 
 ## Credits
 
-Streets © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the ODbL. Weather by [Open-Meteo](https://open-meteo.com/), CC BY 4.0. Routes by Google Maps. Bus arrivals, crowd levels and station codes from [LTA DataMall](https://datamall.lta.gov.sg/).
+The MRT map (`public/mrt.svg`) is adapted from [Singapore MRT and LRT System Map](https://commons.wikimedia.org/wiki/File:Singapore_MRT_and_LRT_System_Map.svg) by Aforl, and both are under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The changes are listed at the top of the file. Streets © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the ODbL. Weather by [Open-Meteo](https://open-meteo.com/), CC BY 4.0. Routes by Google Maps. Bus arrivals, crowd levels and station codes from [LTA DataMall](https://datamall.lta.gov.sg/).
