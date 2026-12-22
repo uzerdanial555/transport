@@ -21,7 +21,10 @@ const REASONS = {
 async function whyRefused(res) {
   try {
     const { error } = await res.json();
-    return REASONS[error?.details?.find(d => REASONS[d?.reason])?.reason];
+    const known = REASONS[error?.details?.find(d => REASONS[d?.reason])?.reason];
+    // Only refusals are written out: other errors could repeat a place name.
+    if (!known && res.status === 403) console.error('Google refusal:', error?.status, error?.details?.map(d => d?.reason).filter(Boolean).join(), String(error?.message).slice(0, 300));
+    return known;
   } catch { return undefined; }
 }
 
