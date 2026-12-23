@@ -18,7 +18,7 @@ A train-first public transport planner for Singapore. Installable on a phone, wi
 
 ## Install on a phone
 
-- **iPhone:** open the site in Safari, then Share > Add to Home Screen. The **Add to Home Screen** button at the bottom of the Plan page shows the steps.
+- **iPhone:** open the site in Safari, then Share > Add to Home Screen. The **Add to Home Screen** button at the bottom of the Plan page shows the steps. From the second visit a small banner on the Plan page offers the same, until it is closed or used.
 - **Android:** open it in Chrome, then tap **Install app** at the bottom of the page.
 
 ## How it works

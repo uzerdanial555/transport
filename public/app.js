@@ -403,14 +403,20 @@ $('sethome').onclick=()=>{askFor('home');$('setup').scrollIntoView({block:'cente
 
 // ---- Install and offline
 let installer=null;
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();installer=e;$('install').hidden=false});
-addEventListener('appinstalled',()=>{$('install').hidden=true});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installer=e;$('install').hidden=false;keep()});
+addEventListener('appinstalled',()=>{$('install').hidden=true;keepOff()});
 // iPhones and iPads can't be asked to install, so they get the steps instead. Newer iPads call themselves Macs.
-const ios=(/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)&&!navigator.standalone&&!matchMedia('(display-mode:standalone)').matches;
-if(ios){$('install').textContent='Add to Home Screen';$('install').hidden=false}
-for(const i of['iosshut','iosdone'])$(i).onclick=()=>$('guide-ios').close();
+const installed=navigator.standalone||matchMedia('(display-mode:standalone)').matches;
+const ios=(/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)&&!installed;
+// The install banner: from the second visit, until it's closed or used. Moving between the app's pages is one visit.
+const visits=(()=>{let n=store.get('visits',0);try{if(!sessionStorage.getItem('trip.here')){sessionStorage.setItem('trip.here','1');store.set('visits',++n)}}catch{}return n})();
+const keep=()=>{if(installed||visits<2||store.get('nokeep',false))return;if(!ios&&!/Android/.test(navigator.userAgent))$('keeph').textContent='Keep Da Map on this computer';$('keepgo').textContent=ios?'Show me how':'Install';$('keep').hidden=false};
+const keepOff=()=>{store.set('nokeep',true);if($('keep').hidden)return;$('keep').hidden=true;$('islandh').tabIndex=-1;$('islandh').focus({preventScroll:true})};
+$('keepshut').onclick=keepOff;
+if(ios){$('install').textContent='Add to Home Screen';$('install').hidden=false;keep()}
+$('iosshut').onclick=()=>$('guide-ios').close();$('iosdone').onclick=()=>{$('guide-ios').close();keepOff()};
 $('guide-ios').onclick=e=>{if(e.target===e.currentTarget)e.target.close()};
-$('install').onclick=async()=>{if(ios)return $('guide-ios').showModal();if(!installer)return;installer.prompt();await installer.userChoice;installer=null;$('install').hidden=true};
+$('install').onclick=$('keepgo').onclick=async()=>{if(ios)return $('guide-ios').showModal();if(!installer)return;const i=installer;installer=null;i.prompt();await i.userChoice;$('install').hidden=true;keepOff()};
 
 notifyLabel();chips();pick('from');getAlerts();
 

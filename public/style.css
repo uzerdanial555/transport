@@ -593,3 +593,13 @@ html:has(dialog[open]){overflow:hidden}
  html{scroll-padding:72px 0 16px}
  header{padding-top:28px}.sub header{padding-top:14px}
 }
+/* Install banner */
+#keep{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px 14px;margin:14px 0;padding:12px 6px 14px 16px;background:var(--card);border:2px solid var(--rule);border-radius:12px}
+#keep[hidden]{display:none}
+#keep img{border-radius:12px}
+#keep h2{margin:0;font-size:1.125rem;line-height:1.25}
+#keep p{margin:2px 0 0}
+#keepgo{grid-column:1/-1;grid-row:2;margin-right:10px;min-height:44px;background:var(--go);border-color:var(--go);color:var(--goink)}
+#keepshut{grid-column:3;grid-row:1;align-self:start;width:44px;height:44px;min-height:0;padding:0;border:0;background:none;display:grid;place-items:center}
+#keepshut svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+@media(min-width:640px){#keep{grid-template-columns:auto minmax(0,1fr) auto auto;padding-block:12px}#keepgo{grid-column:3;grid-row:1;margin:0;padding-inline:22px}#keepshut{grid-column:4;align-self:center}}
