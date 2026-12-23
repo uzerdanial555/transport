@@ -1,4 +1,4 @@
-// Bus stops: the whole list is fetched once and searched on the phone, so typing and location are never sent anywhere.
+// Bus stops: the whole list is fetched once and searched on the phone, so typing and location are never sent anywhere. Only a full postal code is looked up online.
 {
 globalThis.Trip??={};
 const SHORT={station:'stn',mrt:'stn',interchange:'int',terminal:'ter',block:'blk',opposite:'opp',before:'bef',after:'aft',road:'rd',avenue:'ave',street:'st',drive:'dr',crescent:'cres',central:'ctrl',school:'sch',hospital:'hosp'};
@@ -7,6 +7,8 @@ const obj=([code,name,road,lat,lng])=>({code,name,road,at:[lat,lng]});
 Trip.stopLabel=s=>`${s.name} (${s.code})`;
 // "53239" and "Bishan Stn (53239)" both mean that stop.
 Trip.stopCode=t=>String(t).trim().match(/^(?:.*\()?(\d{5})\)?$/)?.[1]??null;
+// "238801", "S238801" and "Singapore 238801" are postal codes.
+Trip.postalCode=t=>String(t).trim().match(/^(?:s|singapore)?\s*\(?(\d{6})\)?$/i)?.[1]??null;
 Trip.stopBy=(stops,code)=>{const s=stops.find(x=>x[0]===code);return s?obj(s):null};
 Trip.findStops=(stops,typed,most=20)=>{
  const t=typed.trim();if(/^\d{2,5}$/.test(t)){const hit=stops.filter(s=>s[0].startsWith(t));if(hit.length)return hit.slice(0,most).map(obj)}

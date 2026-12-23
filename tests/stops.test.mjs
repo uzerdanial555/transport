@@ -25,6 +25,10 @@ test('a stop number is read on its own or in brackets, and a postal code is not 
   for (const t of ['238801', '5323', 'Blk 53239', 'Bugis MRT']) assert.equal(Trip.stopCode(t), null);
   assert.equal(Trip.stopLabel(Trip.stopBy(LIST, '53239')), 'Bishan Stn (53239)'); assert.equal(Trip.stopBy(LIST, '99999'), null);
 });
+test('six digits are a postal code, with or without Singapore in front', () => {
+  for (const t of ['238801', ' S238801 ', 'Singapore 238801', 's(238801)']) assert.equal(Trip.postalCode(t), '238801');
+  for (const t of ['53239', '2388011', 'Blk 238801', '', 'Bugis']) assert.equal(Trip.postalCode(t), null);
+});
 test('nearest stops come first, with a distance, and far ones are left out', () => {
   const near = Trip.nearStops(LIST, [1.3506, 103.8485]);
   assert.deepEqual(near.map(s => s.code), ['53239', '53231']);

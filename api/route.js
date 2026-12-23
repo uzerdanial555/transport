@@ -1,8 +1,19 @@
 // POST {from, to} -> {routes} from Google's Routes API. The key stays on the server.
+// POST {postal: '238801'} -> {at: [lat, lng]}, where that postal code is. It is asked here so that it shares this address's request limit.
 // A place is {text} or {lat, lng}. Nothing about a trip is logged or stored.
 import { inSingapore, readJson, refuse, reply } from '../lib/guard.js';
 
 const MASK = 'routes.duration,routes.legs.steps.travelMode,routes.legs.steps.staticDuration,routes.legs.steps.polyline.encodedPolyline,routes.legs.steps.transitDetails,routes.legs.steps.navigationInstruction.instructions';
+
+// Google's Routes API also says where an address is: the start of any route from it. That needs no second key.
+const POSTAL = /^(?:0[1-9]|[1-7]\d|8[0-2])\d{4}$/, MIDDLE = { lat: 1.3506, lng: 103.8485 };
+// For a code it doesn't know, Google answers with the middle of Singapore, which is forest. No address is within 300 m of it.
+const unknown = (lat, lng) => Math.hypot(lat - 1.35208, lng - 103.81984) * 111195 < 300;
+function whereIs(data) {
+  const { latitude: lat, longitude: lng } = data.routes?.[0]?.legs?.[0]?.startLocation?.latLng ?? {};
+  const country = data.geocodingResults?.origin?.type?.includes?.('country');
+  return inSingapore(lat, lng) && !country && !unknown(lat, lng) ? reply(200, { at: [lat, lng] }) : reply(404, { error: 'not_found' });
+}
 
 function place(p) {
   if (typeof p?.text === 'string') {
@@ -34,14 +45,16 @@ export async function POST(request) {
   const key = process.env.GOOGLE_MAPS_API_KEY;
   if (!key) return reply(503, { error: 'no_key' });
   const body = await readJson(request);
-  const origin = place(body?.from), destination = place(body?.to);
+  const postal = body?.postal;
+  if (postal !== undefined && !(typeof postal === 'string' && POSTAL.test(postal))) return reply(400, { error: 'bad_postal' });
+  const origin = postal ? { address: 'Singapore ' + postal } : place(body?.from), destination = place(postal ? MIDDLE : body?.to);
   if (!origin || !destination) return reply(400, { error: 'bad_place' });
 
   try {
     const res = await fetch('https://routes.googleapis.com/directions/v2:computeRoutes', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': key, 'X-Goog-FieldMask': MASK },
-      body: JSON.stringify({ origin, destination, travelMode: 'TRANSIT', computeAlternativeRoutes: true, languageCode: 'en', regionCode: 'SG', units: 'METRIC' }),
+      headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': key, 'X-Goog-FieldMask': postal ? 'routes.legs.startLocation,geocodingResults' : MASK },
+      body: JSON.stringify({ origin, destination, ...(postal ? { travelMode: 'WALK' } : { travelMode: 'TRANSIT', computeAlternativeRoutes: true }), languageCode: 'en', regionCode: 'SG', units: 'METRIC' }),
       signal: AbortSignal.timeout(9000),
     });
     if (!res.ok) {
@@ -50,6 +63,7 @@ export async function POST(request) {
       return reply(502, { error: why ?? (res.status === 403 ? 'key_refused' : res.status === 429 ? 'quota' : res.status === 400 || res.status === 404 ? 'not_found' : 'google_down') });
     }
     const data = await res.json();
+    if (postal) return whereIs(data);
     return reply(200, { routes: Array.isArray(data.routes) ? data.routes : [] });
   } catch {
     return reply(504, { error: 'google_down' });

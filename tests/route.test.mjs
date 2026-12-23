@@ -56,3 +56,16 @@ test('turns Google failures into plain codes and never leaks details', async () 
   answer = Response.json({});
   assert.deepEqual(await (await call(trip)).json(), { routes: [] });
 });
+test('finds where a postal code is, and nothing else about it', async () => {
+  const at = (latitude, longitude, type) => Response.json({ routes: [{ legs: [{ startLocation: { latLng: { latitude, longitude } } }] }], geocodingResults: { origin: { type } } });
+  answer = at(1.30352, 103.83253, ['postal_code']);
+  const r = await call({ postal: '238801' }), b = JSON.parse(sent.body);
+  assert.deepEqual(await r.json(), { at: [1.30352, 103.83253] });
+  assert.equal(b.origin.address, 'Singapore 238801'); assert.equal(b.travelMode, 'WALK'); assert.ok(!('computeAlternativeRoutes' in b));
+  // Google's answer for a code it doesn't know: the middle of Singapore.
+  for (const a of [at(1.35284, 103.82), at(1.3, 103.8, ['country', 'political']), at(3.1, 101.6), Response.json({})]) { answer = a; assert.deepEqual([(await call({ postal: '238809' })).status], [404]); }
+});
+test('refuses anything that is not a Singapore postal code without calling Google', async () => {
+  for (const postal of ['23880', '2388011', '999999', '000001', 'Bugis', '', 238801, null, { text: 'x' }]) assert.equal((await call({ postal, ...trip })).status, 400);
+  assert.equal(sent, null);
+});

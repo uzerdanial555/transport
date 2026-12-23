@@ -26,7 +26,7 @@ A train-first public transport planner for Singapore. Installable on a phone, wi
 - `api/route.js` sends the two places to Google and returns the routes. `api/live.js` asks LTA about the buses and stations on the chosen route.
 - Live bus times refresh every 30 seconds while the page is open, for up to 20 minutes after a search.
 - Station crowd levels are LTA's live reading for trains leaving within 15 minutes, and LTA's half-hourly forecast after that. They describe the station, not each train. Its busy times today are the half-hours LTA expects to be crowded, or moderate if none are.
-- **Bus** (`public/bus.html`) finds any stop by number, name, road or location and shows the next 3 buses for every service. `api/stop.js` asks LTA for the times and shares each answer for 15 seconds. They refresh every 30 seconds while the page is in view, for up to 20 minutes after the last tap. Up to 8 stops can be saved.
+- **Bus** (`public/bus.html`) finds any stop by number, name, road, postal code or location and shows the next 3 buses for every service. `api/stop.js` asks LTA for the times and shares each answer for 15 seconds. They refresh every 30 seconds while the page is in view, for up to 20 minutes after the last tap. Up to 8 stops can be saved.
 - `api/nea.js` serves NEA's wind and PM2.5 readings, kept by Vercel for 5 minutes, because data.gov.sg limits how often one connection may ask.
 - `api/stops.js` serves LTA's public list of bus stops, kept by Vercel for a day. It holds nothing personal, so it needs no passcode.
 - **MRT map** (`public/mrt.html`) shows `public/mrt.svg`. Stations with class `soon` appear on the date set in `public/stations.js`. When a station opens, add it to both files; a test checks that the two match.
@@ -51,7 +51,7 @@ A train-first public transport planner for Singapore. Installable on a phone, wi
 - The sun side of each ride is worked out from the sun's position and the route's direction. It is left out at night, underground and when the forecast is cloudy or wet.
 - The sky picture shows NEA's wind stations (readings every minute, 10-minute averages) and where the sun and moon really are. The moon is drawn in its real phase.
 - Station suggestions come from a list inside the app, so nothing is sent while typing. Favourite places are kept in the browser's own storage on that device.
-- Bus stop searches and "Stops near me" run on the phone against the downloaded list, so neither the words nor the location are sent. LTA is asked only for the stops shown. Saved stops stay in the browser.
+- Bus stop searches and "Stops near me" run on the phone against the downloaded list, so neither the words nor the location are sent. The exception is a full 6-digit postal code, which goes to Google through `api/route.js` to find where it is. Each lookup counts as one Google route request. LTA is asked only for the stops shown. Saved stops stay in the browser.
 - Vercel Web Analytics counts visits to each page. `public/stats.js` removes everything after the page name first, so searches, stops and places are never sent, and it sends nothing for browsers with Do Not Track or Global Privacy Control on. To stop it, turn off Web Analytics in Vercel.
 - Weather lookups use coordinates rounded to about 1 km.
 
