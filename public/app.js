@@ -25,6 +25,7 @@ const FIX={
  key_invalid:'Google says the key isn’t valid. Copy it again into GOOGLE_MAPS_API_KEY in Vercel, then redeploy.',
  key_blocked:'The key isn’t allowed to use the Routes API. In Google Cloud, add Routes API to the key’s API restrictions.',
  key_site_limit:'The key is limited to certain websites or addresses. In Google Cloud, set its application restrictions to None.',
+ busy:'That’s a lot of searches in a short time. Wait about 10 minutes, then try again.',
  quota:'Today’s Google Maps limit is used up. Try again later.',
  not_found:'Google couldn’t find one of those places. Check the spelling, or try a postal code.',
  bad_place:'One of those places can’t be used. It must be in Singapore.',
@@ -38,7 +39,7 @@ const explain=e=>FIX[e?.code]||'Something went wrong. Try again in a moment.';
 async function ask(path,body){
  let r;try{r=await Shell.fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-App-Passcode':encodeURIComponent(store.get('pass',''))},body:JSON.stringify(body)})}catch{throw{code:'offline'}}
  let d={};try{d=await r.json()}catch{if(r.ok)throw{code:'offline'}}
- if(!r.ok)throw{code:d.error||'google_down'};
+ if(!r.ok)throw{code:r.status===429?'busy':d.error||'google_down'};
  return d;
 }
 

@@ -6,7 +6,7 @@ const Page={
  async ask(path,body){
   let r;try{r=await Shell.fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-App-Passcode':encodeURIComponent(Page.store.get('pass',''))},body:JSON.stringify(body)})}catch{throw{code:'offline'}}
   let d={};try{d=await r.json()}catch{if(r.ok)throw{code:'offline'}}
-  if(!r.ok)throw{code:d.error||(r.status===429?'busy':'lta_down')};
+  if(!r.ok)throw{code:r.status===429?'busy':typeof d.error==='string'?d.error:'lta_down'};
   return d;
  },
  // Hands a place to the route planner.
