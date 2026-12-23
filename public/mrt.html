@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="Da Map">
 <link rel="stylesheet" href="/style.css">
 </head><body class="sub">
+<nav class="tabs" aria-label="Main"><a href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5" transform="translate(0 1)"/></svg>Plan</a><a href="/bus.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="14.5" rx="2.5"/><path d="M5 11.5h14M8 18v2.5M16 18v2.5M8.5 15h.01M15.5 15h.01"/></svg>Bus</a><a href="/mrt.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3.5 6v14L9 18l6 2 5.500-2V4L15 6 9 4ZM9 4v14M15 6v14"/></svg>MRT map</a></nav>
 <header><div class="header-in"><h1><img src="/icons/icon-192.png" alt="" width="44" height="44">Da MRT map</h1>
 <form id="find" role="search"><div class="field"><label for="q">Find a station</label><div class="input-box"><input id="q" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Station name"><button type="button" class="clear" data-for="q" aria-label="Clear search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></div></div><ul class="hits" id="hits" hidden></ul></form></div></header>
 <main>
@@ -20,7 +21,6 @@
 <div class="scard" id="card" role="region" aria-labelledby="sname" hidden><button type="button" class="shut" id="shut" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button><h2 id="sname" tabindex="-1"></h2><p id="slines"></p><div class="acts"><button type="button" id="start">Start here</button><button type="button" id="go2">Go here</button></div></div></div>
 <p class="note">Shows stations open now. Adapted from a <a href="https://commons.wikimedia.org/wiki/File:Singapore_MRT_and_LRT_System_Map.svg" target="_blank" rel="noopener">map by Aforl</a> on Wikimedia Commons, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>. <a href="/mrt.svg" target="_blank">Our copy</a> has the same licence: future lines removed, new stations added. Not an official LTA map.</p>
 </main>
-<nav class="tabs" aria-label="Main"><a href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5" transform="translate(0 1)"/></svg>Plan</a><a href="/bus.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="14.5" rx="2.5"/><path d="M5 11.5h14M8 18v2.5M16 18v2.5M8.5 15h.01M15.5 15h.01"/></svg>Bus</a><a href="/mrt.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3.5 6v14L9 18l6 2 5.500-2V4L15 6 9 4ZM9 4v14M15 6v14"/></svg>MRT map</a></nav>
 <script src="/shell.js"></script>
 <script src="/stops.js"></script>
 <script src="/stations.js"></script>
