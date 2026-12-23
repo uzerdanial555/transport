@@ -553,12 +553,13 @@ ul.stoplist,ul.services,ul.hits{list-style:none;margin:0;padding:0}
 h2[tabindex='-1']:focus{outline:none}
 
 /* ---- Home Screen steps for iPhone */
-#guide-ios{width:min(440px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflow:auto;padding:20px;border:2px solid var(--rule);border-radius:14px;background:var(--card);color:var(--ink)}
+/* Sits at the top so the steps stay readable above the iPhone Share menu, which covers the bottom 60%. */
+#guide-ios{width:min(440px,calc(100% - 16px));margin:max(8px,env(safe-area-inset-top)) auto auto;max-height:calc(100dvh - 32px);overflow:auto;padding:12px 14px;border:2px solid var(--rule);border-radius:14px;background:var(--card);color:var(--ink)}
 #guide-ios::backdrop{background:#000a}
-#guide-ios h2{margin-right:40px}
-#guide-ios ol{margin:0;padding-left:1.4em;display:grid;gap:10px}
+#guide-ios h2{margin:0 40px 8px 0;font-size:22px;outline:0}
+#guide-ios ol{margin:0;padding-left:1.4em;display:grid;gap:6px;line-height:1.35}
 #guide-ios li::marker{font-weight:800}
-#guide-ios p{color:var(--dim);margin:14px 0}
+#guide-ios p{color:var(--dim);margin:12px 0;font-size:15px;line-height:1.4}
 #guide-ios .share{width:1.35em;height:1.35em;vertical-align:-.25em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #iosdone{width:100%;background:var(--go);color:var(--goink);border-color:var(--go)}
 

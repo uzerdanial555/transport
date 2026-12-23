@@ -1,7 +1,7 @@
 // Opens the app from the copy on this device, so a weak or stuck signal can never hold up a page.
 // The whole app is saved as one version and swapped as one, so old pages never run new scripts.
 // After changing any file in public/, run `npm run stamp`: it updates the two names below. Without that, phones keep the old version. A test checks it.
-const VERSION = 'app-96949d55bb62', STREETS = 'streets-0cc3e85a6d7e', DATA = 'data-1';
+const VERSION = 'app-04aa0d70e93e', STREETS = 'streets-0cc3e85a6d7e', DATA = 'data-1';
 const SHELL = ['/', '/bus.html', '/mrt.html', '/style.css', '/shell.js', '/trip.js', '/peak.js', '/stations.js', '/stops.js', '/page.js', '/stats.js', '/bus.js', '/mrt.js', '/mrt.svg', '/live.js', '/walk.js', '/sun.js', '/sky.js', '/map.js', '/app.js', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/apple-touch-icon.png'];
 const WAIT = 8000;
 
