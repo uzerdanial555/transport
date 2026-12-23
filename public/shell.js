@@ -39,6 +39,8 @@ globalThis.Shell={
   try{
    const reg=await navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}),swap=()=>reg.waiting?.postMessage('swap');swap();
    const watch=()=>reg.installing?.addEventListener('statechange',swap);watch();reg.addEventListener('updatefound',watch);
+   // Opening the app looks for a new version too, but the browser keeps quiet if that is blocked. Asking again here shows it, so the check can run.
+   if(navigator.serviceWorker.controller)reg.update().catch(probe);
    // iPhones bring the app back without loading a page, so look for a new version then too. If that fails, find out whether the bot check is why.
    let at=Date.now();document.addEventListener('visibilitychange',()=>{if(document.hidden)return;seen=Date.now();touched=false;if(Date.now()-at<12e4)return;at=Date.now();reg.update().catch(probe)});
   }catch{probe()}
