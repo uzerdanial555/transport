@@ -36,8 +36,8 @@ const FIX={
 const explain=e=>FIX[e?.code]||'Something went wrong. Try again in a moment.';
 
 async function ask(path,body){
- let r;try{r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-App-Passcode':encodeURIComponent(store.get('pass',''))},body:JSON.stringify(body)})}catch{throw{code:'offline'}}
- let d={};try{d=await r.json()}catch{}
+ let r;try{r=await Shell.fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-App-Passcode':encodeURIComponent(store.get('pass',''))},body:JSON.stringify(body)})}catch{throw{code:'offline'}}
+ let d={};try{d=await r.json()}catch{if(r.ok)throw{code:'offline'}}
  if(!r.ok)throw{code:d.error||'google_down'};
  return d;
 }
@@ -67,7 +67,7 @@ async function weather(points){
 // NEA's readings for the whole island: one copy is shared by everyone (api/nea.js), and NEA is asked directly only for what that copy lacks. No location is sent.
 let shared={until:0};
 function copy(){
- if(Date.now()>=shared.until){const c=shared={until:Date.now()+24e4};c.got=fetch('/api/nea',{signal:AbortSignal.timeout(10000)}).then(r=>r.ok?r.json():null).catch(()=>null).then(d=>{if(!d)c.until=0;return d})}
+ if(Date.now()>=shared.until){const c=shared={until:Date.now()+24e4};c.got=Shell.fetch('/api/nea',{},10000).then(r=>r.ok?r.json():null).catch(()=>null).then(d=>{if(!d)c.until=0;return d})}
  return shared.got}
 const nea1=async k=>(await copy())?.[k]||fetch('https://api-open.data.gov.sg/v2/real-time/api/'+k,{signal:AbortSignal.timeout(10000)}).then(r=>{if(!r.ok)throw 0;return r.json()});
 const air=()=>nea1('pm25').catch(()=>null);
@@ -411,7 +411,6 @@ if(ios){$('install').textContent='Add to Home Screen';$('install').hidden=false}
 for(const i of['iosshut','iosdone'])$(i).onclick=()=>$('guide-ios').close();
 $('guide-ios').onclick=e=>{if(e.target===e.currentTarget)e.target.close()};
 $('install').onclick=async()=>{if(ios)return $('guide-ios').showModal();if(!installer)return;installer.prompt();await installer.userChoice;installer=null;$('install').hidden=true};
-if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 
 notifyLabel();chips();pick('from');getAlerts();
 

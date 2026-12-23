@@ -582,3 +582,4 @@ html:has(dialog[open]){overflow:hidden}
 #out:not([hidden])~#island{display:none}
 #island{margin-bottom:20px}
 #island .skymap{margin-bottom:0}
+#check{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 16px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:var(--card);color:var(--ink);border-bottom:2px solid var(--rule)}

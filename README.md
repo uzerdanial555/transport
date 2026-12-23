@@ -29,8 +29,10 @@ A train-first public transport planner for Singapore. Installable on a phone, wi
 - **Bus** (`public/bus.html`) finds any stop by number, name, road or location and shows the next 3 buses for every service. `api/stop.js` asks LTA for the times and shares each answer for 15 seconds. They refresh every 30 seconds while the page is in view, for up to 20 minutes after the last tap. Up to 8 stops can be saved.
 - `api/nea.js` serves NEA's wind and PM2.5 readings, kept by Vercel for 5 minutes, because data.gov.sg limits how often one connection may ask.
 - `api/stops.js` serves LTA's public list of bus stops, kept by Vercel for a day. It holds nothing personal, so it needs no passcode.
-- **MRT map** (`public/mrt.html`) shows `public/mrt.svg`. Stations with class `soon` appear on the date set in `public/stations.js`. When a station opens, add it to both files and raise `VERSION` in `public/sw.js`; a test checks that the two match.
-- `public/` is the app: plain HTML, CSS and JavaScript, with no build step.
+- **MRT map** (`public/mrt.html`) shows `public/mrt.svg`. Stations with class `soon` appear on the date set in `public/stations.js`. When a station opens, add it to both files; a test checks that the two match.
+- `public/` is the app: plain HTML, CSS and JavaScript, with no build step. **After changing anything in it, run `npm run stamp`, then `npm test`.** Phones get a new version only when that name changes.
+- Every page opens from the copy saved on the phone (`public/sw.js`), so a weak signal can't hold it up. A new version is saved whole in the background and shows on the next page opened. The street map data is saved the first time a map needs it.
+- If Vercel's Bot Protection asks for a check, `public/shell.js` runs it, or offers a button.
 - Routes are ranked by fewest changes, then fewer buses, then shorter time, then less walking.
 - `api/alerts.js` reads LTA's train disruptions, checked every minute while the page is open. LTA has no bus delay feed, so a bus counts as late when the first tracked one you can catch comes 5 or more minutes after the plan.
 - **Turn on alerts** shows each new alert as a notification while the app is open in the background. Nothing is sent once the app is closed.

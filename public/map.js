@@ -5,7 +5,7 @@
 const K=Math.cos(1.35*Math.PI/180),P=([a,b])=>[b*K,-a],NS='http://www.w3.org/2000/svg';
 Trip.streetMap=(box,svg,canvas,onStatus,onDrag,onTap)=>{
  const roads={main:null,small:null};let view=null,route=null,mine=null,near=0,facing=null,follow=false,moved=false,queued=false,W=0,H=0;
- const load=async(k,file)=>{try{const r=await fetch(file);if(!r.ok)throw 0;const rows=await r.json();
+ const load=async(k,file)=>{try{const r=await Shell.fetch(file,{},30000);if(!r.ok)throw 0;const rows=await r.json();
    roads[k]=rows.map(([c,name,line])=>{const q=Trip.decodePolyline(line).map(P);let x0=1/0,x1=-1/0,y0=1/0,y1=-1/0;
     for(const[x,y]of q){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}return{c,name,q,x0,x1,y0,y1}});redraw()}
   catch{onStatus('Streets could not load, so this shows the route shape only.')}};

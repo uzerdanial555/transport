@@ -1,26 +1,72 @@
-// Keeps the app and street map usable offline. Routes and weather are never cached, so old times are never shown as new.
-// Change VERSION when icons, street files or the MRT map change; pages, scripts and styles update by themselves.
-const VERSION = 'v9';
-const PAGES = ['/bus.html', '/mrt.html'];
-const SHELL = ['/', ...PAGES, '/style.css', '/trip.js', '/peak.js', '/stations.js', '/stops.js', '/page.js', '/stats.js', '/bus.js', '/mrt.js', '/mrt.svg', '/live.js', '/walk.js', '/sun.js', '/sky.js', '/map.js', '/app.js', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/apple-touch-icon.png', '/streets-main.json', '/streets-small.json'];
-const FIXED = /^\/(icons\/|streets-|mrt\.svg)/;
+// Opens the app from the copy on this device, so a weak or stuck signal can never hold up a page.
+// The whole app is saved as one version and swapped as one, so old pages never run new scripts.
+// After changing any file in public/, run `npm run stamp`: it updates the two names below. Without that, phones keep the old version. A test checks it.
+const VERSION = 'app-092214a3f833', STREETS = 'streets-0cc3e85a6d7e', DATA = 'data-1';
+const SHELL = ['/', '/bus.html', '/mrt.html', '/style.css', '/shell.js', '/trip.js', '/peak.js', '/stations.js', '/stops.js', '/page.js', '/stats.js', '/bus.js', '/mrt.js', '/mrt.svg', '/live.js', '/walk.js', '/sun.js', '/sky.js', '/map.js', '/app.js', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/apple-touch-icon.png'];
+const WAIT = 8000;
 
-self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
-self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+const late = () => new Promise((_, no) => setTimeout(no, WAIT, new Error('late')));
+const ask = req => Promise.race([fetch(req), late()]);
+
+// Saves every file, but only if together they are exactly this version. Anything else, such as an error page or a half-finished release, is refused and the old version stays.
+async function save() {
+  const got = await Promise.all(SHELL.map(p => fetch(p, { cache: 'reload', signal: AbortSignal.timeout(60000) }))), bodies = await Promise.all(got.map(r => r.clone().arrayBuffer()));
+  if (got.some(r => !r.ok || r.redirected)) throw new Error('not saved');
+  const sum = new Uint8Array(await crypto.subtle.digest('SHA-256', await new Blob(bodies).arrayBuffer()));
+  if ('app-' + [...sum.slice(0, 6)].map(b => b.toString(16).padStart(2, '0')).join('') !== VERSION) throw new Error('mixed versions');
+  const c = await caches.open(VERSION);
+  await Promise.all(SHELL.map((p, i) => c.put(p, got[i])));
+}
+let saving = null;
+const saveAgain = () => (saving ??= save().catch(() => {}).finally(() => { saving = null; }));
+
+self.addEventListener('install', e => e.waitUntil(save()));
+// A page asks for the swap once its own scripts have run (public/shell.js).
+self.addEventListener('message', e => { if (e.data === 'swap') self.skipWaiting(); });
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => ![VERSION, STREETS, DATA].includes(k)).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+
+const saved = async (cache, key) => (await caches.open(cache)).match(key);
+const offline = () => new Response('<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Da Map</title><body style="font:18px/1.5 system-ui,sans-serif;margin:3rem 1.5rem"><h1>No connection</h1><p>Da Map couldn’t open this page. Check your connection.</p><p><a href="">Try again</a></p>', { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+
+async function shell(e, path) {
+  const hit = await saved(VERSION, path);
+  if (hit) return hit;
+  // The device cleared its saved copy. Use the internet now and save it again.
+  e.waitUntil(saveAgain());
+  return ask(e.request).catch(() => (e.request.mode === 'navigate' ? offline() : Response.error()));
+}
+// ?check=1 is the one page load that must reach the site, so that Vercel's bot check can run (public/shell.js). Its page is passed on untouched.
+async function check(e, url) {
+  const clean = new URL(url); clean.searchParams.delete('check');
+  try { const res = await ask(e.request); if (res.headers.get('x-vercel-mitigated')) return res; } catch {}
+  return Response.redirect(clean.href, 302);
+}
+async function streets(e, path) {
+  const hit = await saved(STREETS, path);
+  if (hit) return hit;
+  const res = await fetch(e.request);
+  if (res.ok) { const copy = res.clone(); e.waitUntil(caches.open(STREETS).then(c => c.put(path, copy))); }
+  return res;
+}
+// The list of bus stops opens from the saved copy and is refreshed for next time. Bus times are never saved.
+async function stops(e) {
+  const hit = await saved(DATA, '/api/stops');
+  const fresh = fetch(e.request).then(async res => {
+    if (res.ok && Array.isArray((await res.clone().json()).stops)) await (await caches.open(DATA)).put('/api/stops', res.clone());
+    return res;
+  });
+  if (!hit) return fresh;
+  e.waitUntil(fresh.catch(() => {}));
+  return hit;
+}
 
 self.addEventListener('fetch', e => {
-  const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/_vercel/') || (url.pathname.startsWith('/api/') && url.pathname !== '/api/stops')) return;
-  // The list of bus stops is kept too, so stops can be found offline. Their times never are.
-  const key = e.request.mode !== 'navigate' || FIXED.test(url.pathname) ? e.request : PAGES.includes(url.pathname) ? url.pathname : '/';
-  const fresh = async () => {
-    const res = await fetch(e.request);
-    if (res.ok) { const copy = res.clone(); e.waitUntil(caches.open(VERSION).then(c => c.put(key, copy))); }
-    return res;
-  };
-  e.respondWith(FIXED.test(url.pathname)
-    ? caches.match(key).then(hit => hit || fresh())
-    : fresh().catch(async () => (await caches.match(key)) || Response.error()));
+  const url = new URL(e.request.url), path = url.pathname === '/index.html' ? '/' : url.pathname;
+  if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+  if (e.request.mode === 'navigate' && url.searchParams.has('check')) return e.respondWith(check(e, url));
+  if (SHELL.includes(path)) return e.respondWith(shell(e, path));
+  if (path.startsWith('/streets-')) return e.respondWith(streets(e, path));
+  if (path === '/api/stops') e.respondWith(stops(e));
 });
 
 // Tapping an alert brings the app forward, or opens it.

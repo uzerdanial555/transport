@@ -54,7 +54,7 @@ $('zin').onclick=()=>zoom(.65);$('zout').onclick=()=>zoom(1/.65);$('zall').oncli
 
 (async()=>{
  try{
-  const r=await fetch('/mrt.svg');if(!r.ok)throw 0;
+  const r=await Shell.fetch('/mrt.svg');if(!r.ok)throw 0;
   svg=document.importNode(new DOMParser().parseFromString(await r.text(),'image/svg+xml').documentElement,true);
   // Stations that haven't opened yet are taken off until their day.
   if(!stations.some(s=>s.name==='Xilin'))for(const e of svg.querySelectorAll('.soon'))e.remove();
