@@ -39,6 +39,37 @@ A train-first public transport planner for Singapore. Installable on a phone, wi
 - Where LTA has no data, the app falls back to usual peak times (weekdays, not public holidays) and says so. Holiday dates in `public/peak.js` run to the end of 2027.
 - Offline, the app opens but can't look up new routes. Old results are never shown as new.
 
+### Firewall rules
+
+With Bot Protection on, Vercel blocks files that a phone downloads outside a page. Two custom rules with the action **Bypass** let the logo and app updates through:
+
+- **Let phones download the logo:** path starts with `/icons/`, or equals `/manifest.webmanifest`.
+- **Let phones download updates:** path is any of the files below. Or: path is any of `/`, `/bus.html`, `/mrt.html` **and** the query `save` equals `1`.
+
+Never let `/api/` or plain page visits through: the check on page visits is what lets searches work. If you add a file to `SHELL` in `public/sw.js`, add it to the rule and to this list. A test compares the two.
+
+<!-- update files -->
+```
+/sw.js
+/style.css
+/shell.js
+/trip.js
+/peak.js
+/stations.js
+/stops.js
+/page.js
+/stats.js
+/bus.js
+/mrt.js
+/mrt.svg
+/live.js
+/walk.js
+/sun.js
+/sky.js
+/map.js
+/app.js
+```
+
 ## Privacy
 
 - The home address and passcode are saved only in the browser on that device. The address goes to Google, through the server, when "home" is used in a trip.

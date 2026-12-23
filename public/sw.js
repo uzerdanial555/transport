@@ -8,14 +8,18 @@ const WAIT = 8000;
 const late = () => new Promise((_, no) => setTimeout(no, WAIT, new Error('late')));
 const ask = req => Promise.race([fetch(req), late()]);
 
+// Vercel's bot check can't run on these downloads, so a firewall rule lets the app's files through, and its pages only with ?save=1 (see README).
+// Pages opened normally are still checked, because that is what lets searches through.
+const isPage = p => p === '/' || p.endsWith('.html');
+
 // Saves every file, but only if together they are exactly this version. Anything else, such as an error page or a half-finished release, is refused and the old version stays.
 async function save() {
-  const got = await Promise.all(SHELL.map(p => fetch(p, { cache: 'reload', signal: AbortSignal.timeout(60000) }))), bodies = await Promise.all(got.map(r => r.clone().arrayBuffer()));
+  const got = await Promise.all(SHELL.map(p => fetch(isPage(p) ? p + '?save=1' : p, { cache: 'reload', signal: AbortSignal.timeout(60000) }))), bodies = await Promise.all(got.map(r => r.clone().arrayBuffer()));
   if (got.some(r => !r.ok || r.redirected)) throw new Error('not saved');
   const sum = new Uint8Array(await crypto.subtle.digest('SHA-256', await new Blob(bodies).arrayBuffer()));
   if ('app-' + [...sum.slice(0, 6)].map(b => b.toString(16).padStart(2, '0')).join('') !== VERSION) throw new Error('mixed versions');
   const c = await caches.open(VERSION);
-  await Promise.all(SHELL.map((p, i) => c.put(p, got[i])));
+  await Promise.all(SHELL.map((p, i) => c.put(p, new Response(bodies[i], { headers: got[i].headers }))));
 }
 let saving = null;
 const saveAgain = () => (saving ??= save().catch(() => {}).finally(() => { saving = null; }));

@@ -14,7 +14,7 @@ function phone(net, code = sw) {
   const self = { addEventListener: (t, f) => { on[t] = f; }, skipWaiting() {}, clients: { claim() {} } };
   const quick = (f, ms, ...a) => setTimeout(f, Math.min(ms, 20), ...a);
   const Res = class extends Response { static redirect(u, s) { return new Response(null, { status: s, headers: { Location: u } }); } };
-  new Function('self', 'caches', 'fetch', 'location', 'setTimeout', 'Response', code)(self, caches, async (r, o) => net(key(r), o), { origin: HOST }, quick, Res);
+  new Function('self', 'caches', 'fetch', 'location', 'setTimeout', 'Response', code)(self, caches, async (r, o) => net(typeof r === 'string' ? r.replace('?save=1', '') : key(r), o, r), { origin: HOST }, quick, Res);
   const run = async (type, extra = {}) => { const jobs = []; let reply; on[type]({ waitUntil: p => jobs.push(p), respondWith: p => { reply = p; }, ...extra }); const res = await reply; await Promise.all(jobs); return res; };
   const get = (path, mode = 'navigate') => run('fetch', { request: { url: HOST + path, method: 'GET', mode } });
   return { stores, run, get };
@@ -38,6 +38,13 @@ for (const [name, net] of [['hangs', never], ['fails', () => { throw new TypeErr
   });
 test('an error page or a half-finished release is never saved as the app', async () => {
   for (const net of [blocked, p => (p === '/bus.js' ? new Response('old code') : file(p))]) { const p = phone(net); await assert.rejects(p.run('install')); assert.equal(p.stores.size, 0); }
+});
+test('an update gets through the firewall rule in the README, and pages are only let through with ?save=1', async () => {
+  const rule = String(readFileSync(new URL('../README.md', import.meta.url))).match(/<!-- update files -->\n```\n([\s\S]*?)\n```/)[1].split('\n');
+  assert.ok(!rule.some(x => x === '/' || x.endsWith('.html') || x.startsWith('/api')));
+  const open = r => { const [path, q] = r.split('?'); return path.startsWith('/icons/') || path === '/manifest.webmanifest' || rule.includes(path) || (q === 'save=1' && ['/', '/bus.html', '/mrt.html'].includes(path)); };
+  assert.ok(open('/sw.js')); const p = phone((path, o, r) => (open(r) ? file(path) : blocked())); await p.run('install');
+  assert.match(await (await p.get('/')).text(), /Da Map/); assert.match(await (await p.get('/bus.html')).text(), /Da Bus stops/);
 });
 test('the bot check page is passed on, and anything else goes back to the saved page', async () => {
   const asked = await (await installed(blocked)).get('/bus.html?stop=53239&check=1'); assert.equal(asked.status, 429); assert.equal(await asked.text(), 'checkpoint');
