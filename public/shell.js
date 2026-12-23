@@ -22,13 +22,25 @@ globalThis.Shell={
  const u=new URL(location);if(u.searchParams.has('check')){u.searchParams.delete('check');history.replaceState(history.state,'',u)}
  // Added by script so that a slow font server can't keep the page blank.
  const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700;800&family=Fredoka:wght@600;700&display=swap';document.head.append(l);
- // By now every script on this page has run, so a new version can take over. It shows on the next page opened.
+ // A new version has taken over, but this page is still the old one, and iPhones can keep a page for days. If the app has just been opened or brought back
+ // and nothing is under way, load it again now. Otherwise offer a button, so nothing on screen is taken away.
+ let seen=Date.now(),touched=false;const touch=()=>{touched=true};
+ for(const t of['pointerdown','keydown'])addEventListener(t,touch,{passive:true,capture:true});
+ const busy=()=>touched||Date.now()-seen>15000||document.querySelector('dialog[open]')||document.querySelector('#out:not([hidden])')||document.getElementById('q')?.value||document.activeElement?.matches('input,textarea,select');
+ const renew=()=>{
+  if(!busy())return location.reload();
+  if(document.getElementById('renew'))return;
+  const bar=document.createElement('div'),b=document.createElement('button');bar.id='renew';bar.setAttribute('role','status');
+  b.type='button';b.textContent='Update';b.onclick=()=>location.reload();bar.append('A new version of Da Map is ready.',b);document.body.prepend(bar);
+ };
+ if('serviceWorker'in navigator){let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)renew();had=true})}
+ // By now every script on this page has run, so a new version can take over.
  if('serviceWorker'in navigator)addEventListener('DOMContentLoaded',async()=>{
   try{
    const reg=await navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}),swap=()=>reg.waiting?.postMessage('swap');swap();
    const watch=()=>reg.installing?.addEventListener('statechange',swap);watch();reg.addEventListener('updatefound',watch);
    // iPhones bring the app back without loading a page, so look for a new version then too. If that fails, find out whether the bot check is why.
-   let at=Date.now();document.addEventListener('visibilitychange',()=>{if(document.hidden||Date.now()-at<6e5)return;at=Date.now();reg.update().catch(probe)});
+   let at=Date.now();document.addEventListener('visibilitychange',()=>{if(document.hidden)return;seen=Date.now();touched=false;if(Date.now()-at<12e4)return;at=Date.now();reg.update().catch(probe)});
   }catch{probe()}
  });
  const probe=()=>Shell.fetch('/sw.js',{method:'HEAD',cache:'no-store'}).catch(()=>{});

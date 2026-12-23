@@ -583,7 +583,8 @@ html:has(dialog[open]){overflow:hidden}
 #out:not([hidden])~#island{display:none}
 #island{margin-bottom:20px}
 #island .skymap{margin-bottom:0}
-#check{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 16px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:var(--card);color:var(--ink);border-bottom:2px solid var(--rule)}
+#check,#renew{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 16px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:var(--card);color:var(--ink);border-bottom:2px solid var(--rule)}
+#renew{position:sticky;top:0;z-index:30}
 /* Wide screens: the bottom buttons become a slim menu along the top, lined up with the page. */
 @media(min-width:860px){
  .tabs{position:sticky;inset:0 0 auto;justify-content:flex-start;gap:6px;padding:calc(6px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-left),env(safe-area-inset-right),calc((100% - 1160px)/2)) 6px;border-top:0;border-bottom:1px solid var(--rule)}

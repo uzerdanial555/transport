@@ -31,7 +31,7 @@ A train-first public transport planner for Singapore. Installable on a phone, wi
 - `api/stops.js` serves LTA's public list of bus stops, kept by Vercel for a day. It holds nothing personal, so it needs no passcode.
 - **MRT map** (`public/mrt.html`) shows `public/mrt.svg`. Stations with class `soon` appear on the date set in `public/stations.js`. When a station opens, add it to both files; a test checks that the two match.
 - `public/` is the app: plain HTML, CSS and JavaScript, with no build step. **After changing anything in it, run `npm run stamp`, then `npm test`.** Phones get a new version only when that name changes.
-- Every page opens from the copy saved on the phone (`public/sw.js`), so a weak signal can't hold it up. A new version is saved whole in the background and shows on the next page opened. The street map data is saved the first time a map needs it.
+- Every page opens from the copy saved on the phone (`public/sw.js`), so a weak signal can't hold it up. A new version is saved whole in the background. The page then reloads itself if the app has just been opened and nothing is under way, or shows an **Update** button. The street map data is saved the first time a map needs it.
 - If Vercel's Bot Protection asks for a check, `public/shell.js` runs it, or offers a button.
 - Routes are ranked by fewest changes, then fewer buses, then shorter time, then less walking.
 - `api/alerts.js` reads LTA's train disruptions, checked every minute while the page is open. LTA has no bus delay feed, so a bus counts as late when the first tracked one you can catch comes 5 or more minutes after the plan.
