@@ -80,16 +80,20 @@ Trip.busStops=(leg,routes,stops)=>{
   for(const i of starts)for(const j of finishes){
    const n=j-i,diff=leg.stops?Math.abs(n-leg.stops):0;if(n<1||diff>2)continue;
    const part=all.slice(i,j+1);if(part.some(s=>!s))continue;
+   // Google sometimes draws a bus along a road it doesn't take. When both ends and the count agree with Google, a few stops may be off that line.
+   const spots=part.map((s,k)=>k===n?[]:T.places(M(s.at),60,true)),lone=spots.map((x,k)=>k>0&&k<n&&!x.length),sameEnds=plain(part[0].name)===plain(leg.from)&&plain(part[n].name)===plain(leg.to);
+   if(lone.some(Boolean)){if(!sameEnds||!leg.stops||diff||lone.filter(Boolean).length>Math.max(1,(n-1)/3))continue;
+    lone.forEach((x,k)=>{if(x)spots[k]=T.places(M(part[k].at),300,true)})}
    // Each stop must lie on the path, in order. Yours is the last time the path goes by it.
    const last=T.places(M(part[n].at),60).at(-1);if(!last)continue;
    // A road can pass near a stop on the way out and serve it on the way back, so take the set of places, in order, that fits the stops best overall:
    // close by, and on the left, where buses drive. Many roads are one line on the map for both directions, so distance alone can't tell them apart.
    let rows=[{cost:0,along:-1/0,up:null}];
    for(let k=0;k<=n&&rows.length;k++){const again=k&&part[k].code===part[k-1].code;
-    rows=(k===n?[last]:T.places(M(part[k].at),60,true)).filter(x=>x.along<=last.along+30).flatMap(x=>{
+    rows=(k===n?[last]:spots[k]).filter(x=>x.along<=last.along+30).flatMap(x=>{
      const up=rows.filter(r=>x.along>=r.along-(again?-50:30)).reduce((a,r)=>!a||r.cost<a.cost?r:a,null);return up?[{cost:up.cost+x.d*x.d+(x.right&&x.d>2?900:0),along:x.along,up}]:[]})}
    const list=[];let r=rows.reduce((a,x)=>!a||x.cost<a.cost?x:a,null);
-   for(let k=n;r?.up;k--,r=r.up)list.unshift({...part[k],along:r.along});
+   for(let k=n;r?.up;k--,r=r.up)list.unshift({...part[k],along:r.along,...(lone[k]&&{astray:true})});
    let done=0;for(const x of list)done=x.along=Math.max(done,x.along);
    if(list.length===n+1)found.push({list,diff,differs:!!leg.stops&&n!==leg.stops,key:list.map(s=>s.code).join()});
   }
@@ -105,7 +109,7 @@ Trip.ride=(leg,match,now)=>{
  const T=leg.points?.length>1?track(leg.points):null,list=match?.list??[],D=list.length-1;
  const dest=D>0?M(list[D].at):leg.toPoint?M(leg.toPoint):T?.q.at(-1),destAlong=D>0?list[D].along:T?.total??0,short=D>0&&destAlong-list[D-1].along<200;
  // at: metres along, or null before the first certain position. since: when looking started, for "can't find you".
- let at=null,sure=false,hyps=null,prev=0,passed=0,seen=null,since=now,ok=null,last=now,off=0,beyond=0,missed=false,here=false,bell=false,back=false,stale=false,straight=null;
+ let at=null,sure=false,hyps=null,prev=0,passed=0,seen=null,since=now,ok=null,last=now,off=0,beyond=0,missed=false,here=false,bell=false,back=false,stale=false,straight=null,detour=false;
  const unsure=()=>{sure=false;hyps=null};
  // The last stop passed for someone this far along.
  const lastAt=a=>{let k=0;while(k<D-1&&list[k+1].along<a-30)k++;return k};
@@ -133,6 +137,7 @@ Trip.ride=(leg,match,now)=>{
   if(next.length===1&&(!h.many||apart(o,h.from)>=80)){sure=true;stale=false;hyps=null;move(h.along,h.was,o,t);prev=h.along}
  }
  return{
+  matched:!!match,
   // The app was out of sight: forget what was on screen and look again.
   resume(t){unsure();back=true;stale=true;ok=null;since=t;off=0;beyond=0;straight=null},
   fix(me,accuracy,t){
@@ -145,7 +150,7 @@ Trip.ride=(leg,match,now)=>{
    // Past your stop, going the way the ride was going. The road can bend that way before the stop too, so the end of the path must be the closest part of it.
    if(at!==null&&at>60&&(beyond||destAlong-at<=25*dt+150)&&apart(o,dest)>100&&T.near(o).reduce((a,b)=>b.d<a.d?b:a).along>=destAlong-30&&(o[0]-dest[0])*T.way[0]+(o[1]-dest[1])*T.way[1]>0){if(++beyond>=2)missed=true;return}
    beyond=0;
-   const off100=!T.near(o).some(x=>x.d<=100);off=off100?off+1:0;
+   detour=list.some(s=>s.astray&&apart(o,M(s.at))<=600);const off100=!T.near(o).some(x=>x.d<=100);off=off100?off+1:0;
    if(off>=3)unsure();
    if(off100)return;
    if(!sure)return locate(o,t);
@@ -161,7 +166,7 @@ Trip.ride=(leg,match,now)=>{
    // "Get off here" has no number to go wrong, so it stays until you end the ride or pass the stop.
    if(here&&!stale)return{...base,state:'here'};
    // Before the ride has begun, being off the route only means you aren't at the stop yet.
-   if(off>=3)return{...base,state:at===null&&!back?'away':'off'};
+   if(off>=3&&!detour)return{...base,state:at===null&&!back?'away':'off'};
    if(t-(ok??since)>(sure?QUIET:30)*1000){unsure();return{...base,state:'lost'}}
    if(!T){if(straight===null)return{...base,state:'finding'};return{...base,state:here?'here':bell?'soon':'far',metres:straight}}
    if(!sure){
@@ -171,6 +176,92 @@ Trip.ride=(leg,match,now)=>{
    if(D<1)return{...base,state:bell?'soon':'far',metres:Math.max(0,destAlong-at)};
    const left=bell?1:D-passed;
    return{...base,state:left<=1?'bell':left===2?'ready':'riding',left,next:list[passed+1].name};
+  }};
+};
+
+// ---- A whole trip: which part you're on, so the right panel shows without a tap. Speed comes from several fixes, never one.
+Trip.follow=(route,start)=>{
+ const legs=route.legs,walk=i=>legs[i]?.mode==='WALK',bus=i=>legs[i]?.vehicle==='BUS';
+ const lines=legs.map(l=>track(l.points?.length>1?l.points:[l.fromPoint,l.toPoint].filter(Boolean)));
+ const off=(j,o)=>lines[j].near(o).reduce((a,x)=>Math.min(a,x.d),1/0),gap=(p,o)=>p?apart(M(p),o):1/0;
+ let leg=Math.max(0,legs.findIndex(l=>l.mode==='WALK'));
+ // fixes: the last minute of good ones. n: how many in a row have met each rule.
+ let ride=null,auto=false,aboard=false,saidHere=false,near=1/0,gapped=false,heard=start.now,fixes=[],n={},first=0,hold=null,left=null,missed=false;
+ const hit=(k,yes)=>n[k]=yes?(n[k]||0)+1:0;
+ // Where you were around a time: the average of a few seconds of fixes, to take the jitter out.
+ const spot=end=>{const some=fixes.filter(f=>f.t<=end&&f.t>end-12000);return some.length?{o:[0,1].map(k=>some.reduce((a,f)=>a+f.o[k],0)/some.length),t:some.reduce((a,f)=>a+f.t,0)/some.length,count:some.length}:null};
+ const moved=(t,seconds)=>{const last=fixes.findLast(f=>f.t<=t-seconds*1000);if(!last||t-last.t>60000)return null;const a=spot(last.t),b=spot(t);return b&&{a:a.o,b:b.o,speed:apart(a.o,b.o)/Math.max(1,(b.t-a.t)/1000)}};
+ const enter=(j,t,self,feed=[])=>{
+  leg=j;n={};first=0;near=1/0;saidHere=false;gapped=false;missed=false;auto=self;aboard=!self;ride=null;
+  if(bus(j)){ride=Trip.ride(legs[j],start.match?.(j)??null,feed[0]?.t??t);for(const f of feed)ride.fix(f.me,f.accuracy,f.t)}
+ };
+ const end=()=>ride&&(start.match?.(leg)?.list.at(-1).at??legs[leg].toPoint);
+ function switches(o,t){
+  const l=legs[leg],next=legs[leg+1],two=fixes.slice(-2);
+  // Just off the bus, but now going faster than anyone walks: still aboard, and past your stop.
+  if(left){if(t-left.t>90000)left=null;else{const m=moved(t,15);if(hit('aboard',m&&m.speed>5&&apart(m.b,left.stop)>apart(m.a,left.stop))>=2){leg=left.leg;ride=left.ride;left=null;n={};missed=true;auto=false;aboard=true;return}}}
+  if(first){first--;
+   const only=legs.map((_,j)=>j).filter(j=>j!==leg&&off(j,o)<=40);
+   if(hit('start'+only[0],only.length===1&&off(leg,o)>150)>=2)return enter(only[0],t,true,two);
+  }
+  if(walk(leg)){
+   if(next&&!walk(leg+1)&&hit('board',gap(next.fromPoint,o)<=(bus(leg+1)?40:60))>=2)return enter(leg+1,t,true,two);
+  }else if(ride){
+   const v=ride.view(t).state,stop=end(),now=spot(t);
+   saidHere||=v==='here';aboard||=hit('fast',moved(t,20)?.speed>4)>=3;
+   // Got on by mistake: walked away from the stop and never went along the ride.
+   if(auto&&!aboard&&walk(leg-1)&&hit('back',gap(l.fromPoint,o)>100&&off(leg,o)>60&&!['riding','ready','bell','here','passed'].includes(v))>=3)return enter(leg-1,t,true);
+   if(stop&&now){
+    const away=apart(now.o,M(stop)),on=lines[leg].near(now.o).reduce((a,x)=>!a||x.d<a.d?x:a,null),short=on?.d<45&&on.along<lines[leg].total-20;
+    if(now.count>1)near=Math.min(near,away);
+    const m=moved(t,20);
+    // On the bus road short of the stop could still be the bus coming in, so there it takes 120 m.
+    if(hit('got',saidHere&&!(short&&away<120)&&!missed&&walk(leg+1)&&!['ready','bell','passed'].includes(v)&&m&&m.speed>=.5&&m.speed<=2.2&&away>=40&&away-near>=25)>=3){
+     const was={leg,ride,t,stop:M(stop)};enter(leg+1,t,true);left=was;return}
+   }
+   // The bell and "passed" are never swapped for another panel, unless the phone was locked or silent and you're no longer riding.
+   if((v==='bell'||v==='passed'||missed)&&!(gapped&&!(moved(t,20)?.speed>4)))return;
+  }else if(next&&walk(leg+1)){
+   const there=gap(l.toPoint,o),path=off(leg+1,o),back=gap(l.fromPoint,o);
+   if(hit('train',there<=150&&there<back||path<=60&&path<back)>=2)return enter(leg+1,t,true);
+  }
+  // Catching up after a lock or a missed switch: far from this part, and on exactly one later one.
+  const later=legs.map((_,j)=>j).filter(j=>j>leg&&off(j,o)<=40),to=off(leg,o)>150&&later.length===1?later[0]:null;
+  for(const k in n)if(k.startsWith('to')&&k!=='to'+to)n[k]=0;
+  if(to!==null&&hit('to'+to,true)>=3){left=null;enter(to,t,true,fixes.slice(-3))}
+ }
+ enter(leg,start.now,true);first=3;
+ return{
+  get leg(){return leg},get ride(){return ride},
+  fix(me,accuracy,t){
+   const before=leg;ride?.fix(me,accuracy,t);left?.ride.fix(me,accuracy,t);
+   if(!(accuracy<=50)||t<=fixes.at(-1)?.t)return;
+   const o=M(me);gapped||=t-heard>60000;heard=t;fixes=[...fixes.filter(f=>t-f.t<60000),{me,accuracy,t,o}];
+   // After a tap, the rider is believed until they've gone 100 m.
+   if(hold){hold.o??=o;if(apart(o,hold.o)<100)return;hold=null;n={}}
+   switches(o,t);
+   if(leg!==before)ride?.view(t);
+  },
+  resume(t){gapped||=t-heard>60000;ride?.resume(t);left?.ride.resume(t);fixes=[];n={}},
+  // The correction button.
+  tap(t){
+   const b=this.view(t).button;if(!b)return;
+   if(b.kind==='still'){leg=left.leg;ride=left.ride;left=null;missed=true;auto=false;aboard=true;n={}}
+   else{left=null;enter(b.leg,t,false)}
+   hold={o:fixes.at(-1)&&t-fixes.at(-1).t<15000?fixes.at(-1).o:null};
+  },
+  // LTA's stops can arrive after the ride has begun.
+  matched(t){if(ride&&!ride.matched&&start.match?.(leg)){const keep=[auto,aboard,missed];enter(leg,t,auto);[auto,aboard,missed]=keep}},
+  view(t){
+   const kind=walk(leg)?'walk':bus(leg)?'bus':'train';
+   let v=ride?.view(t)??null;
+   if(v?.state==='here')saidHere=true;
+   if(missed)v={...v,state:'passed'};
+   // Until the phone has moved faster than walking, it may just be someone walking along the bus road, so no count.
+   else if(v&&auto&&!aboard&&(v.state==='riding'||v.state==='ready'))v={state:'boarding',stop:v.stop};
+   const on=legs.findIndex((l,j)=>j>leg&&l.mode!=='WALK');
+   const button=kind!=='walk'?(legs[leg+1]?{kind:'off',leg:leg+1}:null):left&&t-left.t<=90000?{kind:'still',leg:left.leg}:on>=0?{kind:'on',leg:on}:null;
+   return{leg,kind,ride:v,button};
   }};
 };
 }

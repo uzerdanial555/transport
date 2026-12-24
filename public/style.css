@@ -615,12 +615,14 @@ footer button{padding-inline:8px}
 #coffee:hover{color:var(--ink)}
 @media(min-width:640px){footer{display:flex}footer button{padding-inline:16px}#coffee{margin:0 0 0 auto;padding-right:0}}
 
-/* ---- Bus rides: the stops in each step, and the ride panel above the map */
+/* ---- Trips: the button under the route choices, the stops in each bus step, and the panels above the map */
 .onboard{margin-top:8px}
-.onboard .ridego{margin-top:4px}
+#walk{display:block;width:100%;min-height:52px;margin-top:12px;font-size:1.125rem;background:var(--go);color:var(--goink);border-color:var(--go)}
 .steps .onboard ol{padding-left:28px}
 #ride>div{flex:1}
 #ridepick{display:flex;flex-wrap:wrap;gap:8px}
 #ridepick:not(:empty){margin-top:8px}
-#rideend{display:block;margin-top:8px}
+.guide button{margin:8px 8px 0 0}
+/* During a trip, a panel that changes size must not make the browser move the page to keep the text below still. */
+html:has(#walk[aria-pressed=true]) *{overflow-anchor:none}
 .guide.bell{background:#ffd43b;border-color:#8a6100;color:#15181c}

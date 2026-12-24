@@ -44,7 +44,7 @@ async function ask(path,body){
 }
 
 // ---- Live location. Asked for only when "My location" is used.
-let me=null,watching=false;
+let me=null,watching=null;
 const isMe=s=>/^my location$/i.test(s.trim());
 function locate(){return new Promise((ok,no)=>{
  if(!navigator.geolocation)return no({code:'loc_failed'});
@@ -52,7 +52,9 @@ function locate(){return new Promise((ok,no)=>{
   me[0]>1.15&&me[0]<1.48&&me[1]>103.59&&me[1]<104.1?ok({lat:me[0],lng:me[1]}):no({code:'loc_away'})},
   e=>no({code:e.code===1?'loc_denied':'loc_failed'}),{enableHighAccuracy:true,timeout:12000,maximumAge:20000})})}
 function seen(p){me=[p.coords.latitude,p.coords.longitude];map.me(me,p.coords.accuracy);course(p.coords);guide()}
-function follow(){if(watching)return;watching=true;navigator.geolocation.watchPosition(seen,()=>{},{enableHighAccuracy:true,maximumAge:10000})}
+// A trip has its own watch, so this one stops while a trip runs.
+function follow(){if(trip||watching!==null)return;watching=navigator.geolocation.watchPosition(seen,()=>{},{enableHighAccuracy:true,maximumAge:10000})}
+function unfollow(){if(watching!==null)navigator.geolocation.clearWatch(watching);watching=null}
 
 // ---- Weather. Points are rounded to about 1 km, so an exact address is never sent.
 // Open-Meteo's hourly figures cover the hour BEFORE each timestamp, so each one is moved back an hour.
@@ -172,7 +174,7 @@ function busy(b){for(const i of['go','again'])$(i).disabled=b;$('go').textConten
 async function search(){
  const from=$('from').value.trim(),to=$('to').value.trim();if(!from||!to){say(from?'Where are you going?':'Where are you starting from? Type a place, or tap My location.');pick(from?'to':'from');$(active).focus();return}
  if((isHome(from)||isHome(to))&&!store.get('home','')){say('');askFor('home');return}
- const mine=++run;endRide();$('setup').hidden=true;busy(true);$('out').hidden=true;state=null;island();getNea();say('Finding routes to '+nice(to)+'…');
+ const mine=++run;endTrip();$('setup').hidden=true;busy(true);$('out').hidden=true;state=null;island();getNea();say('Finding routes to '+nice(to)+'…');
  try{
   const A=await place(from),B=await place(to);if(mine!==run)return;
   const d=await ask('/api/route',{from:A,to:B}),now=Date.now(),r=Trip.rank(Trip.normaliseRoutes(d,now));if(mine!==run)return;
@@ -203,7 +205,7 @@ function render(){
   const tag=[i===0&&'Best match',x===fastest&&'Fastest'].filter(Boolean).join(', ');
   const b=el('button',{type:'button',className:'opt'},pills,el('b',{textContent:mins(x.durationS)}),
    el('small',{textContent:[tag,t.length?(x.changes?plural(x.changes,'change'):'No changes'):'',`${hm(x.leaveMs)} to ${hm(x.arriveMs)}`,mins(x.walkS)+' walking'].filter(Boolean).join(' · ')}));
-  b.setAttribute('aria-pressed',i===sel);b.onclick=()=>{if(state.sel!==i){endRide();state.sel=i;state.live=null}render();getLive();$('opts').children[i].focus()};return b}));
+  b.setAttribute('aria-pressed',i===sel);b.onclick=()=>{if(state.sel!==i){endTrip();state.sel=i;state.live=null}render();getLive();$('opts').children[i].focus()};return b}));
  let t=r.leaveMs;state.boxes=[];state.suns=[];state.onboard=[];state.match={};
  const rows=r.legs.map((l,i)=>{
   const walk=l.mode==='WALK',at=walk?t:l.departMs;t=walk?t+l.seconds*1000:l.arriveMs;
@@ -212,14 +214,13 @@ function render(){
   else box.append(el('span',{className:'line'},pill(l),el('strong',{textContent:l.from})),el('p',{textContent:`Towards ${l.headsign||l.lineName}. ${plural(l.stops,'stop')}, ${mins(l.seconds)}.`}),el('p',{textContent:`Get off at ${l.to}, ${hm(l.arriveMs)}`}));
   if(!walk)box.append(state.suns[i]=el('p',{className:'sun'}));
   if(l.vehicle==='BUS'){box.append(state.boxes[i]=el('p',{className:'live'}));
-   if(l.toPoint){const info=el('div'),go=el('button',{type:'button',className:'ridego',onclick:()=>ride?.i===i?endRide():startRide(i)});
-    state.onboard[i]={info,go};box.append(el('div',{className:'onboard'},info,go,el('p',{textContent:'Keep this screen open. We can’t alert you if your phone is locked.'})))}}
+   if(l.toPoint){const info=el('div',{className:'onboard'});state.onboard[i]=info;box.append(info)}}
   const li=el('li',{className:walk?'walk':''},el('time',{textContent:hm(at)}),box);li.style.setProperty('--c',walk?'var(--dim)':col(l));return li});
  const end=el('li',{},el('time',{textContent:hm(r.arriveMs)}),el('div',{},el('strong',{textContent:'Arrive: '+to})));end.style.setProperty('--c','var(--red)');rows.push(end);
  if(r.laterMs.length)rows.push(el('li',{},el('span'),el('div',{textContent:'Same route, leaving later: '+r.laterMs.map(hm).join(', ')})));
  $('steps').replaceChildren(...rows);
  $('gmap').hidden=isHome(state.toRaw)||(fav(state.toRaw)&&!same(fav(state.toRaw).at,state.toRaw))||isMe(state.toRaw)||state.toRaw===store.get('home','');$('gmap').href='https://www.google.com/maps/dir/?api=1&travelmode=transit&destination='+encodeURIComponent(addr(state.toRaw));
- onboard();live();rain();draw();if(walking){map.follow(true);$('centre').hidden=true;guide()}
+ onboard();live();rain();draw();if(trip){map.follow(true);$('centre').hidden=true;paint()}
 }
 
 function crowd(r){
@@ -267,8 +268,7 @@ let routeList=null;
 const getRoutes=()=>routeList??=Shell.fetch('/api/bus-routes',{},30000).then(async r=>{const d=await r.json();if(!r.ok||!d.routes)throw 0;return d.routes}).catch(()=>{routeList=null;return null});
 const dots=()=>Object.values(state.match).flatMap(m=>m?m.list.slice(1,-1).map(s=>[s.at,s.name]):[]);
 function stopInfo(i,loading){
- const{info,go}=state.onboard[i],m=state.match[i],D=m&&m.list.length-1;
- go.textContent=ride?.i===i?'End ride':'Start ride';
+ const info=state.onboard[i],m=state.match[i],D=m&&m.list.length-1;
  if(loading)return info.replaceChildren(el('p',{textContent:'Loading stops…'}));
  if(!m)return info.replaceChildren(el('p',{textContent:'Stop-by-stop isn’t available for this bus.'}));
  info.replaceChildren(el('p',{textContent:`Stop ${m.list[0].code}, ${m.list[0].road}`}),...(m.differs?[el('p',{textContent:'Route data differs. Check the stop signs.'})]:[]),
@@ -281,17 +281,19 @@ function onboard(){
  Promise.all([getRoutes(),getStops()]).then(([routes,list])=>{
   if(state!==s||s.onboard!==boxes)return;
   boxes.forEach((_,i)=>{s.match[i]=Trip.busStops(legs[i],routes,list);stopInfo(i)});map.dots(dots());
-  // A ride started on distance alone picks up the stops once they arrive.
-  if(ride&&!ride.match&&s.match[ride.i]){ride.match=s.match[ride.i];ride.track=Trip.ride(ride.leg,ride.match,Date.now());paint()}
+  // A ride already going on distance alone picks up the stops once they arrive.
+  if(trip){trip.f.matched(Date.now());paint()}
  });
 }
 
-// ---- Ride mode: counts down the stops while the screen is on. Where you are never leaves the phone.
-let ride=null;
+// ---- A trip: one tap, then the panel follows you from walking to the bus and the train. Where you are never leaves the phone.
+let trip=null;
+const walking=()=>trip?.kind==='walk';
 const RIDE=(v,l)=>{const to=`Next: ${v.next}. Get off at ${v.stop}.`;return{
  finding:['Finding where you are…',''],
  away:['Go to your bus stop first',`The count starts when you’re at ${l.from}.`],
  waiting:['Waiting for your bus',`Board Bus ${l.line} at ${l.from}.`],
+ boarding:['Waiting for your bus',`Board Bus ${l.line} at ${l.from}. The count starts once it’s moving.`],
  riding:[`${plural(v.left,'stop')} to go`,to],
  ready:[`Get ready, ${v.left} stops to go`,to],
  bell:['Press the bell now',`Next stop is yours: ${v.stop}.`],
@@ -302,45 +304,62 @@ const RIDE=(v,l)=>{const to=`Next: ${v.next}. Get off at ${v.stop}.`;return{
  unsure:v.choices?.length?['Which stop did you just pass?','']:['Can’t tell where you are on this route','Check the stop signs.'],
  far:[`About ${far(v.metres??0)} to go`,`Get off at ${v.stop}.`],
  soon:['Press the bell soon',`Get off at ${v.stop}.`]}[v.state]};
+const named=l=>l.vehicle==='BUS'?'Bus '+l.line:l.vehicle==='TRAIN'&&!/line/i.test(l.line)?`the ${l.line} Line`:l.line;
 const text=(id,t)=>{if($(id).textContent!==t)$(id).textContent=t};
 function paint(){
- if(!ride)return;
- const v=ride.denied?null:ride.track.view(Date.now()),[big,small]=v?RIDE(v,ride.leg):['Location is off',ride.denied+' The stop list below still works.'];
- text('rideway',big);text('ridenote',small);$('ride').classList.toggle('bell',v?.state==='bell');
- const choices=v?.choices??[],key=choices.map(c=>c.number+c.stop).join('|');ride.choices=choices;
- if(ride.key!==key){ride.key=key;$('ridepick').replaceChildren(...choices.map((c,k)=>el('button',{type:'button',onclick:()=>{ride.track.pick(ride.choices[k].along);paint()},
-   textContent:choices.filter(x=>x.stop===c.stop).length>1?`${c.stop}, ${c.number} of ${ride.match.list.length-1} stops in`:c.stop})))}
- // Spoken when the state or the count changes, not on every location fix.
- const said=v?v.state+(v.left??''):'denied';if(ride.said!==said){ride.said=said;$('ridesay').textContent=big+'. '+small}
+ if(!trip)return;
+ const legs=state.list[state.sel].legs,v=trip.f.view(Date.now()),l=legs[v.leg],switched=trip.leg!==undefined&&trip.leg!==v.leg,walk=v.kind==='walk';
+ if(trip.leg!==v.leg){trip.leg=v.leg;trip.kind=v.kind;trip.said=null;map.face(walk?facing:null)}
+ // The correction button, naming the ride.
+ const b=v.button,fix=b?b.kind==='off'?'I got off':(b.kind==='still'?'Still on ':'I’m on ')+named(legs[b.leg]):'';
+ for(const id of['wayfix','ridefix']){text(id,fix);$(id).hidden=!b||Boolean(trip.denied)}
+ // The panel you're leaving is hidden only after the new one is written, so a screen reader hears the change once.
+ let big,small='';
+ if(walk){guide();big=$('way').textContent}
+ else{
+  const r=v.ride;[big,small]=trip.denied?['Location is off',trip.denied]:r?RIDE(r,l):[`Take ${named(l).replace(/^the /,'')} to ${l.to}`,`No live position on trains. Get off at ${l.to}.`];
+  text('rideway',big);text('ridenote',small);
+  const choices=r?.choices??[],key=choices.map(c=>c.number+c.stop).join('|');trip.choices=choices;
+  if(trip.key!==key){trip.key=key;$('ridepick').replaceChildren(...choices.map((c,k)=>el('button',{type:'button',onclick:()=>{trip.f.ride?.pick(trip.choices[k].along);paint()},
+    textContent:choices.filter(x=>x.stop===c.stop).length>1?`${c.stop}, ${c.number} of ${state.match[v.leg].list.length-1} stops in`:c.stop})))}
+ }
+ $('ride').classList.toggle('bell',!walk&&v.ride?.state==='bell');$('guide').hidden=!walk;$('ride').hidden=walk;
+ // Spoken at a switch and when the ride's state or count changes, not on every location fix.
+ const said=walk?'walk':v.ride?v.ride.state+(v.ride.left??''):v.kind;
+ if(trip.said!==said){trip.said=said;$('ridesay').textContent=!walk||switched?big+'. '+small:''}
 }
-const wake=async()=>{const mine=ride,lock=await navigator.wakeLock?.request('screen').catch(()=>null);if(ride&&ride===mine){ride.awake?.release().catch(()=>{});ride.awake=lock}else lock?.release().catch(()=>{})};
-function startRide(i){
- if(walking)walk(false);endRide();
- const leg=state.list[state.sel].legs[i],match=state.match[i];
- const mine=ride={i,leg,match,track:Trip.ride(leg,match,Date.now())};
- $('ride').hidden=false;stopInfo(i);paint();map.follow(true);$('centre').hidden=true;
- $('ride').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
- const no=code=>{mine.denied=code==='loc_denied'?'Allow location in your browser or phone settings.':'Couldn’t find where you are.';clearInterval(mine.timer);paint()};
+const wake=async()=>{const mine=trip,lock=await navigator.wakeLock?.request('screen').catch(()=>null);if(trip&&trip===mine){trip.awake?.release().catch(()=>{});trip.awake=lock}else lock?.release().catch(()=>{})};
+function startTrip(){
+ endTrip();unfollow();
+ const mine=trip={f:Trip.follow(state.list[state.sel],{now:Date.now(),match:i=>state.match[i]})};
+ $('walk').textContent='End trip';$('walk').setAttribute('aria-pressed',true);$('frame').classList.add('walking');$('centre').hidden=true;
+ // iPhones only allow the compass to be asked for inside a tap.
+ compass.start();map.follow(true);paint();
+ $(walking()?'guide':'ride').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+ const no=code=>{mine.denied=code==='loc_denied'?'Allow location in your browser or phone settings.':explain({code});clearInterval(mine.timer);
+  if(walking()){$('way').textContent='Can’t show you on the map';$('wayto').textContent=explain({code});$('waytip').textContent='';$('wayfix').hidden=true}else paint()};
  if(!navigator.geolocation)return no('loc_failed');
  mine.timer=setInterval(paint,1000);
- mine.watch=navigator.geolocation.watchPosition(p=>{if(ride!==mine)return;
-  me=[p.coords.latitude,p.coords.longitude];map.me(me,p.coords.accuracy);const now=Date.now(),age=now-p.timestamp;
+ mine.watch=navigator.geolocation.watchPosition(p=>{if(trip!==mine)return;
+  me=[p.coords.latitude,p.coords.longitude];map.me(me,p.coords.accuracy);course(p.coords);const now=Date.now(),age=now-p.timestamp;
   // The map can only zoom in on you once it knows where you are.
   if(!mine.found){mine.found=true;if($('centre').hidden)map.follow(true)}
   // Some iPhones have stamped locations with the wrong year, so an impossible time is taken as now.
-  mine.track.fix(me,p.coords.accuracy,age>=0&&age<6e5?p.timestamp:now);paint()},
-  e=>{if(ride===mine&&e.code===1)no('loc_denied')},{enableHighAccuracy:true,maximumAge:0});
+  mine.f.fix(me,p.coords.accuracy,age>=0&&age<6e5?p.timestamp:now);paint()},
+  e=>{if(trip===mine&&(e.code===1||!me))no(e.code===1?'loc_denied':'loc_failed')},{enableHighAccuracy:true,maximumAge:0});
  wake();
 }
-function endRide(){
- if(!ride)return;const{i,watch,timer,awake}=ride;ride=null;
+function endTrip(){
+ if(!trip)return;const{watch,timer,awake}=trip;trip=null;
  if(watch!==undefined)navigator.geolocation.clearWatch(watch);clearInterval(timer);awake?.release().catch(()=>{});
- $('ride').hidden=true;$('centre').hidden=true;$('ridesay').textContent='';map.follow(false);map.fit();
- if(state?.onboard[i])state.onboard[i].go.textContent='Start ride';
+ compass.stop();facing=null;map.face(null);
+ $('walk').textContent='Start trip';$('walk').setAttribute('aria-pressed',false);$('frame').classList.remove('walking');
+ $('guide').hidden=$('ride').hidden=$('centre').hidden=true;$('ridesay').textContent='';map.follow(false);map.fit();
 }
-$('rideend').onclick=endRide;
+$('walk').onclick=()=>trip?endTrip():startTrip();$('wayend').onclick=$('rideend').onclick=endTrip;
+for(const id of['wayfix','ridefix'])$(id).onclick=()=>{trip?.f.tap(Date.now());paint()};
 // Out of sight, the old number is dropped at once, so it can't be on screen on the way back.
-document.addEventListener('visibilitychange',()=>{if(!ride||ride.denied)return;ride.track.resume(Date.now());paint();if(!document.hidden)wake()});
+document.addEventListener('visibilitychange',()=>{if(!trip||trip.denied)return;trip.f.resume(Date.now());paint();if(!document.hidden)wake()});
 
 const map=Trip.streetMap($('frame'),$('map'),$('streets'),t=>{$('mapnote').textContent=t},()=>{$('centre').hidden=false},()=>bigger());
 if(matchMedia('(hover:hover) and (pointer:fine)').matches)$('mapnote').textContent='Drag to move, or use + and − to zoom.';
@@ -351,47 +370,39 @@ function draw(){
  for(const l of ts){if(l.fromPoint)marks.push([l.fromPoint,l.from]);if(l.toPoint)marks.push([l.toPoint,l.to])}
  map.show({legs:r.legs,marks,dots:dots()});
 }
-$('zin').onclick=()=>map.zoom(1.7);$('zout').onclick=()=>map.zoom(1/1.7);$('zfit').onclick=()=>{if(walking||ride){map.follow(false);$('centre').hidden=false}map.fit()};
+$('zin').onclick=()=>map.zoom(1.7);$('zout').onclick=()=>map.zoom(1/1.7);$('zfit').onclick=()=>{if(trip){map.follow(false);$('centre').hidden=false}map.fit()};
 
 // ---- Full-screen map: the same map moves into the window and back. The phone's Back button closes it too.
 const big=$('bigmap'),step=(x,y)=>map.pan(x*90,y*90);
 function bigger(){if(big.open)return;big.append($('mapwrap'));big.showModal();map.full(true);history.pushState({map:1},'')}
 $('expand').onclick=bigger;$('bigshut').onclick=()=>big.close();
 big.addEventListener('close',()=>{document.querySelector('.pane-map').prepend($('mapwrap'));map.full(false);
- if(walking||ride){map.follow(true);$('centre').hidden=true}else map.fit();
+ if(trip){map.follow(true);$('centre').hidden=true}else map.fit();
  $('expand').focus({preventScroll:true});if(history.state?.map)history.back()});
 addEventListener('popstate',()=>{if(big.open)big.close()});
 for(const[i,x,y]of[['pl',1,0],['pr',-1,0],['pu',0,1],['pd',0,-1]])$(i).onclick=()=>step(x,y);
 big.addEventListener('keydown',e=>{const d={ArrowLeft:[1,0],ArrowRight:[-1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];if(d){e.preventDefault();step(...d)}});
 
-// ---- Walking mode: the map turns the way you face, and an arrow points where to go.
-let walking=false,facing=null,shaky=false,awake=null;
-const compass=Trip.compass((h,poor)=>{shaky=poor;if(facing!==null&&Math.abs(((h-facing)%360+540)%360-180)<1.2)return;facing=h;map.face(h);guide()});
+// ---- On foot: the map turns the way you face, and an arrow points where to go.
+let facing=null,shaky=false;
+const compass=Trip.compass((h,poor)=>{shaky=poor;if(facing!==null&&Math.abs(((h-facing)%360+540)%360-180)<1.2)return;facing=h;if(walking()){map.face(h);guide()}});
 // Without a compass, the direction you are moving in is the next best thing.
-function course(c){if(walking&&!compass.works&&typeof c.heading==='number'&&c.speed>.7){facing=c.heading;map.face(facing)}}
+function course(c){if(walking()&&!compass.works&&typeof c.heading==='number'&&c.speed>.7){facing=c.heading;map.face(facing)}}
 const far=m=>m<1000?Math.max(10,Math.round(m/10)*10)+' m':(m/1000).toFixed(1)+' km';
 function guide(){
- if(!walking||!state)return;
- const g=me&&Trip.guide(state.list[state.sel],me,state.to);let big='Finding where you are…',small='',turn=null;
+ if(!walking()||!state||trip.denied)return;
+ // Only the part being walked, so the arrow can't jump to a later one.
+ const g=me&&Trip.guide({legs:state.list[state.sel].legs.slice(trip.leg,trip.leg+2)},me,state.to);let big='Finding where you are…',small='',turn=null;
  if(me&&!g)big='This route has no walking directions';
  else if(g?.state==='far'){big='You’re not near a walking part of this trip';small=`The closest one is about ${far(g.off)} away. Directions start when you get there.`}
  else if(g?.state==='there'){big='You’re there';small=g.name}
  else if(g){
   turn=facing===null?null:g.bearing-facing;big=turn===null?'Head '+Trip.compassWord(g.bearing):Trip.turnWord(turn);
   small=g.state==='off'?`You’re about ${far(g.off)} off the path. Go this way to get back to it.`:(g.next?`In ${far(g.next.in)}: ${g.next.text}. `:'')+`${far(g.left)} to ${g.name}.`}
- $('arrow').style.visibility=turn===null?'hidden':'';if(turn!==null)$('arrow').style.transform=`rotate(${turn}deg)`;
+ $('arrow').style.display=turn===null?'none':'';if(turn!==null)$('arrow').style.transform=`rotate(${turn}deg)`;
  if($('way').textContent!==big)$('way').textContent=big;$('wayto').textContent=small;
  $('waytip').textContent=facing===null?'No compass reading yet, so the map keeps north at the top.':shaky?'The compass is unsure. Move your phone in a figure 8, away from metal.':'';
 }
-async function walk(on){
- if(on)endRide();
- walking=on;$('walk').textContent=on?'Stop walking mode':'Walking mode';$('walk').setAttribute('aria-pressed',on);$('guide').hidden=!on;$('centre').hidden=true;$('frame').classList.toggle('walking',on);
- if(!on){compass.stop();facing=null;map.face(null);map.follow(false);map.fit();awake?.release?.().catch(()=>{});awake=null;return}
- guide();const allowed=compass.start();map.follow(true);$('guide').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
- try{await allowed;await locate();if(!walking)return;map.follow(true);guide();awake=await navigator.wakeLock?.request('screen').catch(()=>null)}
- catch(e){if(walking&&!me||e?.code==='loc_away'||e?.code==='loc_denied'){$('way').textContent='Can’t show you on the map';$('wayto').textContent=explain(e);$('waytip').textContent=''}}
-}
-$('walk').onclick=()=>walk(!walking);
 $('centre').onclick=()=>{map.follow(true);$('centre').hidden=true};
 
 

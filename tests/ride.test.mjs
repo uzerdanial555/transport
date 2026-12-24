@@ -229,3 +229,38 @@ test('a road the bus drives both ways: a stop is counted when it is on the left'
   assert.deepEqual(spot(['10000', '10002', '10003']), [1500]);
   assert.deepEqual(spot(['10000', '10001', '10003']), [500]);
 });
+
+// Bus 15 from Blk 582 to Opp Tampines Stn/Int, 24 Dec 2026: Google's line goes 167 m away from one stop, on a road the bus doesn't take.
+const BUS15 = {
+  line: '15', from: 'Blk 582', to: 'Opp Tampines Stn/Int', fromPoint: [1.375181, 103.946495], toPoint: [1.353707, 103.946365], stops: 6,
+  points: [[1.37518, 103.9465], [1.37282, 103.94559], [1.37286, 103.94548], [1.37265, 103.94604], [1.37263, 103.94603], [1.37206, 103.94742], [1.37171, 103.94728], [1.37145, 103.94721], [1.3675, 103.94646], [1.3663, 103.94614], [1.36136, 103.94458], [1.36081, 103.9444], [1.36064, 103.94431], [1.3603, 103.94422], [1.3603, 103.94313], [1.36033, 103.94247], [1.36032, 103.94215], [1.35961, 103.94219], [1.35961, 103.94216], [1.35845, 103.9422], [1.35796, 103.94224], [1.35763, 103.94237], [1.35735, 103.94254], [1.35711, 103.9428], [1.35684, 103.94324], [1.35678, 103.9436], [1.35677, 103.94629], [1.35371, 103.94626], [1.35371, 103.94636]],
+};
+const STOPS_15 = [
+  ['77139', 'Blk 582', 'Pasir Ris St 52', 1.37518, 103.9465],
+  ['77029', 'Blk 571', 'Pasir Ris Dr 1', 1.37301, 103.94554],
+  ['77381', 'Blk 524B', 'Pasir Ris Dr 8', 1.37082, 103.94712],
+  ['75589', 'Opp Blk 638A', 'Tampines Ave 12', 1.36412, 103.94543],
+  ['75599', 'Opp Blk 631B', 'Tampines Ave 12', 1.36245, 103.94335],
+  ['76191', 'Blk 401', 'Tampines Ave 7', 1.35694, 103.94477],
+  ['76149', 'Opp Tampines Stn/Int', 'Tampines Ave 4', 1.35371, 103.94637],
+];
+
+test('one stop off Google’s line doesn’t lose the whole list', () => {
+  const m = Trip.busStops(BUS15, { 15: [STOPS_15.map(s => s[0])] }, STOPS_15);
+  assert.deepEqual(m.list.map(s => s.name), STOPS_15.map(s => s[1]));
+  assert.deepEqual(m.list.filter(s => s.astray).map(s => s.name), ['Opp Blk 631B']);
+  for (let i = 1; i < m.list.length; i++) assert.ok(m.list[i].along >= m.list[i - 1].along);
+});
+test('stops off the line are refused when the count or an end disagrees, or when there are many', () => {
+  const routes = { 15: [STOPS_15.map(s => s[0])] };
+  assert.equal(Trip.busStops({ ...BUS15, stops: 5 }, routes, STOPS_15), null);
+  assert.equal(Trip.busStops({ ...BUS15, stops: undefined }, routes, STOPS_15), null);
+  assert.equal(Trip.busStops({ ...BUS15, to: 'Somewhere else' }, routes, STOPS_15), null);
+  const away = STOPS_15.map((s, i) => i === 3 || i === 5 ? [s[0], s[1], s[2], s[3], s[4] + 0.0015] : s);
+  assert.equal(Trip.busStops(BUS15, routes, away), null);
+});
+test('on the stretch Google draws wrongly, no number and no "off this route"', () => {
+  const m = Trip.busStops(BUS15, { 15: [STOPS_15.map(s => s[0])] }, STOPS_15), stop = m.list[4].at; let t = T0; const ride = Trip.ride(BUS15, m, t);
+  for (let i = 0; i <= 30; i++) ride.fix([1.36136 + (stop[0] - 1.36136) * i / 30, 103.94458 + (stop[1] - 103.94458) * i / 30], 10, t += 2000);
+  for (let i = 0; i < 5; i++) { ride.fix(stop, 10, t += 2000); const v = ride.view(t); assert.ok(['finding', 'lost'].includes(v.state), v.state); assert.equal(v.left, undefined); }
+});
