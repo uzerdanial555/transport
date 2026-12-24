@@ -626,3 +626,18 @@ footer button{padding-inline:8px}
 /* During a trip, a panel that changes size must not make the browser move the page to keep the text below still. */
 html:has(#walk[aria-pressed=true]) *{overflow-anchor:none}
 .guide.bell{background:#ffd43b;border-color:#8a6100;color:#15181c}
+/* On foot: each line of text carries the line it describes on the map. */
+.guide.lines #wayto,.guide.lines #waypath{padding-left:38px;position:relative}
+.guide.lines #wayto{font-weight:600}
+.guide.lines #wayto::before,.guide.lines #waypath::before{content:"";position:absolute;left:0;top:.62em;width:28px;border-top:4px dashed #1b75d0}
+.guide.lines #waypath::before{border-top:6px solid #7a4526;border-radius:3px;outline:1px solid #fff}
+/* On a train: every station, yours marked, each one a button. */
+#railgo{min-height:48px;width:100%;margin-right:0;background:var(--go);color:var(--goink);border-color:var(--go);font-size:1.0625rem}
+#raillist{list-style:none;margin:8px 0 0;padding:0;max-height:232px;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--rule);border-radius:10px;background:var(--card);color:var(--ink)}
+#raillist button{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:44px;margin:0;padding:6px 12px;border:0;border-radius:0;background:none;color:inherit;font-size:1rem;font-weight:500;text-align:left}
+#raillist li+li{border-top:1px solid var(--rule)}
+#raillist .past{color:var(--dim)}
+#raillist .now{background:var(--tint)}
+#raillist .now button,#raillist .yours button{font-weight:800}
+#raillist .yours{background:var(--go);color:var(--goink)}
+.guide [hidden]{display:none!important}

@@ -4,7 +4,7 @@
 {
 const K=Math.cos(1.35*Math.PI/180),P=([a,b])=>[b*K,-a],NS='http://www.w3.org/2000/svg';
 Trip.streetMap=(box,svg,canvas,onStatus,onDrag,onTap)=>{
- const roads={main:null,small:null};let view=null,route=null,mine=null,near=0,facing=null,path=null,follow=false,moved=false,queued=false,W=0,H=0;
+ const roads={main:null,small:null};let view=null,route=null,mine=null,near=0,facing=null,path=null,aim=null,own=false,follow=false,moved=false,queued=false,W=0,H=0;
  const load=async(k,file)=>{try{const r=await Shell.fetch(file,{},30000);if(!r.ok)throw 0;const rows=await r.json();
    roads[k]=rows.map(([c,name,line])=>{const q=Trip.decodePolyline(line).map(P);let x0=1/0,x1=-1/0,y0=1/0,y1=-1/0;
     for(const[x,y]of q){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}return{c,name,q,x0,x1,y0,y1}});redraw()}
@@ -79,13 +79,21 @@ Trip.streetMap=(box,svg,canvas,onStatus,onDrag,onTap)=>{
   if(view.z>60000)for(const[x,y,name]of between){const s=name.length>24?name.slice(0,23)+'…':name,w=s.length*7.6,b=[x+8,y-9,x+8+w,y+8];
    if(b[2]<W&&!used.some(u=>b[0]<u[2]&&b[2]>u[0]&&b[1]<u[3]&&b[3]>u[1])){used.push(b);S('text',{x:x+8,y:y+4},s)}}}
  // You: a dot, how unsure the location is, a blue pointer for the way the phone faces, and a brown arrow for the way the path goes.
+ // On foot, two lines: the walking route in brown, and blue dashes straight to the place, in the colours of the arrows that follow them.
  function dot(){
   if(!mine||!view)return;const[x,y]=X(P(mine)),S=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);svg.append(e)},r=near/111320*view.z;
+  if(aim){const o={fill:'none','stroke-linecap':'round','stroke-linejoin':'round'},points=aim.points.map(p=>X(P(p)).map(n=>n.toFixed(1)).join()).join(' '),[gx,gy]=X(P(aim.goal)),line={x1:x,y1:y,x2:gx,y2:gy,'stroke-linecap':'round'};
+   S('polyline',{points,...o,stroke:'#fff','stroke-width':10});S('polyline',{points,...o,stroke:'#7a4526','stroke-width':6,class:'route-line'});
+   S('line',{...line,stroke:'#fff','stroke-width':7});S('line',{...line,stroke:'#1b75d0','stroke-width':4,'stroke-dasharray':'9 9',class:'straight-line'});
+   S('circle',{cx:gx,cy:gy,r:9,fill:'#c0271c',stroke:'#fff','stroke-width':3})}
   if(r>12&&r<Math.max(W,H))S('circle',{cx:x,cy:y,r,fill:'#1b75d0','fill-opacity':.13,stroke:'#1b75d0','stroke-opacity':.4});
   if(facing!==null)S('path',{d:'M0 -30 L13 -9 Q0 -17 -13 -9 Z',transform:`translate(${x} ${y}) rotate(${facing-view.r*180/Math.PI})`,fill:'#1b75d0',stroke:'#fff','stroke-width':2.5,'stroke-linejoin':'round',class:'facing'});
   if(path!==null)S('path',{d:'M0 -58 L13 -36 L0 -42 L-13 -36 Z',transform:`translate(${x} ${y}) rotate(${path-view.r*180/Math.PI})`,fill:'#3e2718',stroke:'#fff','stroke-width':2.5,'stroke-linejoin':'round',class:'path-way'});
   S('circle',{cx:x,cy:y,r:9,fill:'#1b75d0',stroke:'#fff','stroke-width':3,class:'me'})}
- const centre=()=>{if(!follow||!mine||!view)return;[view.x,view.y]=P(mine);view.r=facing===null?0:facing*Math.PI/180;moved=true};
+ const centre=()=>{if(!follow||!mine||!view)return;
+  // On foot the map shows you and the place together, and closes in as you get near. Your own zoom is left alone.
+  if(aim&&!own){const a=P(mine),b=P(aim.goal);view.z=Math.max(70000,Math.min(260000,W*.42/Math.max(1e-9,Math.hypot(a[0]-b[0],a[1]-b[1]))))}
+  [view.x,view.y]=P(mine);view.r=facing===null?0:facing*Math.PI/180;moved=true};
  // On the page a finger always scrolls, so a swipe is never caught by the map, and a tap opens it full screen.
  // Full screen, or with a mouse: one finger or the mouse drags, two fingers zoom. Plain wheel still scrolls the page; Ctrl or Cmd with wheel zooms.
  const loose=()=>{if(!follow)return;const[x,y]=back(0,H/2-cy());follow=false;view.x+=x/view.z;view.y+=y/view.z;onDrag?.()};
@@ -95,13 +103,13 @@ Trip.streetMap=(box,svg,canvas,onStatus,onDrag,onTap)=>{
  svg.addEventListener('pointerdown',e=>{touch=e.pointerType!=='mouse';if(!view||touch&&!full)return;fingers.set(e.pointerId,[e.clientX,e.clientY]);try{svg.setPointerCapture(e.pointerId)}catch{}});
  svg.addEventListener('pointermove',e=>{const a=fingers.get(e.pointerId);if(!a||!view)return;const b=[e.clientX,e.clientY];
   if(fingers.size===1)pan(b[0]-a[0],b[1]-a[1]);
-  else{const o=[...fingers].find(([i])=>i!==e.pointerId)[1],r=svg.getBoundingClientRect(),was=Math.hypot(a[0]-o[0],a[1]-o[1]),is=Math.hypot(b[0]-o[0],b[1]-o[1]);if(was>5&&is>5)zoom(is/was,(b[0]+o[0])/2-r.left,(b[1]+o[1])/2-r.top)}
+  else{const o=[...fingers].find(([i])=>i!==e.pointerId)[1],r=svg.getBoundingClientRect(),was=Math.hypot(a[0]-o[0],a[1]-o[1]),is=Math.hypot(b[0]-o[0],b[1]-o[1]);if(was>5&&is>5)own=true,zoom(is/was,(b[0]+o[0])/2-r.left,(b[1]+o[1])/2-r.top)}
   fingers.set(e.pointerId,b)});
  for(const t of['pointerup','pointercancel','lostpointercapture'])svg.addEventListener(t,e=>fingers.delete(e.pointerId));
- svg.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();const r=svg.getBoundingClientRect();zoom(Math.exp(-e.deltaY/200),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+ svg.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();own=true;const r=svg.getBoundingClientRect();zoom(Math.exp(-e.deltaY/200),e.clientX-r.left,e.clientY-r.top)},{passive:false});
  const size=new ResizeObserver(redraw);size.observe(svg);matchMedia('(prefers-color-scheme:dark)').addEventListener('change',redraw);
  const theme=new MutationObserver(redraw);theme.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
- return{pan,dots(list){if(route){route.dots=list;redraw()}},full(on){full=on;fingers.clear();redraw()},show(r){route=r;view=null;moved=false;start();redraw()},zoom,me(p,accuracy=0){mine=p;near=accuracy;centre();redraw()},face(deg){facing=deg;centre();redraw()},path(deg){if(path!==deg){path=deg;redraw()}},
-  follow(on){follow=on;if(on&&view){if(view.z<200000)view.z=260000;centre()}else if(view)view.r=0;redraw()},fit(){moved=false;redraw()},info:()=>({z:view?.z,r:view?.r,follow,tiles:[...kept.values()].filter(t=>t.ok).length,main:roads.main?.length,small:roads.small?.length})};
+ return{pan,dots(list){if(route){route.dots=list;redraw()}},full(on){full=on;fingers.clear();redraw()},show(r){route=r;view=null;moved=false;start();redraw()},zoom(...a){own=true;zoom(...a)},me(p,accuracy=0){mine=p;near=accuracy;centre();redraw()},face(deg){facing=deg;centre();redraw()},path(deg){if(path!==deg){path=deg;redraw()}},aim(a){if(aim?.goal!==a?.goal||aim?.points!==a?.points){const other=aim?.goal!==a?.goal;aim=a;if(other){own=false;if(follow&&!a&&view)view.z=260000}centre();redraw()}},
+  follow(on){follow=on;own=false;if(on&&view){if(view.z<200000)view.z=260000;centre()}else if(view)view.r=0;redraw()},fit(){moved=false;redraw()},info:()=>({z:view?.z,r:view?.r,follow,tiles:[...kept.values()].filter(t=>t.ok).length,main:roads.main?.length,small:roads.small?.length})};
 };
 }

@@ -215,6 +215,9 @@ function render(){
   if(!walk)box.append(state.suns[i]=el('p',{className:'sun'}));
   if(l.vehicle==='BUS'){box.append(state.boxes[i]=el('p',{className:'live'}));
    if(l.toPoint){const info=el('div',{className:'onboard'});state.onboard[i]=info;box.append(info)}}
+  const stations=Trip.railStops(l),D=stations?.length-1;
+  if(stations)box.append(el('div',{className:'onboard'},el('details',{},el('summary',{textContent:`See all ${plural(D,'stop')}`}),el('ol',{start:0},...stations.map((s,k)=>{const note=[k===0&&'Board here',k===D-1&&D>1&&'Get ready after this station',k===D&&'Get off here'].filter(Boolean).join('. ');
+   return el('li',{},s.name,...(note?[el('b',{textContent:' '+note})]:[]))})))));
   const li=el('li',{className:walk?'walk':''},el('time',{textContent:hm(at)}),box);li.style.setProperty('--c',walk?'var(--dim)':col(l));return li});
  const end=el('li',{},el('time',{textContent:hm(r.arriveMs)}),el('div',{},el('strong',{textContent:'Arrive: '+to})));end.style.setProperty('--c','var(--red)');rows.push(end);
  if(r.laterMs.length)rows.push(el('li',{},el('span'),el('div',{textContent:'Same route, leaving later: '+r.laterMs.map(hm).join(', ')})));
@@ -266,7 +269,7 @@ function rain(){
 // ---- Bus stops along each ride: LTA's list, matched to Google's route on the phone. No location is needed.
 let routeList=null;
 const getRoutes=()=>routeList??=Shell.fetch('/api/bus-routes',{},30000).then(async r=>{const d=await r.json();if(!r.ok||!d.routes)throw 0;return d.routes}).catch(()=>{routeList=null;return null});
-const dots=()=>Object.values(state.match).flatMap(m=>m?m.list.slice(1,-1).map(s=>[s.at,s.name]):[]);
+const dots=()=>[...Object.values(state.match).map(m=>m?.list),...state.list[state.sel].legs.map(Trip.railStops)].flatMap(l=>l?l.slice(1,-1).map(s=>[s.at,s.name]):[]);
 function stopInfo(i,loading){
  const info=state.onboard[i],m=state.match[i],D=m&&m.list.length-1;
  if(loading)return info.replaceChildren(el('p',{textContent:'Loading stops…'}));
@@ -304,28 +307,48 @@ const RIDE=(v,l)=>{const to=`Next: ${v.next}. Get off at ${v.stop}.`;return{
  unsure:v.choices?.length?['Which stop did you just pass?','']:['Can’t tell where you are on this route','Check the stop signs.'],
  far:[`About ${far(v.metres??0)} to go`,`Get off at ${v.stop}.`],
  soon:['Press the bell soon',`Get off at ${v.stop}.`]}[v.state]};
+// On a train. The count is worked out from the train's times, so it always says "about" and sends you to the station sign.
+const RAIL=(v,l,list)=>{const before=list.at(-2).name,after=list.length>2?`Yours is the station after ${before}.`:'It’s the next station.';return{
+ board:[`Get off at ${v.stop}`,`${plural(v.left,'stop')} from ${l.from}${l.headsign?', train towards '+l.headsign:''}. ${after}`],
+ riding:[`About ${plural(v.left,'stop')} to go`,`Next should be ${v.next}. Get off at ${v.stop}. ${after}`],
+ ready:[`Get ready, ${v.stop} is next`,'Get off when the station sign says '+v.stop+'.'],
+ here:[`Get off at ${v.stop}`,'You should be there about now. Check the station sign.']}[v.state]};
+// The stations as buttons: tap where you are and the count is put right.
+function railList(f,v){
+ const box=$('raillist'),list=f?.list;box.hidden=$('railhint').hidden=!list;$('railgo').hidden=!list||v.state!=='board';if(!list){trip.rail=null;return}
+ text('railhint',v.state==='board'?'Tap the button when your train leaves, and the stops count down.':'Estimated from train times, as GPS is weak underground. Tap the station you’re at to correct it.');
+ const key=trip.leg+v.state+v.at;if(trip.rail===key)return;
+ if(trip.railOf!==f){trip.railOf=f;box.replaceChildren(...list.map((s,k)=>el('li',{},el('button',{type:'button',onclick:()=>{trip?.f.rail?.at(k,Date.now());paint()}},el('span',{textContent:s.name}),el('b')))))}
+ trip.rail=key;const last=list.length-1;
+ [...box.children].forEach((li,k)=>{const b=li.firstChild,now=v.state!=='board'&&k===v.at;li.className=[k<v.at&&'past',now&&'now',k===last&&'yours'].filter(Boolean).join(' ');
+  now?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current');b.lastChild.textContent=k===last?'Get off here':now?'About here':k===0&&v.state==='board'?'Board here':''});
+ // Keeps your place in view inside the list, without moving the page.
+ const li=box.children[v.at];box.scrollTop=li.offsetTop-box.offsetTop-li.offsetHeight;
+}
+$('railgo').onclick=()=>{trip?.f.rail?.at(0,Date.now());paint()};
 const named=l=>l.vehicle==='BUS'?'Bus '+l.line:l.vehicle==='TRAIN'&&!/line/i.test(l.line)?`the ${l.line} Line`:l.line;
 const text=(id,t)=>{if($(id).textContent!==t)$(id).textContent=t};
 function paint(){
  if(!trip)return;
  const legs=state.list[state.sel].legs,v=trip.f.view(Date.now()),l=legs[v.leg],switched=trip.leg!==undefined&&trip.leg!==v.leg,walk=v.kind==='walk';
- if(trip.leg!==v.leg){trip.leg=v.leg;trip.kind=v.kind;trip.said=null;map.face(walk?facing:null);if(!walk)map.path(null)}
+ if(trip.leg!==v.leg){trip.leg=v.leg;trip.kind=v.kind;trip.said=null;map.face(walk?facing:null);if(!walk){map.path(null);map.aim(null)}}
  // The correction button, naming the ride.
  const b=v.button,fix=b?b.kind==='off'?'I got off':(b.kind==='still'?'Still on ':'I’m on ')+named(legs[b.leg]):'';
- for(const id of['wayfix','ridefix']){text(id,fix);$(id).hidden=!b||Boolean(trip.denied)}
+ for(const id of['wayfix','ridefix']){text(id,fix);$(id).hidden=!b}
  // The panel you're leaving is hidden only after the new one is written, so a screen reader hears the change once.
  let big,small='';
  if(walk){guide();big=$('way').textContent}
  else{
-  const r=v.ride;[big,small]=trip.denied?['Location is off',trip.denied]:r?RIDE(r,l):[`Take ${named(l).replace(/^the /,'')} to ${l.to}`,`No live position on trains. Get off at ${l.to}.`];
-  text('rideway',big);text('ridenote',small);
+  const r=v.ride;[big,small]=trip.denied?['Location is off',trip.denied]:r?RIDE(r,l):v.rail?RAIL(v.rail,l,trip.f.rail.list):[`Take ${named(l).replace(/^the /,'')} to ${l.to}`,`No live position on trains. Get off at ${l.to}.`];
+  if(trip.denied&&v.rail)[big,small]=RAIL(v.rail,l,trip.f.rail.list);
+  text('rideway',big);text('ridenote',small);railList(trip.f.rail,v.rail);
   const choices=r?.choices??[],key=choices.map(c=>c.number+c.stop).join('|');trip.choices=choices;
   if(trip.key!==key){trip.key=key;$('ridepick').replaceChildren(...choices.map((c,k)=>el('button',{type:'button',onclick:()=>{trip.f.ride?.pick(trip.choices[k].along);paint()},
     textContent:choices.filter(x=>x.stop===c.stop).length>1?`${c.stop}, ${c.number} of ${state.match[v.leg].list.length-1} stops in`:c.stop})))}
  }
- $('ride').classList.toggle('bell',!walk&&v.ride?.state==='bell');$('guide').hidden=!walk;$('ride').hidden=walk;
+ $('ride').classList.toggle('bell',!walk&&(v.ride?.state==='bell'||['ready','here'].includes(v.rail?.state)));$('guide').hidden=!walk;$('ride').hidden=walk;
  // Spoken at a switch and when the ride's state or count changes, not on every location fix.
- const said=walk?'walk':v.ride?v.ride.state+(v.ride.left??''):v.kind;
+ const said=walk?'walk':v.ride?v.ride.state+(v.ride.left??''):v.rail?v.rail.state+v.rail.left:v.kind;
  if(trip.said!==said){trip.said=said;$('ridesay').textContent=!walk||switched?big+'. '+small:''}
 }
 const wake=async()=>{const mine=trip,lock=await navigator.wakeLock?.request('screen').catch(()=>null);if(trip&&trip===mine){trip.awake?.release().catch(()=>{});trip.awake=lock}else lock?.release().catch(()=>{})};
@@ -336,10 +359,11 @@ function startTrip(){
  // iPhones only allow the compass to be asked for inside a tap.
  compass.start();map.follow(true);paint();
  $(walking()?'guide':'ride').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
- const no=code=>{mine.denied=code==='loc_denied'?'Allow location in your browser or phone settings.':explain({code});clearInterval(mine.timer);
-  if(walking()){$('way').textContent='Can’t show you on the map';$('wayto').textContent=explain({code});$('waytip').textContent='';$('wayfix').hidden=true}else paint()};
- if(!navigator.geolocation)return no('loc_failed');
+ const no=code=>{mine.denied=code==='loc_denied'?'Allow location in your browser or phone settings.':explain({code});
+  if(walking()){$('way').textContent='Can’t show you on the map';$('wayto').textContent=explain({code});$('waytip').textContent=''}else paint()};
+ // Runs without a location too: the train count only needs the time.
  mine.timer=setInterval(paint,1000);
+ if(!navigator.geolocation)return no('loc_failed');
  mine.watch=navigator.geolocation.watchPosition(p=>{if(trip!==mine)return;
   me=[p.coords.latitude,p.coords.longitude];map.me(me,p.coords.accuracy);course(p.coords);const now=Date.now(),age=now-p.timestamp;
   // The map can only zoom in on you once it knows where you are.
@@ -352,7 +376,7 @@ function startTrip(){
 function endTrip(){
  if(!trip)return;const{watch,timer,awake}=trip;trip=null;
  if(watch!==undefined)navigator.geolocation.clearWatch(watch);clearInterval(timer);awake?.release().catch(()=>{});
- compass.stop();facing=null;map.face(null);map.path(null);
+ compass.stop();facing=null;map.face(null);map.path(null);map.aim(null);
  $('walk').textContent='Start trip';$('walk').setAttribute('aria-pressed',false);$('frame').classList.remove('walking');
  $('guide').hidden=$('ride').hidden=$('centre').hidden=true;$('ridesay').textContent='';map.follow(false);map.fit();
 }
@@ -383,7 +407,7 @@ addEventListener('popstate',()=>{if(big.open)big.close()});
 for(const[i,x,y]of[['pl',1,0],['pr',-1,0],['pu',0,1],['pd',0,-1]])$(i).onclick=()=>step(x,y);
 big.addEventListener('keydown',e=>{const d={ArrowLeft:[1,0],ArrowRight:[-1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];if(d){e.preventDefault();step(...d)}});
 
-// ---- On foot: the big arrow points straight at the place, for people who know a shortcut. The map turns the way you face, and the arrow by your dot follows Google's path.
+// ---- On foot: the big blue arrow and the blue dashes on the map go straight to the place, for people who know a shortcut. The brown arrow and line are Google's route. The map turns the way you face.
 let facing=null,shaky=false;
 const compass=Trip.compass((h,poor)=>{shaky=poor;if(facing!==null&&Math.abs(((h-facing)%360+540)%360-180)<1.2)return;facing=h;if(walking()){map.face(h);guide()}});
 // Without a compass, the direction you are moving in is the next best thing.
@@ -398,9 +422,9 @@ function guide(){
  else if(g?.state==='there'){big='You’re there';small=g.name}
  else if(g){
   turn=facing===null?null:g.place-facing;big=turn===null?'Head '+Trip.compassWord(g.place):Trip.turnWord(turn);
-  small=`${g.name} is ${far(g.direct)} away in a straight line.`;
-  path=g.state==='off'?`The path on the map is ${far(g.off)} away.`:`By the path on the map: ${far(g.left)}.`+(g.next?` In ${far(g.next.in)}: ${g.next.text}.`:'')}
- map.path(g?.bearing??null);
+  small=`Straight line to ${g.name}: ${far(g.direct)}`;
+  path=g.state==='off'?`Walking route: ${far(g.off)} away from you`:`Walking route: ${far(g.left)}.`+(g.next?` In ${far(g.next.in)}: ${g.next.text}.`:'')}
+ const lines=Boolean(g?.goal);map.path(g?.bearing??null);map.aim(lines?{goal:g.goal,points:state.list[state.sel].legs[trip.leg].points}:null);$('guide').classList.toggle('lines',lines);
  $('arrow').style.display=turn===null?'none':'';if(turn!==null)$('arrow').style.transform=`rotate(${turn}deg)`;
  if($('way').textContent!==big)$('way').textContent=big;$('wayto').textContent=small;$('waypath').textContent=path;
  $('waytip').textContent=facing===null?'No compass reading yet, so the map keeps north at the top.':shaky?'The compass is unsure. Move your phone in a figure 8, away from metal.':'';

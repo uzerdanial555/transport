@@ -23,7 +23,7 @@ Trip.guide=(route,me,to)=>{
   for(let j=1;j<q.length;j++){const[x,y]=q[j-1],dx=q[j][0]-x,dy=q[j][1]-y,len=dx*dx+dy*dy,t=len?Math.max(0,Math.min(1,((o[0]-x)*dx+(o[1]-y)*dy)/len)):0,off=Math.hypot(x+t*dx-o[0],y+t*dy-o[1]);
    if(!best||off<best.off-.01)best={leg,i,off,cum,along:cum[j-1]+t*(cum[j]-cum[j-1])}}});
  if(!best)return null;
- const{leg,cum,along,off}=best,total=cum.at(-1),left=total-along,name=route.legs[best.i+1]?.from||to,goal=route.legs[best.i+1]?.fromPoint??leg.points.at(-1),g=M(goal),direct=Math.hypot(g[0]-o[0],g[1]-o[1]),base={name,left,direct,place:Trip.bearing(me,goal)};
+ const{leg,cum,along,off}=best,total=cum.at(-1),left=total-along,name=route.legs[best.i+1]?.from||to,goal=route.legs[best.i+1]?.fromPoint??leg.points.at(-1),g=M(goal),direct=Math.hypot(g[0]-o[0],g[1]-o[1]),base={name,left,direct,goal,place:Trip.bearing(me,goal)};
  const at=d=>{d=Math.min(total,d);let j=1;while(j<cum.length-1&&cum[j]<d)j++;const f=cum[j]-cum[j-1]?(d-cum[j-1])/(cum[j]-cum[j-1]):0,a=leg.points[j-1],b=leg.points[j];return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]};
  if(off>300&&direct>300)return{state:'far',off,name};
  if(direct<20||off<=40&&left<20)return{state:'there',name};
@@ -179,6 +179,27 @@ Trip.ride=(leg,match,now)=>{
   }};
 };
 
+// ---- On a train. GPS rarely works underground, so the count is an estimate from the trip's own times: it starts when you say the train is leaving,
+// and is put right whenever you tap the station you're at, or the phone does find itself at one.
+Trip.rail=(leg,list,now)=>{
+ const n=list.length-1,took=Math.max(60*n,(leg.arriveMs-leg.departMs)/1000||120*n),dwell=Math.min(30,took/(3*n)),drive=took-dwell*(n-1),total=list[n].along||1;
+ // Seconds from leaving the first station until the train stops at each one.
+ const arrive=list.map((s,k)=>k?drive*s.along/total+dwell*(k-1):0);
+ let start=null,known=0,near=null;
+ const at=(k,t)=>{start=t-arrive[k]*1000;known=k};
+ return{
+  list,at,
+  fix(me,accuracy,t){
+   if(!(accuracy<=100))return;const o=M(me),k=list.findIndex((s,i)=>i>known&&apart(M(s.at),o)<=200);
+   // Two fixes in a row at the same station, so one stray fix can't move the count.
+   if(k>0&&near===k){at(k,t);near=null}else near=k>0?k:null;
+  },
+  view(t){
+   if(start===null)return{state:'board',stop:list[n].name,left:n,at:0};
+   let k=known;while(k<n&&(t-start)/1000>=arrive[k+1])k++;
+   return{state:k===n?'here':k===n-1?'ready':'riding',stop:list[n].name,left:n-k,at:k,next:list[k+1]?.name}}};
+};
+
 // ---- A whole trip: which part you're on, so the right panel shows without a tap. Speed comes from several fixes, never one.
 Trip.follow=(route,start)=>{
  const legs=route.legs,walk=i=>legs[i]?.mode==='WALK',bus=i=>legs[i]?.vehicle==='BUS';
@@ -186,13 +207,14 @@ Trip.follow=(route,start)=>{
  const off=(j,o)=>lines[j].near(o).reduce((a,x)=>Math.min(a,x.d),1/0),gap=(p,o)=>p?apart(M(p),o):1/0;
  let leg=Math.max(0,legs.findIndex(l=>l.mode==='WALK'));
  // fixes: the last minute of good ones. n: how many in a row have met each rule.
- let ride=null,auto=false,aboard=false,saidHere=false,near=1/0,gapped=false,heard=start.now,fixes=[],n={},first=0,hold=null,left=null,missed=false;
+ let ride=null,rail=null,auto=false,aboard=false,saidHere=false,near=1/0,gapped=false,heard=start.now,fixes=[],n={},first=0,hold=null,left=null,missed=false;
  const hit=(k,yes)=>n[k]=yes?(n[k]||0)+1:0;
  // Where you were around a time: the average of a few seconds of fixes, to take the jitter out.
  const spot=end=>{const some=fixes.filter(f=>f.t<=end&&f.t>end-12000);return some.length?{o:[0,1].map(k=>some.reduce((a,f)=>a+f.o[k],0)/some.length),t:some.reduce((a,f)=>a+f.t,0)/some.length,count:some.length}:null};
  const moved=(t,seconds)=>{const last=fixes.findLast(f=>f.t<=t-seconds*1000);if(!last||t-last.t>60000)return null;const a=spot(last.t),b=spot(t);return b&&{a:a.o,b:b.o,speed:apart(a.o,b.o)/Math.max(1,(b.t-a.t)/1000)}};
+ const kind=j=>walk(j)?'walk':bus(j)?'bus':'train';
  const enter=(j,t,self,feed=[])=>{
-  leg=j;n={};first=0;near=1/0;saidHere=false;gapped=false;missed=false;auto=self;aboard=!self;ride=null;
+  leg=j;n={};first=0;near=1/0;saidHere=false;gapped=false;missed=false;auto=self;aboard=!self;ride=null;const list=kind(j)==='train'?Trip.railStops?.(legs[j]):null;rail=list?Trip.rail(legs[j],list,t):null;
   if(bus(j)){ride=Trip.ride(legs[j],start.match?.(j)??null,feed[0]?.t??t);for(const f of feed)ride.fix(f.me,f.accuracy,f.t)}
  };
  const end=()=>ride&&(start.match?.(leg)?.list.at(-1).at??legs[leg].toPoint);
@@ -223,7 +245,8 @@ Trip.follow=(route,start)=>{
    if((v==='bell'||v==='passed'||missed)&&!(gapped&&!(moved(t,20)?.speed>4)))return;
   }else if(next&&walk(leg+1)){
    const there=gap(l.toPoint,o),path=off(leg+1,o),back=gap(l.fromPoint,o);
-   if(hit('train',there<=150&&there<back||path<=60&&path<back)>=2)return enter(leg+1,t,true);
+   // Not while the train is still moving: "get off" must stay up until it stops.
+   if(hit('train',(there<=150&&there<back||path<=60&&path<back)&&!(rail&&moved(t,10)?.speed>3))>=2)return enter(leg+1,t,true);
   }
   // Catching up after a lock or a missed switch: far from this part, and on exactly one later one.
   const later=legs.map((_,j)=>j).filter(j=>j>leg&&off(j,o)<=40),only=off(leg,o)>150&&later.length===1?later[0]:null,
@@ -234,9 +257,9 @@ Trip.follow=(route,start)=>{
  }
  enter(leg,start.now,true);first=3;
  return{
-  get leg(){return leg},get ride(){return ride},
+  get leg(){return leg},get ride(){return ride},get rail(){return rail},
   fix(me,accuracy,t){
-   const before=leg;ride?.fix(me,accuracy,t);left?.ride.fix(me,accuracy,t);
+   const before=leg;ride?.fix(me,accuracy,t);rail?.fix(me,accuracy,t);left?.ride.fix(me,accuracy,t);
    if(!(accuracy<=50)||t<=fixes.at(-1)?.t)return;
    const o=M(me);gapped||=t-heard>60000;heard=t;fixes=[...fixes.filter(f=>t-f.t<60000),{me,accuracy,t,o}];
    // After a tap, the rider is believed until they've gone 100 m.
@@ -255,15 +278,14 @@ Trip.follow=(route,start)=>{
   // LTA's stops can arrive after the ride has begun.
   matched(t){if(ride&&!ride.matched&&start.match?.(leg)){const keep=[auto,aboard,missed];enter(leg,t,auto);[auto,aboard,missed]=keep}},
   view(t){
-   const kind=walk(leg)?'walk':bus(leg)?'bus':'train';
    let v=ride?.view(t)??null;
    if(v?.state==='here')saidHere=true;
    if(missed)v={...v,state:'passed'};
    // Until the phone has moved faster than walking, it may just be someone walking along the bus road, so no count.
    else if(v&&auto&&!aboard&&(v.state==='riding'||v.state==='ready'))v={state:'boarding',stop:v.stop};
    const on=legs.findIndex((l,j)=>j>leg&&l.mode!=='WALK');
-   const button=kind!=='walk'?(legs[leg+1]?{kind:'off',leg:leg+1}:null):left&&t-left.t<=90000?{kind:'still',leg:left.leg}:on>=0?{kind:'on',leg:on}:null;
-   return{leg,kind,ride:v,button};
+   const button=!walk(leg)?(legs[leg+1]?{kind:'off',leg:leg+1}:null):left&&t-left.t<=90000?{kind:'still',leg:left.leg}:on>=0?{kind:'on',leg:on}:null;
+   return{leg,kind:kind(leg),ride:v,rail:rail?.view(t)??null,button};
   }};
 };
 }
