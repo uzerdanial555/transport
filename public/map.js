@@ -4,7 +4,7 @@
 {
 const K=Math.cos(1.35*Math.PI/180),P=([a,b])=>[b*K,-a],NS='http://www.w3.org/2000/svg';
 Trip.streetMap=(box,svg,canvas,onStatus,onDrag,onTap)=>{
- const roads={main:null,small:null};let view=null,route=null,mine=null,near=0,facing=null,follow=false,moved=false,queued=false,W=0,H=0;
+ const roads={main:null,small:null};let view=null,route=null,mine=null,near=0,facing=null,path=null,follow=false,moved=false,queued=false,W=0,H=0;
  const load=async(k,file)=>{try{const r=await Shell.fetch(file,{},30000);if(!r.ok)throw 0;const rows=await r.json();
    roads[k]=rows.map(([c,name,line])=>{const q=Trip.decodePolyline(line).map(P);let x0=1/0,x1=-1/0,y0=1/0,y1=-1/0;
     for(const[x,y]of q){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}return{c,name,q,x0,x1,y0,y1}});redraw()}
@@ -78,11 +78,12 @@ Trip.streetMap=(box,svg,canvas,onStatus,onDrag,onTap)=>{
     if(top>0&&top+17<H&&!used.some(u=>b[0]<u[2]&&b[2]>u[0]&&b[1]<u[3]&&b[3]>u[1])){used.push(b);S('text',{x:left,y:y+dy},s);break}}});
   if(view.z>60000)for(const[x,y,name]of between){const s=name.length>24?name.slice(0,23)+'…':name,w=s.length*7.6,b=[x+8,y-9,x+8+w,y+8];
    if(b[2]<W&&!used.some(u=>b[0]<u[2]&&b[2]>u[0]&&b[1]<u[3]&&b[3]>u[1])){used.push(b);S('text',{x:x+8,y:y+4},s)}}}
- // You: a dot, how unsure the location is, and an arrow for the way the phone faces.
+ // You: a dot, how unsure the location is, a blue pointer for the way the phone faces, and a brown arrow for the way the path goes.
  function dot(){
   if(!mine||!view)return;const[x,y]=X(P(mine)),S=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);svg.append(e)},r=near/111320*view.z;
   if(r>12&&r<Math.max(W,H))S('circle',{cx:x,cy:y,r,fill:'#1b75d0','fill-opacity':.13,stroke:'#1b75d0','stroke-opacity':.4});
   if(facing!==null)S('path',{d:'M0 -30 L13 -9 Q0 -17 -13 -9 Z',transform:`translate(${x} ${y}) rotate(${facing-view.r*180/Math.PI})`,fill:'#1b75d0',stroke:'#fff','stroke-width':2.5,'stroke-linejoin':'round',class:'facing'});
+  if(path!==null)S('path',{d:'M0 -58 L13 -36 L0 -42 L-13 -36 Z',transform:`translate(${x} ${y}) rotate(${path-view.r*180/Math.PI})`,fill:'#3e2718',stroke:'#fff','stroke-width':2.5,'stroke-linejoin':'round',class:'path-way'});
   S('circle',{cx:x,cy:y,r:9,fill:'#1b75d0',stroke:'#fff','stroke-width':3,class:'me'})}
  const centre=()=>{if(!follow||!mine||!view)return;[view.x,view.y]=P(mine);view.r=facing===null?0:facing*Math.PI/180;moved=true};
  // On the page a finger always scrolls, so a swipe is never caught by the map, and a tap opens it full screen.
@@ -100,7 +101,7 @@ Trip.streetMap=(box,svg,canvas,onStatus,onDrag,onTap)=>{
  svg.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();const r=svg.getBoundingClientRect();zoom(Math.exp(-e.deltaY/200),e.clientX-r.left,e.clientY-r.top)},{passive:false});
  const size=new ResizeObserver(redraw);size.observe(svg);matchMedia('(prefers-color-scheme:dark)').addEventListener('change',redraw);
  const theme=new MutationObserver(redraw);theme.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
- return{pan,dots(list){if(route){route.dots=list;redraw()}},full(on){full=on;fingers.clear();redraw()},show(r){route=r;view=null;moved=false;start();redraw()},zoom,me(p,accuracy=0){mine=p;near=accuracy;centre();redraw()},face(deg){facing=deg;centre();redraw()},
+ return{pan,dots(list){if(route){route.dots=list;redraw()}},full(on){full=on;fingers.clear();redraw()},show(r){route=r;view=null;moved=false;start();redraw()},zoom,me(p,accuracy=0){mine=p;near=accuracy;centre();redraw()},face(deg){facing=deg;centre();redraw()},path(deg){if(path!==deg){path=deg;redraw()}},
   follow(on){follow=on;if(on&&view){if(view.z<200000)view.z=260000;centre()}else if(view)view.r=0;redraw()},fit(){moved=false;redraw()},info:()=>({z:view?.z,r:view?.r,follow,tiles:[...kept.values()].filter(t=>t.ok).length,main:roads.main?.length,small:roads.small?.length})};
 };
 }

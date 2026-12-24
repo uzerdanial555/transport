@@ -187,3 +187,17 @@ test('a weak fix switches nothing, and a lost ride shows no number', () => {
   const r = setup(2); r.fix(P[0]); board(r); rideTo(r, 900); assert.ok(count(r.view()));
   assert.equal(r.wait(20).ride.state, 'lost'); assert.equal(count(r.lock(5)), undefined);
 });
+
+test('a shortcut on foot, along the bus’s road and far from the path, stays on the walking panel', () => {
+  // The path goes 400 m west and round to the stop; the shortcut follows the road the bus will take, 160 m or more away from the path.
+  const at = (x, y) => [1.3 + y / 110574, 103.8 + x / (Math.cos(1.35 * Math.PI / 180) * 111320)];
+  const route = { legs: [{ mode: 'WALK', points: [at(300, 600), at(-400, 600), at(-400, 0), at(0, 0)] },
+    { mode: 'TRANSIT', vehicle: 'BUS', line: '15', from: 'Stop A', to: 'Stop B', fromPoint: at(0, 0), toPoint: at(300, 2000), points: [at(0, 0), at(300, 0), at(300, 2000)] },
+    { mode: 'WALK', points: [at(300, 2000), at(500, 2000)] }] };
+  let t = 1e6; const f = Trip.follow(route, { now: t });
+  for (let y = 600; y > 60; y -= 2.7) { f.fix(at(300, y), 10, t += 2000); assert.equal(f.view(t).kind, 'walk', `at ${Math.round(y)} m`); }
+  // But carried along the same road at bus speed, it does catch up.
+  const g = Trip.follow(route, { now: t }); let y = 600; for (; y > 420; y -= 2.7) g.fix(at(300, y), 10, t += 2000);
+  for (; y < 1500; y += 20) g.fix(at(300, y), 10, t += 2000);
+  assert.equal(g.view(t).kind, 'bus');
+});

@@ -80,7 +80,7 @@ Never let `/api/` or plain page visits through: the check on page visits is what
 - The map shows OneMap tiles, so OneMap can see roughly which area is on screen. The streets-*.json files are the backup when tiles can't load.
 - Before a search, the Plan page shows NEA's wind and PM2.5 for all of Singapore, with the sun and moon. No location is sent for it.
 - On a phone, swiping over the map scrolls the page. Tap it, or **Expand map**, for a full-screen map you can drag and pinch.
-- On the walking parts of a trip, the app turns the map with the phone's compass and points to the next part of the path. The turns come from Google; the direction is worked out on the phone.
+- On the walking parts of a trip, the app turns the map with the phone's compass and points straight at the bus stop, station or destination, so a shortcut through an estate works. A smaller arrow by your dot on the map follows Google's path. The turns come from Google; the direction is worked out on the phone.
 - The sun side of each ride is worked out from the sun's position and the route's direction. It is left out at night, underground and when the forecast is cloudy or wet.
 - The sky picture shows NEA's wind stations (readings every minute, 10-minute averages) and where the sun and moon really are. The moon is drawn in its real phase.
 - Station suggestions come from a list inside the app, so nothing is sent while typing. Favourite places are kept in the browser's own storage on that device.

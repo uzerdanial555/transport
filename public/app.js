@@ -309,7 +309,7 @@ const text=(id,t)=>{if($(id).textContent!==t)$(id).textContent=t};
 function paint(){
  if(!trip)return;
  const legs=state.list[state.sel].legs,v=trip.f.view(Date.now()),l=legs[v.leg],switched=trip.leg!==undefined&&trip.leg!==v.leg,walk=v.kind==='walk';
- if(trip.leg!==v.leg){trip.leg=v.leg;trip.kind=v.kind;trip.said=null;map.face(walk?facing:null)}
+ if(trip.leg!==v.leg){trip.leg=v.leg;trip.kind=v.kind;trip.said=null;map.face(walk?facing:null);if(!walk)map.path(null)}
  // The correction button, naming the ride.
  const b=v.button,fix=b?b.kind==='off'?'I got off':(b.kind==='still'?'Still on ':'I’m on ')+named(legs[b.leg]):'';
  for(const id of['wayfix','ridefix']){text(id,fix);$(id).hidden=!b||Boolean(trip.denied)}
@@ -352,7 +352,7 @@ function startTrip(){
 function endTrip(){
  if(!trip)return;const{watch,timer,awake}=trip;trip=null;
  if(watch!==undefined)navigator.geolocation.clearWatch(watch);clearInterval(timer);awake?.release().catch(()=>{});
- compass.stop();facing=null;map.face(null);
+ compass.stop();facing=null;map.face(null);map.path(null);
  $('walk').textContent='Start trip';$('walk').setAttribute('aria-pressed',false);$('frame').classList.remove('walking');
  $('guide').hidden=$('ride').hidden=$('centre').hidden=true;$('ridesay').textContent='';map.follow(false);map.fit();
 }
@@ -383,7 +383,7 @@ addEventListener('popstate',()=>{if(big.open)big.close()});
 for(const[i,x,y]of[['pl',1,0],['pr',-1,0],['pu',0,1],['pd',0,-1]])$(i).onclick=()=>step(x,y);
 big.addEventListener('keydown',e=>{const d={ArrowLeft:[1,0],ArrowRight:[-1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];if(d){e.preventDefault();step(...d)}});
 
-// ---- On foot: the map turns the way you face, and an arrow points where to go.
+// ---- On foot: the big arrow points straight at the place, for people who know a shortcut. The map turns the way you face, and the arrow by your dot follows Google's path.
 let facing=null,shaky=false;
 const compass=Trip.compass((h,poor)=>{shaky=poor;if(facing!==null&&Math.abs(((h-facing)%360+540)%360-180)<1.2)return;facing=h;if(walking()){map.face(h);guide()}});
 // Without a compass, the direction you are moving in is the next best thing.
@@ -392,15 +392,17 @@ const far=m=>m<1000?Math.max(10,Math.round(m/10)*10)+' m':(m/1000).toFixed(1)+' 
 function guide(){
  if(!walking()||!state||trip.denied)return;
  // Only the part being walked, so the arrow can't jump to a later one.
- const g=me&&Trip.guide({legs:state.list[state.sel].legs.slice(trip.leg,trip.leg+2)},me,state.to);let big='Finding where you are…',small='',turn=null;
+ const g=me&&Trip.guide({legs:state.list[state.sel].legs.slice(trip.leg,trip.leg+2)},me,state.to);let big='Finding where you are…',small='',path='',turn=null;
  if(me&&!g)big='This route has no walking directions';
  else if(g?.state==='far'){big='You’re not near a walking part of this trip';small=`The closest one is about ${far(g.off)} away. Directions start when you get there.`}
  else if(g?.state==='there'){big='You’re there';small=g.name}
  else if(g){
-  turn=facing===null?null:g.bearing-facing;big=turn===null?'Head '+Trip.compassWord(g.bearing):Trip.turnWord(turn);
-  small=g.state==='off'?`You’re about ${far(g.off)} off the path. Go this way to get back to it.`:(g.next?`In ${far(g.next.in)}: ${g.next.text}. `:'')+`${far(g.left)} to ${g.name}.`}
+  turn=facing===null?null:g.place-facing;big=turn===null?'Head '+Trip.compassWord(g.place):Trip.turnWord(turn);
+  small=`${g.name} is ${far(g.direct)} away in a straight line.`;
+  path=g.state==='off'?`The path on the map is ${far(g.off)} away.`:`By the path on the map: ${far(g.left)}.`+(g.next?` In ${far(g.next.in)}: ${g.next.text}.`:'')}
+ map.path(g?.bearing??null);
  $('arrow').style.display=turn===null?'none':'';if(turn!==null)$('arrow').style.transform=`rotate(${turn}deg)`;
- if($('way').textContent!==big)$('way').textContent=big;$('wayto').textContent=small;
+ if($('way').textContent!==big)$('way').textContent=big;$('wayto').textContent=small;$('waypath').textContent=path;
  $('waytip').textContent=facing===null?'No compass reading yet, so the map keeps north at the top.':shaky?'The compass is unsure. Move your phone in a figure 8, away from metal.':'';
 }
 $('centre').onclick=()=>{map.follow(true);$('centre').hidden=true};

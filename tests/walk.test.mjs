@@ -26,6 +26,15 @@ test('off the path, far away, and arrived', () => {
   assert.equal(Trip.guide(route, [1.3 + 200 * m, 103.8 + 195 * m], 'x').state, 'there');
   assert.equal(Trip.guide({ legs: [] }, A, 'x'), null);
 });
+test('the big arrow points straight at the place, and the path keeps its own direction', () => {
+  const g = Trip.guide(route, A, 'x'); near(g.place, 45); near(g.bearing, 0); assert.ok(Math.abs(g.direct - 283) < 4); assert.ok(Math.abs(g.left - 400) < 4);
+  // Cutting through the estate: off the path, but still pointed at the place.
+  const cut = Trip.guide(route, [1.3 + 100 * m, 103.8 + 100 * m], 'x'); assert.equal(cut.state, 'off'); near(cut.place, 45); assert.ok(Math.abs(cut.direct - 141) < 3);
+  // Reached by a shortcut, without having followed the path.
+  assert.equal(Trip.guide(route, [1.3 + 185 * m, 103.8 + 200 * m], 'x').state, 'there');
+  // The stop itself wins over where Google's walk ends.
+  const stop = [1.3 + 200 * m, 103.8 + 300 * m]; near(Trip.guide({ legs: [route.legs[0], { ...route.legs[1], fromPoint: stop }] }, B, 'x').place, 90);
+});
 test('Google\'s walking steps are joined, keeping where each turn starts', () => {
   const step = (line, text) => ({ travelMode: 'WALK', staticDuration: '60s', polyline: { encodedPolyline: line }, navigationInstruction: text && { instructions: text } });
   const [r] = Trip.normaliseRoutes({ routes: [{ duration: '180s', legs: [{ steps: [step('_p~iF~ps|U_ulLnnqC', 'Head\nnorth'), step('_p~iF~ps|U_ulLnnqC', 'Turn right'), step('_p~iF~ps|U_ulLnnqC')] }] }] }, 0);

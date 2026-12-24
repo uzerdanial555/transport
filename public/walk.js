@@ -14,7 +14,7 @@ Trip.bearing=(p,q)=>{const a=M(p),b=M(q);return(Math.atan2(b[0]-a[0],b[1]-a[1])/
 Trip.turnWord=d=>{const t=norm(d),s=t<0?'left':'right',x=Math.abs(t);return x<25?'Straight ahead':x<65?'Ahead, slightly '+s:x<120?'To your '+s:x<155?'Behind you, to the '+s:'Turn around'};
 Trip.compassWord=d=>['north','north-east','east','south-east','south','south-west','west','north-west'][Math.round(((d%360)+360)%360/45)%8];
 
-// Where I am on the route's walking parts: which way to go and what comes next.
+// Where I am on the route's walking parts. `place` is straight to where the walk ends, whatever is in between; `bearing` is along Google's path, or back to it.
 Trip.guide=(route,me,to)=>{
  const o=M(me);let best=null;
  route.legs.forEach((leg,i)=>{
@@ -23,13 +23,13 @@ Trip.guide=(route,me,to)=>{
   for(let j=1;j<q.length;j++){const[x,y]=q[j-1],dx=q[j][0]-x,dy=q[j][1]-y,len=dx*dx+dy*dy,t=len?Math.max(0,Math.min(1,((o[0]-x)*dx+(o[1]-y)*dy)/len)):0,off=Math.hypot(x+t*dx-o[0],y+t*dy-o[1]);
    if(!best||off<best.off-.01)best={leg,i,off,cum,along:cum[j-1]+t*(cum[j]-cum[j-1])}}});
  if(!best)return null;
- const{leg,cum,along,off}=best,total=cum.at(-1),left=total-along,name=route.legs[best.i+1]?.from||to;
+ const{leg,cum,along,off}=best,total=cum.at(-1),left=total-along,name=route.legs[best.i+1]?.from||to,goal=route.legs[best.i+1]?.fromPoint??leg.points.at(-1),g=M(goal),direct=Math.hypot(g[0]-o[0],g[1]-o[1]),base={name,left,direct,place:Trip.bearing(me,goal)};
  const at=d=>{d=Math.min(total,d);let j=1;while(j<cum.length-1&&cum[j]<d)j++;const f=cum[j]-cum[j-1]?(d-cum[j-1])/(cum[j]-cum[j-1]):0,a=leg.points[j-1],b=leg.points[j];return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]};
- if(off>300)return{state:'far',off,name};
- if(off>40)return{state:'off',off,name,bearing:Trip.bearing(me,at(along))};
- if(left<20)return{state:'there',name};
+ if(off>300&&direct>300)return{state:'far',off,name};
+ if(direct<20||off<=40&&left<20)return{state:'there',name};
+ if(off>40)return{...base,state:'off',off,bearing:Trip.bearing(me,at(along))};
  const next=(leg.turns||[]).map(t=>({text:t.text,in:cum[Math.min(t.at,cum.length-1)]-along})).find(t=>t.in>8);
- return{state:'on',left,name,next:next||null,bearing:Trip.bearing(me,at(along+25))};
+ return{...base,state:'on',next:next||null,bearing:Trip.bearing(me,at(along+25))};
 };
 
 // Live compass. iPhones ask for permission, which must happen inside a tap.
@@ -226,7 +226,9 @@ Trip.follow=(route,start)=>{
    if(hit('train',there<=150&&there<back||path<=60&&path<back)>=2)return enter(leg+1,t,true);
   }
   // Catching up after a lock or a missed switch: far from this part, and on exactly one later one.
-  const later=legs.map((_,j)=>j).filter(j=>j>leg&&off(j,o)<=40),to=off(leg,o)>150&&later.length===1?later[0]:null;
+  const later=legs.map((_,j)=>j).filter(j=>j>leg&&off(j,o)<=40),only=off(leg,o)>150&&later.length===1?later[0]:null,
+   // On foot, a shortcut can run beside the bus's road, so being on a later ride takes more than walking speed.
+   to=only!==null&&walk(leg)&&!(walk(only)&&gapped)&&!(moved(t,20)?.speed>2.5)?null:only;
   for(const k in n)if(k.startsWith('to')&&k!=='to'+to)n[k]=0;
   if(to!==null&&hit('to'+to,true)>=3){left=null;enter(to,t,true,fixes.slice(-3))}
  }
