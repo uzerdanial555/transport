@@ -29,6 +29,7 @@ A train-first public transport planner for Singapore. Installable on a phone, wi
 - **Bus** (`public/bus.html`) finds any stop by number, name, road, postal code or location and shows the next 3 buses for every service. `api/stop.js` asks LTA for the times and shares each answer for 15 seconds. They refresh every 30 seconds while the page is in view, for up to 20 minutes after the last tap. Up to 8 stops can be saved.
 - `api/nea.js` serves NEA's wind and PM2.5 readings, kept by Vercel for 5 minutes, because data.gov.sg limits how often one connection may ask.
 - `api/stops.js` serves LTA's public list of bus stops, kept by Vercel for a day. It holds nothing personal, so it needs no passcode.
+- **Ride mode** (bus steps): `api/bus-routes.js` serves every service's stops in order from LTA DataMall, kept by Vercel for a day and by the phone. The phone matches it to Google's route and shows the stops. **Start ride** follows your location along the route and says when to press the bell. It shows no number when it isn't sure, and it works only while the screen is on.
 - **MRT map** (`public/mrt.html`) shows `public/mrt.svg`. Stations with class `soon` appear on the date set in `public/stations.js`. When a station opens, add it to both files; a test checks that the two match.
 - `public/` is the app: plain HTML, CSS and JavaScript, with no build step. **After changing anything in it, run `npm run stamp`, then `npm test`.** Phones get a new version only when that name changes.
 - Every page opens from the copy saved on the phone (`public/sw.js`), so a weak signal can't hold it up. A new version is saved whole in the background. The page then reloads itself if the app has just been opened and nothing is under way, or shows an **Update** button. The street map data is saved the first time a map needs it.
@@ -73,7 +74,7 @@ Never let `/api/` or plain page visits through: the check on page visits is what
 ## Privacy
 
 - The home address and passcode are saved only in the browser on that device. The address goes to Google, through the server, when "home" is used in a trip.
-- Live location is read only after "My location" is used.
+- Live location is read only after "My location", **Walking mode** or **Start ride** is used. Ride mode works out your stop on the phone, so your location is not sent anywhere. Map tiles for the area around you still load from OneMap.
 - PM2.5 is NEA's 1-hour reading from data.gov.sg (no key) for the region nearest each end of the trip. Colours follow [NEA's bands](https://www.nea.gov.sg/service-and-information/pollution-control/air-quality/1-hour-pm2-5-readings): green 0 to 55, yellow 56 to 150, red 151 and above.
 - The map shows OneMap tiles, so OneMap can see roughly which area is on screen. The streets-*.json files are the backup when tiles can't load.
 - Before a search, the Plan page shows NEA's wind and PM2.5 for all of Singapore, with the sun and moon. No location is sent for it.

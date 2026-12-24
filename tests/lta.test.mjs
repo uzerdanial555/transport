@@ -1,6 +1,7 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { POST } from '../api/live.js';
+import { GET as busRoutes } from '../api/bus-routes.js';
 import { busyWindows, findStop, forget, stationCode } from '../lib/lta.js';
 import { STATIONS } from '../lib/stations.js';
 
@@ -116,4 +117,31 @@ test('key, passcode and input problems are reported plainly', async () => {
   delete process.env.APP_PASSCODE; delete process.env.LTA_ACCOUNT_KEY;
   assert.deepEqual(await (await call([busRide])).json(), { error: 'no_lta_key' });
   assert.equal(calls.length, 0);
+});
+
+// ---- Every service's stops, for ride mode
+const leg = (ServiceNo, Direction, StopSequence, BusStopCode) => ({ ServiceNo, Direction, StopSequence, BusStopCode });
+const PAGES = 6, routeRows = Array.from({ length: PAGES - 1 }, (_, p) => Array.from({ length: 500 }, (_, i) => leg('9' + p, 1, i + 1, String(10000 + i))));
+routeRows.push([leg('961', 2, 2, '22222'), leg('961', 1, 2, '75009'), leg('961', 2, 1, '11111'), leg('961', 1, 1, '76141')]);
+const page = p => Response.json({ value: routeRows[Number(p.split('=')[1]) / 500] ?? [] });
+test('the bus routes are read whole, four pages at a time, ordered by direction and stop, and kept', async () => {
+  let open = 0, most = 0;
+  over = p => { most = Math.max(most, ++open); queueMicrotask(() => { open--; }); return page(p); };
+  const res = await busRoutes(); const { routes } = await res.json();
+  assert.match(res.headers.get('cache-control'), /public, max-age=86400/);
+  assert.deepEqual(routes['961'], [['76141', '75009'], ['11111', '22222']]);
+  assert.equal(routes['94'][0].length, 500); assert.equal(Object.keys(routes).length, 6);
+  assert.equal(most, 4); assert.equal(calls.length, 8);
+  await busRoutes(); assert.equal(calls.length, 8);
+});
+test('one failed or odd page fails the whole list, and nothing of it is kept', async () => {
+  for (const bad of [new Response('', { status: 404 }), Response.json({}), Response.json({ value: [] })]) {
+    over = p => (p.endsWith('=1000') ? bad.clone() : page(p));
+    const res = await busRoutes();
+    assert.equal(res.status, 502); assert.equal(res.headers.get('cache-control'), 'no-store'); assert.deepEqual(await res.json(), { error: 'lta_down' });
+  }
+  over = page; assert.equal(Object.keys((await (await busRoutes()).json()).routes).length, 6);
+  forget(); over = () => new Response('', { status: 401 });
+  assert.deepEqual(await (await busRoutes()).json(), { error: 'lta_key_refused' });
+  delete process.env.LTA_ACCOUNT_KEY; delete process.env.LTADataMall; assert.equal((await busRoutes()).status, 503);
 });

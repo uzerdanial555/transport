@@ -68,11 +68,16 @@ Trip.streetMap=(box,svg,canvas,onStatus,onDrag,onTap)=>{
   for(const l of route.legs){if(l.points.length<2)continue;const points=l.points.map(p=>X(P(p)).map(n=>n.toFixed(1)).join()).join(' ');
    if(l.mode==='WALK'){S('polyline',{points,...o,style:'stroke:var(--bg)','stroke-width':7});S('polyline',{points,...o,style:'stroke:var(--ink)','stroke-width':4,'stroke-dasharray':'1 7'})}
    else{S('polyline',{points,...o,style:'stroke:var(--ink)','stroke-width':9});S('polyline',{points,...o,stroke:l.color||'#5b5f66','stroke-width':6})}}
-  const used=[],named=new Set();
+  const used=[],named=new Set(),inside=(x,y)=>x>=0&&x<=W&&y>=0&&y<=H;
+  // A bus ride's stops in between: small dots, named only once zoomed in enough to keep them apart.
+  const between=(route.dots||[]).map(([p,name])=>[...X(P(p)),name]).filter(([x,y])=>inside(x,y));
+  for(const[x,y]of between)S('circle',{cx:x,cy:y,r:3.5,class:'halt',style:'fill:var(--card);stroke:var(--ink);stroke-width:1.5'});
   route.marks.forEach(([p,name],i)=>{const[x,y]=X(P(p));S('circle',{cx:x,cy:y,r:i<2?7:5,style:`fill:var(${i<2?'--red':'--bg'});stroke:var(--ink);stroke-width:2`});
    if(named.has(name)||x<0||x>W||y<0||y>H)return;named.add(name);const s=name.length>24?name.slice(0,23)+'…':name,w=s.length*7.6;
    for(const dy of[-13,25]){const left=Math.max(6,Math.min(W-w-6,x-w/2)),top=y+dy-13,b=[left,top,left+w,top+17];
-    if(top>0&&top+17<H&&!used.some(u=>b[0]<u[2]&&b[2]>u[0]&&b[1]<u[3]&&b[3]>u[1])){used.push(b);S('text',{x:left,y:y+dy},s);break}}})}
+    if(top>0&&top+17<H&&!used.some(u=>b[0]<u[2]&&b[2]>u[0]&&b[1]<u[3]&&b[3]>u[1])){used.push(b);S('text',{x:left,y:y+dy},s);break}}});
+  if(view.z>60000)for(const[x,y,name]of between){const s=name.length>24?name.slice(0,23)+'…':name,w=s.length*7.6,b=[x+8,y-9,x+8+w,y+8];
+   if(b[2]<W&&!used.some(u=>b[0]<u[2]&&b[2]>u[0]&&b[1]<u[3]&&b[3]>u[1])){used.push(b);S('text',{x:x+8,y:y+4},s)}}}
  // You: a dot, how unsure the location is, and an arrow for the way the phone faces.
  function dot(){
   if(!mine||!view)return;const[x,y]=X(P(mine)),S=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);svg.append(e)},r=near/111320*view.z;
@@ -95,7 +100,7 @@ Trip.streetMap=(box,svg,canvas,onStatus,onDrag,onTap)=>{
  svg.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();const r=svg.getBoundingClientRect();zoom(Math.exp(-e.deltaY/200),e.clientX-r.left,e.clientY-r.top)},{passive:false});
  const size=new ResizeObserver(redraw);size.observe(svg);matchMedia('(prefers-color-scheme:dark)').addEventListener('change',redraw);
  const theme=new MutationObserver(redraw);theme.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
- return{pan,full(on){full=on;fingers.clear();redraw()},show(r){route=r;view=null;moved=false;start();redraw()},zoom,me(p,accuracy=0){mine=p;near=accuracy;centre();redraw()},face(deg){facing=deg;centre();redraw()},
+ return{pan,dots(list){if(route){route.dots=list;redraw()}},full(on){full=on;fingers.clear();redraw()},show(r){route=r;view=null;moved=false;start();redraw()},zoom,me(p,accuracy=0){mine=p;near=accuracy;centre();redraw()},face(deg){facing=deg;centre();redraw()},
   follow(on){follow=on;if(on&&view){if(view.z<200000)view.z=260000;centre()}else if(view)view.r=0;redraw()},fit(){moved=false;redraw()},info:()=>({z:view?.z,r:view?.r,follow,tiles:[...kept.values()].filter(t=>t.ok).length,main:roads.main?.length,small:roads.small?.length})};
 };
 }

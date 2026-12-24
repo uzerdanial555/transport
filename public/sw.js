@@ -1,7 +1,7 @@
 // Opens the app from the copy on this device, so a weak or stuck signal can never hold up a page.
 // The whole app is saved as one version and swapped as one, so old pages never run new scripts.
 // After changing any file in public/, run `npm run stamp`: it updates the two names below. Without that, phones keep the old version. A test checks it.
-const VERSION = 'app-73a5c5cd75e5', STREETS = 'streets-0cc3e85a6d7e', DATA = 'data-1';
+const VERSION = 'app-fc5fbfa02f8b', STREETS = 'streets-0cc3e85a6d7e', DATA = 'data-1';
 const SHELL = ['/', '/bus.html', '/mrt.html', '/style.css', '/shell.js', '/trip.js', '/peak.js', '/stations.js', '/stops.js', '/page.js', '/stats.js', '/bus.js', '/mrt.js', '/mrt.svg', '/live.js', '/walk.js', '/sun.js', '/sky.js', '/map.js', '/app.js', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/apple-touch-icon.png'];
 const WAIT = 8000;
 
@@ -52,11 +52,12 @@ async function streets(e, path) {
   if (res.ok) { const copy = res.clone(); e.waitUntil(caches.open(STREETS).then(c => c.put(path, copy))); }
   return res;
 }
-// The list of bus stops opens from the saved copy and is refreshed for next time. Bus times are never saved.
-async function stops(e) {
-  const hit = await saved(DATA, '/api/stops');
+// The lists of bus stops and bus routes open from the saved copy and are refreshed for next time. Bus times are never saved.
+const LISTS = { '/api/stops': d => Array.isArray(d.stops), '/api/bus-routes': d => Boolean(d.routes) };
+async function list(e, path) {
+  const hit = await saved(DATA, path);
   const fresh = fetch(e.request).then(async res => {
-    if (res.ok && Array.isArray((await res.clone().json()).stops)) await (await caches.open(DATA)).put('/api/stops', res.clone());
+    if (res.ok && LISTS[path](await res.clone().json())) await (await caches.open(DATA)).put(path, res.clone());
     return res;
   });
   if (!hit) return fresh;
@@ -70,7 +71,7 @@ self.addEventListener('fetch', e => {
   if (e.request.mode === 'navigate' && url.searchParams.has('check')) return e.respondWith(check(e, url));
   if (SHELL.includes(path)) return e.respondWith(shell(e, path));
   if (path.startsWith('/streets-')) return e.respondWith(streets(e, path));
-  if (path === '/api/stops') e.respondWith(stops(e));
+  if (Object.hasOwn(LISTS, path)) e.respondWith(list(e, path));
 });
 
 // Tapping an alert brings the app forward, or opens it.

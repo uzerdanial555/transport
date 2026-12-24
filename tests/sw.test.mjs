@@ -56,6 +56,11 @@ test('the stop list opens from the saved copy, and a bad answer never replaces i
   await p.get('/api/stops', 'cors'); net = blocked; await p.get('/api/stops', 'cors').catch(() => {});
   assert.deepEqual(await (await p.get('/api/stops', 'cors').catch(() => null))?.json(), { stops: [['1']] });
 });
+test('the bus routes open from the saved copy, and a bad answer never replaces it', async () => {
+  let net = () => Response.json({ routes: { 961: [['1']] } }); const p = await installed(() => net());
+  await p.get('/api/bus-routes', 'cors'); net = () => Response.json({ error: 'lta_down' }, { status: 502 }); await p.get('/api/bus-routes', 'cors');
+  assert.deepEqual(await (await p.get('/api/bus-routes', 'cors')).json(), { routes: { 961: [['1']] } });
+});
 test('street data is not downloaded with the app, only when a map needs it', async () => {
   const seen = []; const p = phone(x => { seen.push(x); return file(x); }); await p.run('install'); assert.ok(!seen.some(x => x.includes('streets')));
   await p.get('/streets-main.json', 'cors'); await p.get('/streets-main.json', 'cors'); assert.equal(seen.filter(x => x.includes('streets')).length, 1);
