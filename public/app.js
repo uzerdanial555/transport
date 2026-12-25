@@ -15,9 +15,10 @@ const favs=()=>{const f=store.get('saved',[]);return Array.isArray(f)?f.filter(x
 let stops=null;const getStops=()=>Trip.loadStops().then(d=>stops=d,()=>null);
 const stopAt=async s=>{const code=Trip.stopCode(s);if(!code)return null;if(!stops)await getStops();const x=stops&&Trip.stopBy(stops,code);return x&&{lat:x.at[0],lng:x.at[1]}};
 // Malls, schools and other places to suggest. The list is fetched when a box is first used, and a place picked from it is sent as its exact position.
-let spots=null,asked=null;
-const getSpots=()=>asked??=fetch('/icons/places.json').then(r=>r.ok?r.json():Promise.reject()).then(d=>spots=Trip.readPlaces(d.places)).catch(()=>asked=null);
-const spotAt=async s=>{if(isHome(s)||/^[\s\d]*$/.test(s))return null;if(!spots)await Promise.race([getSpots(),new Promise(r=>setTimeout(r,2500))]);const x=spots?.find(p=>same(p.label,s));return x?{lat:x.at[0],lng:x.at[1]}:null};
+let spots=null,roads=[],asked=null;
+const list=u=>fetch(u).then(r=>r.ok?r.json():Promise.reject());
+const getSpots=()=>asked??=Promise.allSettled([list('/icons/places.json').then(d=>Trip.readPlaces(d.places)),list('/icons/streets.json').then(d=>Trip.readStreets(d.streets))]).then(([p,s])=>{if(s.value)roads=s.value;if(p.value||s.value)spots=p.value??[];if(!p.value||!s.value)asked=null});
+const spotAt=async s=>{if(isHome(s)||/^[\s\d]*$/.test(s))return null;if(!spots)await Promise.race([getSpots(),new Promise(r=>setTimeout(r,2500))]);const x=Trip.spotOf(s,spots??[],roads);return x?{lat:x[0],lng:x[1]}:null};
 const place=async s=>{if(isMe(s))return locate();const t=isHome(s)?store.get('home',''):fav(s)?.at??s;return(!fav(s)&&await stopAt(s))||await spotAt(t)||{text:addr(t)}};
 let run=0,state=null;
 
@@ -495,9 +496,9 @@ function offer(input,chosen){
  const take=t=>{input.value=t;close();chosen?.(t)};
  const look=()=>{
   const code=/^\d{5}$/.test(input.value.trim())&&input.value.trim();if(code&&!stops)getStops().then(d=>{if(d&&input.value.trim()===code&&document.activeElement===input)look()});
-  const stop=code&&stops&&Trip.stopBy(stops,code),found=stop?[{label:Trip.stopLabel(stop),note:'Bus stop'},...(input.id==='addplace'?[]:[{label:'Live bus times at '+code,go:'/bus.html?stop='+code}])]:Trip.suggest(input.value,mine(),Date.now(),6,spots??[]);if(!found.length||found.length===1&&same(found[0].label,input.value))return close();
-  list.replaceChildren(...found.map((x,i)=>{const o=el('div',{id:list.id+i,className:x.place?'opt-s spot':'opt-s',onclick:()=>x.go?location.href=x.go:take(x.label)},el('span',{textContent:x.label}));o.setAttribute('role','option');
-   if(x.lines)o.append(el('span',{className:'lines'},...x.lines.map(l=>el('i',{className:'l-'+l,textContent:l}))));else o.append(el('small',{textContent:x.go?'Open':x.note?x.note:x.place?'Near '+Trip.nearStation(x.at,Date.now()).name:fav(x.label)?'Favourite':'Your places'}));return o}));
+  const stop=code&&stops&&Trip.stopBy(stops,code),found=stop?[{label:Trip.stopLabel(stop),note:'Bus stop'},...(input.id==='addplace'?[]:[{label:'Live bus times at '+code,go:'/bus.html?stop='+code}])]:Trip.suggest(input.value,mine(),Date.now(),6,spots??[],roads);if(!found.length||found.length===1&&same(found[0].label,input.value))return close();
+  list.replaceChildren(...found.map((x,i)=>{const o=el('div',{id:list.id+i,className:x.place||x.street?'opt-s spot':'opt-s',onclick:()=>x.go?location.href=x.go:take(x.label)},el('span',{textContent:x.label}));o.setAttribute('role','option');
+   if(x.lines)o.append(el('span',{className:'lines'},...x.lines.map(l=>el('i',{className:'l-'+l,textContent:l}))));else o.append(el('small',{textContent:x.go?'Open':x.note?x.note:x.long?'Long road, add a number if you can':x.street&&!x.at?'HDB block':x.place||x.street?'Near '+Trip.nearStation(x.at,Date.now()).name:fav(x.label)?'Favourite':'Your places'}));return o}));
   list.hidden=false;input.setAttribute('aria-expanded','true');mark(-1)};
  input.addEventListener('input',look);
  input.addEventListener('focus',()=>{if(!spots)getSpots().then(()=>{if(spots&&input.value.trim()&&document.activeElement===input)look()})});

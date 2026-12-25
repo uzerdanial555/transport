@@ -1,0 +1,7 @@
+[out:json][timeout:120];
+area["ISO3166-1"="SG"][admin_level=2]->.s;
+(
+way(area.s)[name][highway~"^(trunk|primary|secondary|tertiary|unclassified|residential|living_street|pedestrian)$"];
+nwr(area.s)["addr:housenumber"]["addr:street"][building];
+);
+out tags center qt;

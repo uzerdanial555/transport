@@ -53,16 +53,53 @@ const findPlaces=(q,typed,places,loose)=>{
   // A well-known place whose name only contains the word is as good as a lesser one that starts with it.
   .map(o=>({x:o.x,r:loose?o.r:.5+(o.r+(o.x.tight.includes(q)?-.5:o.x.w))/2})).sort((a,b)=>a.r-b.r||a.x.w-b.x.w||a.x.label.length-b.x.label.length);
 };
-Trip.suggest=(typed,mine,now,most=6,places=[])=>{
+// Streets and HDB blocks, from icons/streets.json: [name, lat, lng, long street, "block north east,..."], where north and east are steps of 0.0001 degrees from the street.
+const SHORT={rd:'road',str:'street',ave:'avenue',av:'avenue',dr:'drive',cres:'crescent',ctrl:'central',cl:'close',pl:'place',nth:'north',sth:'south',bt:'bukit',jln:'jalan',jl:'jalan',lor:'lorong',upp:'upper',ter:'terrace',gdn:'garden',gdns:'gardens',pk:'park',tg:'tanjong',kg:'kampong',hts:'heights',mkt:'market',cwealth:'commonwealth',est:'estate',ln:'lane',ctr:'centre',sq:'square',blvd:'boulevard',wk:'walk',lk:'link',ind:'industrial',amk:'ang mo kio',cck:'choa chu kang',tpy:'toa payoh',st:'street'};
+const ROAD=/^(road|street|avenue|drive|crescent|close|lane|walk|link|lorong|jalan|terrace|boulevard)$/;
+// "ST. GEORGE'S RD" and "Saint George's Road" both become saint georges road.
+Trip.streetWords=s=>words(s.replace(/^\s*st\.?\s+(?=[a-z])/i,'saint ')).flatMap(w=>(Object.hasOwn(SHORT,w)?SHORT[w]:w).split(' '));
+Trip.readStreets=rows=>rows.map(([label,lat,lng,long,blocks])=>({label,at:lat?[lat,lng]:null,long:!!long,street:true,words:Trip.streetWords(label),blocks:blocks??''}));
+const blockOf=(s,no)=>{const m=(','+s.blocks+',').match(new RegExp(','+no+'(?: (-?\\d+) (-?\\d+))?,','i'));return m&&{label:'Blk '+no.toUpperCase()+' '+s.label,street:true,at:m[1]&&s.at?[+(s.at[0]+m[1]/1e4).toFixed(4),+(s.at[1]+m[2]/1e4).toFixed(4)]:null}};
+// Whether every word typed starts a word of the street, each one used once. Lower is better, 9 is no match.
+const rankStreet=(typed,s,loose)=>{
+ const left=[...s.words];let exact=0;
+ for(const t of typed){let i=left.indexOf(t);if(i>=0)exact++;else i=left.findIndex(w=>w.startsWith(t)&&(w.length-t.length<2||!/^\d/.test(t)));if(i<0&&loose&&t.length>4)i=left.findIndex(w=>w.length>4&&slips(t,w)<=(t.length>6?2:1));if(i<0)return 9;left.splice(i,1)}
+ return (left.length?1:0)+(typed.length-exact)*.2+(s.words[0].startsWith(typed[0])?0:.5)+left.length*.05;
+};
+const matching=(typed,streets,loose)=>typed.some(t=>/^[a-z]{2}/.test(t))?streets.map(s=>({s,r:rankStreet(typed,s,loose)})).filter(o=>o.r<9).sort((a,b)=>a.r-b.r||a.s.words.length-b.s.words.length):[];
+// Streets, and blocks when a number was typed that is a block there: "406 amk ave 10", "blk 406 ang mo kio", "ang mo kio ave 10 blk 406".
+const findStreets=(text,streets,loose)=>{
+ const typed=Trip.streetWords(text.replace(/\b(blk|block)\.?\s*(?=\d)/gi,'blk ').replace(/#.*$/,'')),said=typed.indexOf('blk'),all=typed.filter(t=>t!=='blk'),isNo=t=>/^\d{1,4}[a-z]?$/.test(t);
+ const spots=said>=0?[said]:[...new Set([0,all.length-1])],blocks=[];
+ for(const i of spots){const no=all[i];if(!no||!isNo(no))continue;const rest=all.filter((_,k)=>k!==i);if(!rest.length)continue;
+  for(const{s,r}of matching(rest,streets,loose)){if(!s.blocks)continue;const b=blockOf(s,no);if(b)blocks.push({x:b,r})}}
+ let roads=said>=0&&blocks.length?[]:matching(said>=0?all.filter((_,k)=>k!==said):all,streets,loose);
+ // The number may be a house, or a block too new for the list: the street itself is still worth offering.
+ if(!blocks.length&&!roads.length&&all.length>1&&isNo(all[0]))roads=matching(all.slice(1),streets,loose);
+ roads=roads.map(o=>({x:o.s,r:o.r}));
+ blocks.sort((a,b)=>a.r-b.r);return{blocks,roads,sure:blocks.length>0||all.length>1&&all.some(t=>ROAD.test(t))};
+};
+// Where something picked from the suggestions is, or null: [lat, lng].
+Trip.spotOf=(label,places,streets)=>{
+ const s=label.trim().toLowerCase(),p=places.find(x=>x.label.toLowerCase()===s);if(p)return p.at;
+ const m=s.match(/^blk (\d+[a-z]?) (.+)$/),road=streets.find(x=>x.label.toLowerCase()===(m?m[2]:s));return(m?road&&blockOf(road,m[1])?.at:road?.at)??null;
+};
+Trip.suggest=(typed,mine,now,most=6,places=[],streets=[])=>{
  const q=tight(typed.replace(/\bstation\s*$/i,''));if(!q)return[];
  const all=[...mine.map(label=>({label,mine:true})),...Trip.stations(now)],seen=new Map();
  for(const x of all){const k=x.label.toLowerCase(),had=seen.get(k);if(had){if(x.lines)had.lines=x.lines}else seen.set(k,{...x})}
  const known=[...seen.values()].map((x,i)=>({x,i,r:rank(q,x.label)})).filter(o=>o.r<9).sort((a,b)=>a.r-b.r||a.i-b.i),typedWords=words(typed);
  let spots=findPlaces(q,typedWords,places).filter(o=>!seen.has(o.x.label.toLowerCase()));
+ const look=loose=>{const f=q.length<2||/^\d+$/.test(q)?{blocks:[],roads:[]}:findStreets(typed,streets,loose),taken=new Set([...seen.keys(),...spots.map(o=>o.x.label.toLowerCase())]);return{...f,ways:[...f.blocks,...f.roads].filter(o=>!taken.has(o.x.label.toLowerCase()))}};
+ let near=look();const none=()=>!spots.length&&!near.ways.length&&!known.some(o=>o.r<4);
  // Spelling slips are only looked for when nothing matches as typed.
- if(!spots.length&&!known.some(o=>o.r<4))spots=findPlaces(q,typedWords,places,true).filter(o=>!seen.has(o.x.label.toLowerCase()));
- // Keeps room for at least two places when many stations match.
- const some=known.slice(0,most-Math.min(2,spots.length));
- return[...some,...spots.slice(0,most-some.length)].sort((a,b)=>a.r-b.r).map(o=>o.x);
+ if(none())spots=findPlaces(q,typedWords,places,true).filter(o=>!seen.has(o.x.label.toLowerCase()));
+ if(none())near=look(true);
+ const{ways}=near;
+ // An address was typed: streets and blocks first, after any place that has every word too.
+ if(near.sure&&ways.length){const exact=ways[0].r<.5,own=known.filter(o=>o.r<(o.x.mine?4:1)),named=exact?[]:spots.filter(o=>o.r<1).slice(0,1),lead=[...own,...named].slice(0,2),roads=ways.slice(0,most-lead.length);return[...lead,...roads,...[...known,...spots].filter(o=>!lead.includes(o)&&o.r<4).slice(0,most-lead.length-roads.length)].map(o=>o.x)}
+ // Keeps room for at least two places and a street when many stations match.
+ const room=most-Math.min(1,ways.length),some=known.slice(0,room-Math.min(2,spots.length)),both=[...some,...spots.slice(0,room-some.length)].sort((a,b)=>a.r-b.r);
+ return[...both,...ways.slice(0,most-both.length)].map(o=>o.x);
 };
 }
