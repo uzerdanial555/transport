@@ -235,10 +235,12 @@ function render(){
 }
 
 function crowd(r){
+ // The headline also goes on the chosen route's card, as crowds are looked up for that route only.
+ const line=t=>{const b=$('opts').children[state.sel];if(!b)return;let p=b.querySelector('.crowd');if(!p)b.append(p=el('small',{className:'crowd'}));if(p.textContent!==Shell.t(t))p.textContent=t};
  const box=$('peak'),L=state.live,now=Date.now(),fresh=L?.rides&&now-L.at<=12e4,c=Trip.crowd(r,fresh?L.rides:null,now);box.hidden=!c.rows.length;
- if(!L&&Trip.liveAsk(r).length){box.classList.remove('busy');box.replaceChildren(el('h2',{textContent:'Checking crowds…'}));return}
+ if(!L&&Trip.liveAsk(r).length){box.classList.remove('busy');box.replaceChildren(el('h2',{textContent:'Checking crowds…'}));line('Checking crowds…');return}
  box.classList.toggle('busy',c.level==='h'||c.level==='likely');
- const head={h:'Crowded on this trip',likely:'Peak hour. Likely crowded.',m:'Moderately busy',l:'Not crowded',part:'Not crowded where LTA has data',off:'Outside usual peak hours'}[c.level];
+ const head={h:'Crowded on this trip',likely:'Peak hour. Likely crowded.',m:'Moderately busy',l:'Not crowded',part:'Not crowded where LTA has data',off:'Outside usual peak hours'}[c.level];if(c.rows.length)line(head);
  const word=x=>x.source==='usual'?(x.level?'usual peak time':'no LTA data, outside usual peak'):{l:'not crowded',m:'moderate',h:'crowded'}[x.level]+(x.source==='live'?', live':', LTA forecast');
  const busy=c.rows.filter((x,i,a)=>x.busy&&a.findIndex(y=>y.place===x.place&&y.name===x.name)===i);
  box.replaceChildren(el('h2',{textContent:head}),
@@ -321,6 +323,10 @@ const RAIL=(v,l,list,change)=>{const before=list.at(-2).name,after=list.length>2
  riding:[`About ${plural(v.left,'stop')} to go`,`Next should be ${v.next}. Get off at ${v.stop}. ${after}`],
  ready:[`Get ready, ${v.stop} is next`,'Get off when the station sign says '+v.stop+'.'],
  here:[`Get off at ${v.stop}`,'You should be there about now. Check the station sign.']}[v.state]};
+// When you'll be at the station where you get off, from the train's times. Nothing once you should be there.
+const ETA=(v,takes,now)=>{
+ if(v.state==='here')return'';const wait=v.state==='board',at=wait?now+takes*1000:v.reach;
+ return`About ${Math.max(1,Math.ceil((at-now)/6e4))} min to ${v.stop}. Arriving about ${hm(at)}${wait?' if you leave now':''}.`};
 const STAY=c=>c.gates?'Tap out, then tap in again within 15 minutes.':'Stay inside the station. Don’t tap out.';
 // The stations as buttons: tap where you are and the count is put right.
 function railList(f,v){
@@ -355,9 +361,10 @@ function paint(){
   if(trip.denied&&v.rail)[big,small]=RAIL(v.rail,l,trip.f.rail.list,v.change);
   // The way the train is going, in its line's colour, like the signs over the platform.
   const sign=v.kind==='train'&&l.headsign?'Towards '+Trip.towards(l,Date.now()):'',stay=v.change&&(!v.rail||v.rail.state==='board')?STAY(v.change):'';
+  const eta=v.rail?ETA(v.rail,trip.f.rail.takes,Date.now()):'';$('rideeta').hidden=!eta;text('rideeta',eta);
   $('ridesign').hidden=!sign;$('ridestay').hidden=!stay;text('ridesign',sign);text('ridestay',stay);
   if(sign){$('ridesign').style.background=col(l);$('ridesign').style.color=ink(l)}
-  trip.extra=[stay,sign&&sign+'.'].filter(Boolean).join(' ')+' ';
+  trip.extra=[stay,sign&&sign+'.',eta].filter(Boolean).join(' ')+' ';
   text('rideway',big);text('ridenote',small);railList(trip.f.rail,v.rail);
   const choices=r?.choices??[],key=choices.map(c=>c.number+c.stop).join('|');trip.choices=choices;
   if(trip.key!==key){trip.key=key;$('ridepick').replaceChildren(...choices.map((c,k)=>el('button',{type:'button',onclick:()=>{trip.f.ride?.pick(trip.choices[k].along);paint()},

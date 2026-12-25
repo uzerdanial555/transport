@@ -145,6 +145,9 @@ Press the bell soon|快要按铃了|Tekan loceng sebentar lagi|விரைவ�
 No live position on trains.|列车上没有实时位置。|Tiada kedudukan langsung dalam kereta api.|ரயிலில் நேரடி இருப்பிடம் இல்லை.
 Yours is the station after {}.|{1}的下一站就是您的站。|Stesen anda selepas {1}.|{1} க்கு அடுத்த நிலையம் உங்களுடையது.
 It’s the next station.|就是下一站。|Ia stesen seterusnya.|அது அடுத்த நிலையம்.
+About {n} min to {}.|约{1}分钟到{2}。|Kira-kira {1} min ke {2}.|{2} செல்ல சுமார் {1} நிமிடம்.
+Arriving about {h} if you leave now.|现在出发，约{1}到达。|Tiba kira-kira {1} jika bertolak sekarang.|இப்போது புறப்பட்டால் சுமார் {1} மணிக்குச் சேரும்.
+Arriving about {h}.|约{1}到达。|Tiba kira-kira {1}.|சுமார் {1} மணிக்குச் சேரும்.
 About {n} stop(s) to go|大约还有{1}站|Kira-kira {1} hentian lagi|இன்னும் சுமார் {1} நிறுத்தங்கள்
 Next should be {}.|下一站应该是{1}。|Seterusnya sepatutnya {1}.|அடுத்தது {1} ஆக இருக்க வேண்டும்.
 Get ready, {} is next|请准备，下一站是{1}|Bersedia, {1} seterusnya|தயாராகுங்கள், அடுத்தது {1}

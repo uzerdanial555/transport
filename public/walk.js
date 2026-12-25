@@ -192,6 +192,8 @@ Trip.rail=(leg,list,now)=>{
  const at=(k,t)=>{start=t-arrive[k]*1000;known=k;self=false;signs=[]};
  return{
   list,at,
+  // Seconds from the doors closing until the train stops where you get off.
+  takes:arrive[n],
   // Not on the train after all: back to waiting.
   wait(){start=null;known=0;near=null;self=false;signs=[]},
   save:()=>({start,known,self}),back(s){start=s.start;known=s.known;self=!!s.self},
@@ -212,7 +214,7 @@ Trip.rail=(leg,list,now)=>{
   view(t){
    if(start===null)return{state:'board',stop:list[n].name,left:n,at:0};
    let k=known;while(k<n&&(t-start)/1000>=arrive[k+1])k++;
-   return{state:k===n?'here':k===n-1?'ready':'riding',stop:list[n].name,left:n-k,at:k,next:list[k+1]?.name,self}}};
+   return{state:k===n?'here':k===n-1?'ready':'riding',stop:list[n].name,left:n-k,at:k,next:list[k+1]?.name,self,reach:start+arrive[n]*1000}}};
 };
 
 // ---- A whole trip: which part you're on, so the right panel shows without a tap. Speed comes from several fixes, never one.

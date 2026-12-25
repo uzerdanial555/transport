@@ -96,3 +96,9 @@ test('the direction is the end of the line on the signs, also after a line has g
   assert.equal(to('TE', 'Bayshore MRT Station', eve), 'Sungei Bedok'); assert.equal(to('DT', 'Expo', eve), 'Expo'); assert.equal(to('DT', 'Expo', day), 'Sungei Bedok');
   assert.equal(to('TE', 'Woodlands North', day), 'Woodlands North'); assert.equal(to('DT', 'Bukit Panjang', day), 'Bukit Panjang'); assert.equal(to('EW', 'Expo', day), 'Expo'); assert.equal(to('14', 'Bayshore', day, 'BUS'), 'Bayshore'); assert.equal(to('TE', '', day), '');
 });
+test('the time you reach your station follows the count, and moves when you correct it', () => {
+  const l = leg('Bugis', 'Stevens', 4, 9), r = Trip.rail(l, Trip.railStops(l), 0);
+  assert.equal(Math.round(r.takes), 540); assert.equal(r.view(0).reach, undefined);
+  r.at(0, 1000); assert.equal(Math.round(r.view(2000).reach / 1000), 541); assert.equal(r.view(200000).reach, r.view(2000).reach);
+  const before = r.view(2000).reach; r.at(1, 400000); assert.ok(r.view(400000).reach > before && r.view(400000).reach < 400000 + 540000);
+});
