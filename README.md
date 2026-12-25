@@ -78,6 +78,7 @@ Never let `/api/` or plain page visits through: the check on page visits is what
 - The home address and passcode are saved only in the browser on that device. The address goes to Google, through the server, when "home" is used in a trip.
 - Live location is read only after "My location", or **Start trip** is used. Ride mode works out your stop on the phone, so your location is not sent anywhere. Map tiles for the area around you still load from OneMap.
 - PM2.5 is NEA's 1-hour reading from data.gov.sg (no key) for the region nearest each end of the trip. Colours follow [NEA's bands](https://www.nea.gov.sg/service-and-information/pollution-control/air-quality/1-hour-pm2-5-readings): green 0 to 55, yellow 56 to 150, red 151 and above.
+- Place suggestions (`public/icons/places.json`, © OpenStreetMap contributors, ODbL) are matched on the phone, so typing is not sent anywhere. A place picked from the list goes to Google as a position. To refresh the list, post `scripts/places.txt` to Overpass and run `node scripts/places.mjs answer.json`.
 - The map shows OneMap tiles, so OneMap can see roughly which area is on screen. The streets-*.json files are the backup when tiles can't load.
 - Before a search, the Plan page shows NEA's wind and PM2.5 for all of Singapore, with the sun and moon. No location is sent for it.
 - On a phone, swiping over the map scrolls the page. Tap it, or **Expand map**, for a full-screen map you can drag and pinch.

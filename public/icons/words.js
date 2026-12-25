@@ -416,6 +416,7 @@ Private browsing or full storage can block it.|无痕浏览或存储空间已满
 {} added.|已添加{1}。|{1} ditambah.|{1} சேர்க்கப்பட்டது.
 Suggestions|建议|Cadangan|பரிந்துரைகள்
 Bus stop|巴士站|Hentian bas|பேருந்து நிறுத்தம்
+Near {}|{1}附近|Dekat {1}|{1} அருகில்
 Live bus times at {n}|{1}车站实时巴士时间|Masa bas langsung di {1}|{1} இல் நேரடிப் பேருந்து நேரம்
 Open|打开|Buka|திற
 Favourite|常去地点|Kegemaran|விருப்பம்

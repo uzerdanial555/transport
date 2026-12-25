@@ -12,6 +12,8 @@ const AT='2406,2010 1165,2829 1698,2500 1880,3054 1800,1727 1429,2797 826,2597 1
 const RAIL='71 23 24 35 181 84 98 177 0 139 28 183 81 182 2 14 18 169 109 106 112 147 45 36 129 94 95|116 155 145 159 9 78 49 117 1 74 88 22 36 129 161 114 168 131 128 39 26 46 38 71 34 87 16 121 70 60 171 173 172|159 50 31|61 114 33 37 45 91 53 15 122 180 142 83 66 21 140 125 126|45 19 48 124 108 151 104 43 117 93 154 5 142 92 14 99 27 17 54 65 26 111 79 63 115 86 166 61 80 29 123 94 6|124 108 151 104 43 117 93 154 5 142 92 14 99 27 17 54 65 26 111 79 63 115 86 166 61 80 29 123 94 6 124 108 151 104 43 117 93 154 5 142 92 14 99 27 17 54 65 26 111 79 63 115 86 166 61 80 29 123 94 6|45 19 48 124 6 94|25 30 64 67 8 82 146 158 17 152 106 91 134 22 124 6 47 165 33 56 12 68 13 58 100 93 174 73 10 11 157 155 156 175 50 186 185|178 177 179 150 90 102 20 176 27 152 105 113 112 59 62 114 101 143 94 57 162 76 160 96 97 144 7 184 185|35 149 77 164 120 25 119 118 4 51 138 69 141 25|140 40 135 3 75 130 140|140 32 52 85 167 55 89 170 132 140|125 42 103 41 133 72 110 44 125|125 136 163 127 137 107 153 148 125'.split('|').map(l=>l.split(' ').map(Number));
 const plain=s=>String(s??'').toLowerCase().replace(/\(.*?\)/g,'').replace(/\b(mrt|lrt|station|stn)\b/g,'').replace(/[^a-z0-9]/g,'');
 const metres=(a,b)=>Math.hypot((a[0]-b[0])*110574,(a[1]-b[1])*111290);
+// The open station closest to a position: {name: 'Somerset MRT', metres}.
+Trip.nearStation=(at,now)=>Trip.stations(now).reduce((best,s,i)=>{const d=metres(AT[i],at);return !best||d<best.metres?{name:s.label,metres:d}:best},null);
 // Every station of a train ride, from where you board to where you get off: [{name, at, along}], or null when it isn't certain.
 Trip.railStops=leg=>{
  if(leg?.vehicle!=='TRAIN')return null;
@@ -36,10 +38,31 @@ const rank=(q,label)=>{
  return q.length>3&&slips(q,t)<=(q.length>6?2:1)?4+slips(q,t):9;
 };
 // Best matches for what has been typed. mine = the person's own places, listed before stations that match equally well.
-Trip.suggest=(typed,mine,now,most=6)=>{
+// Malls, schools, hospitals, sights and so on, from icons/places.json: [name, lat, lng, how likely 0-3, other names].
+Trip.readPlaces=rows=>rows.map(([label,lat,lng,w,also])=>{const names=[label,...(also?also.split('|'):[])];return{label,at:[lat,lng],w,place:true,tight:names.map(tight),words:names.map(words)}});
+// Words can come in any order, so "somerset 313" finds 313@somerset.
+const rankPlace=(q,typed,p)=>{
+ if(p.tight.some(t=>t.startsWith(q)))return 0;
+ if(p.words.some(ws=>typed.every(x=>ws.some(w=>w.startsWith(x)))))return 1;
+ return q.length>3&&p.tight.some(t=>t.includes(q))?3:9;
+};
+const findPlaces=(q,typed,places,loose)=>{
+ // One letter says too little, and a long number is a postal code or a bus stop.
+ if(q.length<2||/^\d{4,}$/.test(q))return[];
+ return places.map(x=>({x,r:loose?4+Math.min(...x.tight.map(t=>slips(q,t))):rankPlace(q,typed,x)})).filter(o=>loose?q.length>4&&o.r<=(q.length>6?6:5):o.r<9)
+  // A well-known place whose name only contains the word is as good as a lesser one that starts with it.
+  .map(o=>({x:o.x,r:loose?o.r:.5+(o.r+(o.x.tight.includes(q)?-.5:o.x.w))/2})).sort((a,b)=>a.r-b.r||a.x.w-b.x.w||a.x.label.length-b.x.label.length);
+};
+Trip.suggest=(typed,mine,now,most=6,places=[])=>{
  const q=tight(typed.replace(/\bstation\s*$/i,''));if(!q)return[];
  const all=[...mine.map(label=>({label,mine:true})),...Trip.stations(now)],seen=new Map();
  for(const x of all){const k=x.label.toLowerCase(),had=seen.get(k);if(had){if(x.lines)had.lines=x.lines}else seen.set(k,{...x})}
- return[...seen.values()].map((x,i)=>({x,i,r:rank(q,x.label)})).filter(o=>o.r<9).sort((a,b)=>a.r-b.r||a.i-b.i).slice(0,most).map(o=>o.x);
+ const known=[...seen.values()].map((x,i)=>({x,i,r:rank(q,x.label)})).filter(o=>o.r<9).sort((a,b)=>a.r-b.r||a.i-b.i),typedWords=words(typed);
+ let spots=findPlaces(q,typedWords,places).filter(o=>!seen.has(o.x.label.toLowerCase()));
+ // Spelling slips are only looked for when nothing matches as typed.
+ if(!spots.length&&!known.some(o=>o.r<4))spots=findPlaces(q,typedWords,places,true).filter(o=>!seen.has(o.x.label.toLowerCase()));
+ // Keeps room for at least two places when many stations match.
+ const some=known.slice(0,most-Math.min(2,spots.length));
+ return[...some,...spots.slice(0,most-some.length)].sort((a,b)=>a.r-b.r).map(o=>o.x);
 };
 }

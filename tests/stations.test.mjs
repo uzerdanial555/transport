@@ -24,3 +24,23 @@ test('own places come first and are not doubled', () => {
 test('stations opening on 26 December 2026 wait for the day', () => {
   assert.ok(!names('xilin').includes('Xilin MRT')); assert.equal(names('xilin', [], Date.parse('2026-12-26T00:01:00+08:00'))[0], 'Xilin MRT');
 });
+
+// ---- Malls, schools and other places.
+import { readFileSync } from 'node:fs';
+const ROWS = JSON.parse(readFileSync(new URL('../public/icons/places.json', import.meta.url))).places, PLACES = Trip.readPlaces(ROWS);
+const spots = (q, mine = []) => Trip.suggest(q, mine, NOW, 6, PLACES), first = q => spots(q)[0]?.label;
+test('places are found by name, by words in any order, by nickname and with a small slip', () => {
+  for (const q of ['somerset 313', '313 somerset', '313@somerset', '313']) assert.equal(first(q), '313@Somerset', q);
+  for (const [q, want] of [['vivo', 'VivoCity'], ['vivocty', 'VivoCity'], ['mbs', 'Marina Bay Sands'], ['nus', 'National University of Singapore'], ['sgh', 'Singapore General Hospital'], ['ion orch', 'ION Orchard'], ['tampines mall', 'Tampines Mall'], ['mustafa', 'Mustafa Centre']]) assert.equal(first(q), want, q);
+});
+test('stations stay on top, with room left for places', () => {
+  for (const q of ['somerset', 'bishan', 'tampines']) { const r = spots(q); assert.match(r[0].label, /MRT$/, q); assert.ok(r.filter(x => x.place).length >= 2, q); assert.ok(r.length <= 6); }
+  assert.ok(spots('somerset').some(x => x.label === '313@Somerset'));
+  for (const q of ['', 'v', '238801', '53239', 'zzzzzz']) assert.ok(!spots(q).some(x => x.place), q);
+});
+test('the list is clean: one of each name, inside Singapore, no names shared with a station', () => {
+  assert.ok(ROWS.length > 5000); assert.equal(new Set(ROWS.map(r => r[0].toLowerCase())).size, ROWS.length);
+  const names = new Set(Trip.stations(Infinity).map(s => s.name.toLowerCase()));
+  for (const [n, lat, lng, w] of ROWS) { assert.ok(lat > 1.15 && lat < 1.49 && lng > 103.58 && lng < 104.1, n); assert.ok(w >= 0 && w <= 3); assert.ok(w === 0 || n === 'Gardens by the Bay' || !names.has(n.toLowerCase()), n); }
+  assert.equal(Trip.nearStation(PLACES.find(p => p.label === '313@Somerset').at, NOW).name, 'Somerset MRT');
+});

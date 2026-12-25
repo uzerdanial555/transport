@@ -1,0 +1,15 @@
+[out:json][timeout:90];
+area["ISO3166-1"="SG"][admin_level=2]->.s;
+(
+nwr(area.s)[name][shop~"^(mall|department_store)$"];
+nwr(area.s)[name][amenity~"^(university|college|school|hospital|clinic|library|community_centre|theatre|cinema|marketplace|food_court|place_of_worship|courthouse|police|townhall|arts_centre|conference_centre|exhibition_centre|bus_station|ferry_terminal|public_building|events_venue|polyclinic)$"];
+nwr(area.s)[name][tourism~"^(attraction|museum|hotel|hostel|theme_park|zoo|aquarium|gallery|viewpoint)$"];
+nwr(area.s)[name][leisure~"^(park|sports_centre|stadium|nature_reserve|garden|swimming_pool|golf_course|marina|beach_resort)$"];
+nwr(area.s)[name][building~"^(commercial|office|retail|university|hospital|hotel|school|college|public|government|industrial|apartments|residential|dormitory|yes)$"];
+nwr(area.s)[name][office=government];
+nwr(area.s)[name][aeroway~"^(terminal|aerodrome)$"];
+nwr(area.s)[name][natural=beach];
+nwr(area.s)[name][landuse~"^(retail|commercial|residential)$"];
+nwr(area.s)[name][place~"^(suburb|neighbourhood|quarter|island)$"];
+);
+out tags center qt;
