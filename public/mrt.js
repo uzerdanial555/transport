@@ -1,6 +1,6 @@
 // The MRT and LRT map: drag, pinch, + and −, or search. Tapping a station offers to start or end a trip there.
 {
-const{$,el}=Page,NS='http://www.w3.org/2000/svg',box=$('mrtbox'),NAME={NS:'North South',EW:'East West',NE:'North East',CC:'Circle',DT:'Downtown',TE:'Thomson-East Coast',BP:'Bukit Panjang LRT',SK:'Sengkang LRT',PG:'Punggol LRT'};
+const{$,el}=Page,NS='http://www.w3.org/2000/svg',box=$('mrtbox'),NAME={NS:'North-South Line',EW:'East-West Line',NE:'North East Line',CC:'Circle Line',DT:'Downtown Line',TE:'Thomson-East Coast Line',BP:'Bukit Panjang LRT',SK:'Sengkang LRT',PG:'Punggol LRT'};
 const FULL={x:0,y:0,w:1400,h:1000},stations=Trip.stations(Date.now());let svg,ring,v={x:600,y:480,w:520},moved=0;
 const ratio=()=>box.clientHeight/box.clientWidth||1;
 const put=()=>{

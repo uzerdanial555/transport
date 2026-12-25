@@ -17,7 +17,31 @@ globalThis.Shell={
   const bar=document.createElement('div'),b=document.createElement('button');bar.id='check';bar.setAttribute('role','status');
   b.type='button';b.textContent='Run check';b.onclick=go;bar.append('Live information needs a quick security check.',b);document.body.prepend(bar);
  },
+ lang:'en',
+ // Puts English into the chosen language. public/icons/words.js, loaded only when it is needed, replaces it.
+ t:s=>s,
 };
+// ---- Language: asked once with a row of buttons that never blocks the page, then remembered on this device. A button at the bottom changes it later.
+{
+ const LANGS={en:['English','en'],zh:['中文','zh-Hans'],ms:['Melayu','ms'],ta:['தமிழ்','ta']},el=(tag,props)=>Object.assign(document.createElement(tag),props);
+ let chosen=null;try{chosen=localStorage.getItem('trip.lang')}catch{}
+ if(!Object.hasOwn(LANGS,chosen??''))chosen=null;
+ const use=l=>{Shell.lang=l;document.documentElement.lang=LANGS[l][1]};
+ const load=()=>{const s=el('script',{src:'/icons/words.js'});s.onerror=()=>{s.remove();use('en')};document.head.append(s)};
+ const change=l=>{try{localStorage.setItem('trip.lang',l)}catch{}use(l);if(Shell.translate)Shell.translate();else if(l!=='en')load()};
+ // Every language is written in its own letters, and is never translated itself.
+ const row=after=>{const g=el('div',{className:'langs',translate:false});g.setAttribute('role','group');g.setAttribute('aria-label','Language, 语言, Bahasa, மொழி');
+  g.append(...Object.entries(LANGS).map(([l,[name,code]])=>{const b=el('button',{type:'button',textContent:name,lang:code,onclick:()=>{change(l);after(g)}});if(chosen||Shell.lang!=='en')b.setAttribute('aria-pressed',l===Shell.lang);return b}));return g};
+ const later=el('button',{type:'button',id:'language',translate:false,textContent:'Language · 语言 · Bahasa · மொழி'});
+ later.onclick=()=>{const g=row(()=>{g.replaceWith(later);later.focus()});later.replaceWith(g);g.querySelector('[aria-pressed=true]')?.focus()};
+ const coffee=document.getElementById('coffee');coffee?coffee.before(later):document.querySelector('main').append(later);
+ if(chosen)use(chosen);
+ else{const first=row(()=>{chosen=Shell.lang;first.remove();document.querySelector('.tabs a')?.focus({preventScroll:true})});first.id='firstlang';document.querySelector('header').before(first);
+  // The bottom button does the same job, so using it also puts the row away.
+  later.addEventListener('click',()=>{first.remove();chosen??=Shell.lang})}
+ // Written into the page, not added, so the words are ready before the other scripts write anything.
+ if(Shell.lang!=='en')document.write('<script src="/icons/words.js"><\/script>');
+}
 {
  const u=new URL(location);if(u.searchParams.has('check')){u.searchParams.delete('check');history.replaceState(history.state,'',u)}
  // Added by script so that a slow font server can't keep the page blank.

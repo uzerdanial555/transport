@@ -6,7 +6,8 @@ const tf=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Singapore',hour:'2-digi
 const mins=s=>{const m=Math.max(1,Math.round(s/60));return m<60?m+' min':Math.floor(m/60)+' h '+(m%60?m%60+' min':'')};
 const plural=(n,w)=>n+' '+w+(n===1?'':'s');
 const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
-const isHome=s=>/^(my )?(home|house)$/i.test(s.trim()),nice=s=>isHome(s)?'Home':isMe(s)?'My location':s;
+// "Home" also works in the app's other languages, unless a favourite place has that name.
+const isHome=s=>/^(my )?(home|house)$/i.test(s.trim())||/^(家|我家|住家|rumah|rumah saya|வீடு|என் வீடு)$/i.test(s.trim())&&!fav(s),nice=s=>isHome(s)?'Home':isMe(s)?'My location':s;
 const addr=s=>/^\d{6}$/.test(s)?'Singapore '+s:/singapore/i.test(s)?s:s+', Singapore';
 // Favourite places, kept only on this device: [{name, at}], where at is the address to search for.
 const favs=()=>{const f=store.get('saved',[]);return Array.isArray(f)?f.filter(x=>x&&typeof x.name==='string'&&typeof x.at==='string'):[]},same=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase(),fav=s=>favs().find(x=>same(x.name,s));
@@ -45,7 +46,7 @@ async function ask(path,body){
 
 // ---- Live location. Asked for only when "My location" is used.
 let me=null,watching=null;
-const isMe=s=>/^my location$/i.test(s.trim());
+const isMe=s=>/^(my location|我的位置|lokasi saya|என் இடம்)$/i.test(s.trim()),own=t=>isMe(t)||isHome(t)?Shell.t(t):t;
 function locate(){return new Promise((ok,no)=>{
  if(!navigator.geolocation)return no({code:'loc_failed'});
  navigator.geolocation.getCurrentPosition(p=>{seen(p);follow();
@@ -141,7 +142,7 @@ async function tell(items){
  // The page already shows it when it is in front of you.
  if(!document.hidden)return;
  const reg=await navigator.serviceWorker.getRegistration();
- for(const x of fresh)reg?.showNotification(x.title,{body:x.text,tag:x.key,icon:'/icons/icon-192.png',badge:'/icons/icon-192.png'}).catch(()=>{});
+ for(const x of fresh)reg?.showNotification(Shell.t(x.title),{body:Shell.t(x.text),tag:x.key,icon:'/icons/icon-192.png',badge:'/icons/icon-192.png'}).catch(()=>{});
 }
 function notifyLabel(){$('notify').textContent=notifyOn()?'Turn off alerts':'Turn on alerts'}
 $('notify').onclick=async()=>{
@@ -150,7 +151,7 @@ $('notify').onclick=async()=>{
  const p=await Notification.requestPermission();
  if(p!=='granted'){say('Alerts are blocked. Allow notifications for this app in your browser or phone settings, then try again.');return}
  store.set('notify',true);notifyLabel();say('Alerts are on for train disruptions and late buses on your trip. They work while the app is open or in the background, not after it is closed.');
- const reg=await navigator.serviceWorker.getRegistration();reg?.showNotification('Alerts are on',{body:'This is what an alert looks like.',tag:'test',icon:'/icons/icon-192.png'}).catch(()=>{});
+ const reg=await navigator.serviceWorker.getRegistration();reg?.showNotification(Shell.t('Alerts are on'),{body:Shell.t('This is what an alert looks like.'),tag:'test',icon:'/icons/icon-192.png'}).catch(()=>{});
 };
 
 function live(){
@@ -327,7 +328,7 @@ function railList(f,v){
 }
 $('railgo').onclick=()=>{trip?.f.rail?.at(0,Date.now());paint()};
 const named=l=>l.vehicle==='BUS'?'Bus '+l.line:l.vehicle==='TRAIN'&&!/line/i.test(l.line)?`the ${l.line} Line`:l.line;
-const text=(id,t)=>{if($(id).textContent!==t)$(id).textContent=t};
+const text=(id,s)=>{const t=Shell.t(s);if($(id).textContent!==t)$(id).textContent=t};
 function paint(){
  if(!trip)return;
  const legs=state.list[state.sel].legs,v=trip.f.view(Date.now()),l=legs[v.leg],switched=trip.leg!==undefined&&trip.leg!==v.leg,walk=v.kind==='walk';
@@ -426,7 +427,7 @@ function guide(){
   path=g.state==='off'?`Walking route: ${far(g.off)} away from you`:`Walking route: ${far(g.left)}.`+(g.next?` In ${far(g.next.in)}: ${g.next.text}.`:'')}
  const lines=Boolean(g?.goal);map.path(g?.bearing??null);map.aim(lines?{goal:g.goal,points:state.list[state.sel].legs[trip.leg].points}:null);$('guide').classList.toggle('lines',lines);
  $('arrow').style.display=turn===null?'none':'';if(turn!==null)$('arrow').style.transform=`rotate(${turn}deg)`;
- if($('way').textContent!==big)$('way').textContent=big;$('wayto').textContent=small;$('waypath').textContent=path;
+ text('way',big);$('wayto').textContent=small;$('waypath').textContent=path;
  $('waytip').textContent=facing===null?'No compass reading yet, so the map keeps north at the top.':shaky?'The compass is unsure. Move your phone in a figure 8, away from metal.':'';
 }
 $('centre').onclick=()=>{map.follow(true);$('centre').hidden=true};
@@ -442,7 +443,7 @@ let editing=false,held=false,holding=0;
 let bin=[];
 const builtin=()=>PRESETS.filter(x=>!store.get('hidden',[]).includes(x)&&!fav(x)),olds=()=>store.get('recent',[]).filter((x,i,all)=>!builtin().some(y=>same(x,y))&&!fav(x)&&all.findIndex(y=>same(x,y))===i).slice(0,3);
 // Everything the suggestions may offer besides stations.
-const mine=()=>['My location',...(store.get('home','')?['Home']:[]),...favs().map(f=>f.name),...builtin(),...olds()];
+const mine=()=>[own('My location'),...(store.get('home','')?[own('Home')]:[]),...favs().map(f=>f.name),...builtin(),...olds()];
 function edit(on){editing=on;chips()}
 function remove(t){
  const at=[...$('chips').children].findIndex(b=>b.dataset.t===t),f=fav(t);if(f){bin.push(f);store.set('saved',favs().filter(x=>x.name!==f.name))}
@@ -476,7 +477,7 @@ function chips(){
   if(held){held=false;return}if(editing)return remove(t);
   fill(t)}});b.dataset.t=t;b.style.setProperty('--i',i%3);if(i)b.addEventListener('pointerdown',hold);return b}));marks()}
 
-const fill=t=>{$(active).value=t;const other=active==='from'?'to':'from';if($(other).value.trim())search();else pick(other)};
+const fill=t=>{$(active).value=own(t);const other=active==='from'?'to':'from';if($(other).value.trim())search();else pick(other)};
 
 // ---- Suggestions while typing: the person's own places and every MRT and LRT station. Nothing typed is sent anywhere.
 function offer(input,chosen){

@@ -641,3 +641,16 @@ html:has(#walk[aria-pressed=true]) *{overflow-anchor:none}
 #raillist .now button,#raillist .yours button{font-weight:800}
 #raillist .yours{background:var(--go);color:var(--goink)}
 .guide [hidden]{display:none!important}
+
+/* Language: one row, one tap */
+.langs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.langs button{min-height:48px;padding:4px;font-size:1.125rem;line-height:1.25;border:2px solid var(--rule);background:var(--card);color:var(--ink)}
+.langs button[aria-pressed=true]{background:var(--go);border-color:var(--go);color:var(--goink)}
+#firstlang{padding:10px max(16px,calc((100% - 1160px)/2));background:var(--card)}
+main>#language,main>.langs{margin-top:24px}
+#language{font-weight:600}
+footer #language,footer .langs{grid-column:1/-1}
+@media(max-width:359px){.langs{grid-template-columns:1fr 1fr}}
+@media(min-width:640px){#firstlang,main>.langs,footer .langs{grid-template-columns:repeat(4,minmax(0,9rem))}footer .langs{order:9;flex-basis:100%}}
+#editchips{flex:none}
+.times small{overflow-wrap:anywhere}
