@@ -348,33 +348,11 @@ Try again, or type a place.|请再试，或输入地点。|Cuba lagi, atau taip 
 Try again, or search for a stop.|请再试，或查找车站。|Cuba lagi, atau cari hentian.|மீண்டும் முயலுங்கள், அல்லது நிறுத்தத்தைத் தேடுங்கள்.
 You seem to be outside Singapore, so type a place instead.|您似乎不在新加坡，请输入地点。|Anda nampaknya di luar Singapura, jadi taip tempat.|நீங்கள் சிங்கப்பூருக்கு வெளியே இருப்பதாகத் தெரிகிறது; இடத்தைத் தட்டச்சு செய்யுங்கள்.
 Something went wrong.|出了点问题。|Ada masalah berlaku.|ஏதோ தவறு நேர்ந்தது.
-Checking crowds…|正在查询拥挤程度…|Menyemak kesesakan…|கூட்டத்தைச் சரிபார்க்கிறது…
 Crowded|拥挤|Sesak|கூட்டம் அதிகம்
 Peak hour|高峰时段|Waktu puncak|உச்ச நேரம்
 Quite busy|人较多|Agak sibuk|மிதமான கூட்டம்
 Off-peak|非高峰|Luar puncak|உச்ச நேரம் அல்ல
-Crowded on this trip|这趟行程拥挤|Sesak dalam perjalanan ini|இந்தப் பயணத்தில் கூட்டம் அதிகம்
-Peak hour. Likely crowded.|高峰时段，可能拥挤。|Waktu puncak. Mungkin sesak.|உச்ச நேரம். கூட்டமாக இருக்கலாம்.
-Moderately busy|人流中等|Agak sibuk|மிதமான கூட்டம்
 Not crowded|不拥挤|Tidak sesak|கூட்டம் இல்லை
-Not crowded where LTA has data|有陆交局资料的路段不拥挤|Tidak sesak di tempat yang ada data LTA|LTA தரவு உள்ள இடங்களில் கூட்டம் இல்லை
-Outside usual peak hours|不在平时高峰时段|Di luar waktu puncak biasa|வழக்கமான உச்ச நேரம் அல்ல
-{} at {}: {}|{2} {1}：{3}|{1} di {2}: {3}|{2} இல் {1}: {3}
-usual peak time|平时高峰时段|waktu puncak biasa|வழக்கமான உச்ச நேரம்
-no LTA data|没有陆交局资料|tiada data LTA|LTA தரவு இல்லை
-outside usual peak|非高峰时段|luar waktu puncak|உச்ச நேரம் அல்ல
-not crowded|不拥挤|tidak sesak|கூட்டம் இல்லை
-moderate|中等|sederhana|மிதமானது
-crowded|拥挤|sesak|கூட்டம் அதிகம்
-live|实时|langsung|நேரடி
-LTA forecast|陆交局预测|ramalan LTA|LTA முன்னறிவிப்பு
-Crowded at {} ({}) today: {}|今天{1}（{2}）拥挤：{3}|Sesak di {1} ({2}) hari ini: {3}|இன்று {1} ({2}) இல் கூட்டம்: {3}
-Moderately busy at {} ({}) today: {}|今天{1}（{2}）人流中等：{3}|Agak sibuk di {1} ({2}) hari ini: {3}|இன்று {1} ({2}) இல் மிதமான கூட்டம்: {3}
-From LTA.|资料来自陆交局。|Daripada LTA.|LTA தகவல்.
-Train levels are for the station, not each train.|列车拥挤程度以车站计算，不是每班车。|Tahap kereta api adalah untuk stesen, bukan setiap kereta api.|ரயில் கூட்ட அளவு நிலையத்திற்கானது, ஒவ்வொரு ரயிலுக்கும் அல்ல.
-No LTA crowd data right now.|暂时没有陆交局拥挤资料。|Tiada data kesesakan LTA sekarang.|LTA கூட்டத் தரவு இப்போது இல்லை.
-Based on usual peak times.|根据平时高峰时段估计。|Berdasarkan waktu puncak biasa.|வழக்கமான உச்ச நேரங்களின் அடிப்படையில்.
-Public holidays not checked.|没有考虑公共假期。|Cuti umum tidak disemak.|பொது விடுமுறைகள் சரிபார்க்கப்படவில்லை.
 Checking the weather…|正在查询天气…|Menyemak cuaca…|வானிலையைச் சரிபார்க்கிறது…
 For the whole trip, {}|整个行程，{1}|Untuk seluruh perjalanan, {1}|முழுப் பயணத்திற்கும், {1}
 Whole trip, {}|整个行程，{1}|Seluruh perjalanan, {1}|முழுப் பயணம், {1}

@@ -167,8 +167,6 @@ h2{font-size:20px;line-height:1.2;font-weight:800;margin:0 0 10px}
   padding:14px 16px;
 }
 .facts{display:grid;gap:10px;margin-bottom:20px}
-#peak.busy{background:light-dark(#fff0c2,#3d3010);border-color:light-dark(#8a6100,#f5c84a)}
-#peak.busy h2{color:light-dark(#6b4a00,#ffd971)}
 .rain.wet{background:var(--rainbg);border-color:var(--rain)}
 .rain.wet h2{color:var(--rain)}
 .rain p{margin:0;font-size:15px;overflow-wrap:anywhere}
@@ -299,7 +297,6 @@ ol.steps{list-style:none;margin:0;padding:4px 0 0}
 .steps>li:not([style])>div{padding:4px 0 0 22px;font-size:14px;color:var(--dim)}
 .steps p{margin:3px 0 0;font-size:15px;color:var(--dim)}
 @media(min-width:640px){
-  .facts{grid-template-columns:repeat(2,minmax(0,1fr))}
   .stops{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:40px;padding-left:0;align-items:end}
   .stops::before{display:none}
   .field-from .input-box::before{

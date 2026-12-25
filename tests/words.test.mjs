@@ -27,7 +27,6 @@ test('a full stop in a name does not end the sentence', () => assert.equal(to('m
 test('long mixed lines are put together piece by piece', () => {
   assert.equal(to('zh', 'Best match, Fastest · No changes · 08:10 to 08:50 · 6 min walking'), '最佳选择, 最快 · 不用换乘 · 08:10至08:50 · 步行6分钟');
   assert.equal(to('ms', 'Towards Tuas Link. 10 stops, 21 min.'), 'Menuju ke Tuas Link. 10 hentian, 21 min.');
-  assert.equal(to('ms', 'Bus 15 at Bugis: no LTA data, outside usual peak'), 'Bas 15 di Bugis: tiada data LTA, luar waktu puncak');
 });
 test('all the fixed text on the pages is translated, except credits and names', () => {
   const same = /^(Da |DA |OneMap|LTA|NEA|Open-Meteo|OpenStreetMap|Singapore Land|contributors|©|\||\.|,|•••|\+|−|map by|CC BY)/, left = [];

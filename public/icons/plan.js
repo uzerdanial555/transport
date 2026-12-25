@@ -259,10 +259,10 @@ Trip.skyWords=(code,day)=>{
  const n=day===0;
  if(code===0)return n?['🌙','Clear night']:['☀️','Sunny'];
  if(code===1)return n?['🌙','Mostly clear']:['🌤️','Mostly sunny'];
- if(code===2)return['⛅','Partly cloudy'];
+ if(code===2)return[n?'☁️':'⛅','Partly cloudy'];
  if(code===3)return['☁️','Cloudy'];
  if(code===45||code===48)return['🌫️','Foggy'];
- if(code>=51&&code<=57)return['🌦️','Cloudy with a light drizzle'];
+ if(code>=51&&code<=57)return['🌧️','Cloudy with a light drizzle'];
  if(code>=61&&code<=67)return['🌧️','Rainy'];
  if(code>=80&&code<=82)return['🌧️','Showers'];
  if(code>=95&&code<=99)return['⛈️','Thunderstorm'];
@@ -1278,7 +1278,7 @@ function live(){
   const late=Trip.lateBuses(r,L.rides,now).find(x=>x.leg===i);
   box.replaceChildren(el('b',{textContent:'Live '}),...b.buses.map(x=>busChip(x,x===b.pick)),
    el('small',{textContent:[late&&`About ${late.min} min later than planned.`,{ok:'The outlined bus is the first you can catch.',missed:'These leave before you can walk there.',early:'You reach this stop after these buses. Check again closer to the time.'}[b.state],b.mixed&&'This stop has buses in both directions, so check the sign.','As of '+hm(L.at)+'.'].filter(Boolean).join(' ')}))});
- crowd(r);alerts();
+ labels();alerts();
 }
 
 function say(t){$('msg').textContent=t;$('msg').hidden=!t}
@@ -1353,19 +1353,6 @@ function labels(){
   const[t,k]=BUSY[c.level];p.className='crowd bus '+k;if(p.dataset.t!==t){p.dataset.t=t;p.textContent=t}});
 }
 
-function crowd(r){
- labels();
- const box=$('peak'),L=state.live,now=Date.now(),fresh=L?.rides&&now-L.at<=12e4,c=Trip.crowd(r,fresh?L.rides:null,now);box.hidden=!c.rows.length;
- if(!L&&Trip.liveAsk(r).length){box.classList.remove('busy');box.replaceChildren(el('h2',{textContent:'Checking crowds…'}));return}
- box.classList.toggle('busy',c.level==='h'||c.level==='likely');
- const head={h:'Crowded on this trip',likely:'Peak hour. Likely crowded.',m:'Moderately busy',l:'Not crowded',part:'Not crowded where LTA has data',off:'Outside usual peak hours'}[c.level];
- const word=x=>x.source==='usual'?(x.level?'usual peak time':'no LTA data, outside usual peak'):{l:'not crowded',m:'moderate',h:'crowded'}[x.level]+(x.source==='live'?', live':', LTA forecast');
- const busy=c.rows.filter((x,i,a)=>x.busy&&a.findIndex(y=>y.place===x.place&&y.name===x.name)===i);
- box.replaceChildren(el('h2',{textContent:head}),
-  el('ul',{className:'hours'},...c.rows.map(x=>el('li',{textContent:`${x.name} at ${x.place}: ${word(x)}`}))),
-  ...busy.map(x=>el('p',{textContent:`${x.busyLevel==='h'?'Crowded':'Moderately busy'} at ${x.place} (${x.name}) today: `+x.busy.map(([a,b])=>hm(a)+' to '+hm(b)).join(', ')})),
-  el('p',{textContent:c.real?'From LTA. Train levels are for the station, not each train.':(L?.error&&LTA[L.error]||'No LTA crowd data right now.')+' Based on usual peak times.'+(Trip.peak(r.legs).holidaysKnown?'':' Public holidays not checked.')}));
-}
 
 // Which side the sun is on for each ride. Waits for the weather, so it isn't shown for a cloudy or rainy trip.
 function sunny(){

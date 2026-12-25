@@ -257,10 +257,10 @@ Trip.skyWords=(code,day)=>{
  const n=day===0;
  if(code===0)return n?['🌙','Clear night']:['☀️','Sunny'];
  if(code===1)return n?['🌙','Mostly clear']:['🌤️','Mostly sunny'];
- if(code===2)return['⛅','Partly cloudy'];
+ if(code===2)return[n?'☁️':'⛅','Partly cloudy'];
  if(code===3)return['☁️','Cloudy'];
  if(code===45||code===48)return['🌫️','Foggy'];
- if(code>=51&&code<=57)return['🌦️','Cloudy with a light drizzle'];
+ if(code>=51&&code<=57)return['🌧️','Cloudy with a light drizzle'];
  if(code>=61&&code<=67)return['🌧️','Rainy'];
  if(code>=80&&code<=82)return['🌧️','Showers'];
  if(code>=95&&code<=99)return['⛈️','Thunderstorm'];
