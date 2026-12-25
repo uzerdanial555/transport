@@ -135,15 +135,37 @@ async function getAlerts(){
  catch(e){const old=trains.data&&Date.now()-trains.at<3e5;trains=old?trains:{at:Date.now(),data:null,error:e?.code||'lta_down'}}
  alerts();
 }
+// A plan whose leaving time has passed can't say how late a bus is, unless a trip is under way.
+const expired=(r,now)=>!trip&&now>r.leaveMs+60000;
 function alerts(){
  const r=state?.list[state.sel],L=state?.live,now=Date.now(),box=$('alerts'),d=trains.data;
- const late=r&&L?.rides&&now-L.at<=12e4?Trip.lateBuses(r,L.rides,now):[],items=[...(d?Trip.trainAlerts(d,r):[]),...late].sort((a,b)=>b.mine-a.mine);
+ const late=r&&!expired(r,now)&&L?.rides&&now-L.at<=12e4?Trip.lateBuses(r,L.rides,now):[],train=d?Trip.trainAlerts(d,r):[];
+ // Only major disruptions go on top. Smaller notices and late buses go on the route cards they affect.
+ const top=d?.disrupted?train:[];
  // With no passcode yet there is nothing to say: the first search asks for it.
- $('alertsat').textContent=d?(d.disrupted||items.some(x=>x.kind!=='bus')?'':'No train disruptions reported by LTA. ')+'Train alerts checked at '+hm(trains.at)+'.':!trains.error||trains.error==='passcode'?'':LTA[trains.error]||'Couldn’t check for train disruptions right now.';
- const key=JSON.stringify(items.map(x=>[x.key,x.mine,x.text]));
- if(key!==shown){shown=key;box.hidden=!items.length;
-  box.replaceChildren(...items.map(x=>el('div',{className:'alert'+(x.kind==='stop'?' stop':'')},el('strong',{textContent:x.title}),el('p',{textContent:x.text}),...(x.mine&&x.kind!=='bus'?[el('p',{className:'mine',textContent:'Your chosen trip uses this line.'})]:[]))))}
- tell(items);
+ $('alertsat').textContent=d?(d.disrupted?'':'No major train disruptions reported by LTA. ')+'Train alerts checked at '+hm(trains.at)+'.':!trains.error||trains.error==='passcode'?'':LTA[trains.error]||'Couldn’t check for train disruptions right now.';
+ const key=JSON.stringify(top.map(x=>[x.key,x.mine,x.text]));
+ if(key!==shown){shown=key;box.hidden=!top.length;
+  box.replaceChildren(...top.map(x=>el('div',{className:'alert'+(x.kind==='stop'?' stop':'')},el('strong',{textContent:x.title}),el('p',{textContent:x.text}),...(x.mine&&x.kind!=='bus'?[el('p',{className:'mine',textContent:'Your chosen trip uses this line.'})]:[]))))}
+ cardNotes(late);
+ tell([...train,...late]);
+}
+function cardNotes(late){
+ const d=trains.data,minor=d&&!d.disrupted,attached=new Set();
+ state?.list.forEach((r,i)=>{
+  const b=$('opts').children[i];if(!b)return;
+  const mine=i===state.sel,notes=minor?Trip.trainAlerts(d,r).filter(x=>x.mine):[],lines=[];
+  notes.forEach(x=>{attached.add(x.key);lines.push(mine?[x.title,x.text]:['Train notice'])});
+  if(mine)late.forEach(x=>lines.push([x.title,x.text]));
+  else if(!state.live?.error&&r.legs.some(l=>l.vehicle==='BUS'))lines.push(['','Tap for live bus times']);
+  const key=JSON.stringify(lines);let p=b.querySelector('.warn');
+  if((p?.dataset.key??'[]')===key)return;
+  p?.remove();if(!lines.length)return;
+  p=el('span',{className:'warn'},...lines.map(([title,text])=>el('span',{},...(title?[el('strong',{textContent:title})]:[]),...(text?[el('span',{textContent:text})]:[]))));
+  p.dataset.key=key;b.append(p)});
+ // A notice about no route shown here, or before any search, sits quietly under the check time.
+ const rest=minor?Trip.trainAlerts(d,null).filter(x=>!attached.has(x.key)):[],key=JSON.stringify(rest.map(x=>x.text)),box=$('alertnotes');
+ if(box.dataset.key!==key){box.dataset.key=key;box.replaceChildren(...rest.map(x=>el('p',{className:'note'},el('strong',{textContent:x.title}),' ',el('span',{textContent:x.text}))))}
 }
 setInterval(getAlerts,60000);
 
@@ -180,7 +202,7 @@ function live(){
   if(stale){box.replaceChildren('Live times are out of date. Tap Check again.');return}
   const b=Trip.busTimes(r.legs,i,L.rides[i],now);
   if(b.state==='unknown'||b.state==='none'){box.replaceChildren(b.state==='none'?'LTA has no live estimate for this bus right now':'No live times for this stop');return}
-  const late=Trip.lateBuses(r,L.rides,now).find(x=>x.leg===i);
+  const late=!expired(r,now)&&Trip.lateBuses(r,L.rides,now).find(x=>x.leg===i);
   box.replaceChildren(el('b',{textContent:'Live '}),...b.buses.map(x=>busChip(x,x===b.pick)),
    el('small',{textContent:[late&&`About ${late.min} min later than planned.`,{ok:'The outlined bus is the first you can catch.',missed:'These leave before you can walk there.',early:'You reach this stop after these buses. Check again closer to the time.'}[b.state],b.mixed&&'This stop has buses in both directions, so check the sign.','As of '+hm(L.at)+'.'].filter(Boolean).join(' ')}))});
  labels();alerts();
