@@ -191,7 +191,7 @@ async function search(){
   const wx=ends.length?await weather(ends):{failed:'The route has no map points.',places:[]};
   if(state===s){s.wx=wx;rain()}
  }catch(e){if(mine===run){state=null;$('out').hidden=true;if(e?.code==='passcode'){say('');askFor('pass')}else say('Couldn’t get routes. '+explain(e))}}
- finally{if(mine===run)busy(false)}
+ finally{if(mine===run){busy(false);keepTab()}}
 }
 
 const lum=h=>{const c=[1,3,5].map(i=>{const v=parseInt(h.slice(i,i+2),16)/255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*c[0]+.7152*c[1]+.0722*c[2]};
@@ -350,15 +350,17 @@ function paint(){
  $('ride').classList.toggle('bell',!walk&&(v.ride?.state==='bell'||['ready','here'].includes(v.rail?.state)));$('guide').hidden=!walk;$('ride').hidden=walk;
  // Spoken at a switch and when the ride's state or count changes, not on every location fix.
  const said=walk?'walk':v.ride?v.ride.state+(v.ride.left??''):v.rail?v.rail.state+v.rail.left:v.kind;
- if(trip.said!==said){trip.said=said;$('ridesay').textContent=!walk||switched?big+'. '+small:''}
+ if(trip.said!==said){trip.said=said;keepTab();$('ridesay').textContent=!walk||switched?big+'. '+small:''}
 }
 const wake=async()=>{const mine=trip,lock=await navigator.wakeLock?.request('screen').catch(()=>null);if(trip&&trip===mine){trip.awake?.release().catch(()=>{});trip.awake=lock}else lock?.release().catch(()=>{})};
-function startTrip(){
+// `back` is a trip that was under way when the phone shut the app.
+function startTrip(back){
  endTrip();unfollow();
- const mine=trip={f:Trip.follow(state.list[state.sel],{now:Date.now(),match:i=>state.match[i]})};
+ const mine=trip={f:Trip.follow(state.list[state.sel],{now:Date.now(),match:i=>state.match[i],back})};
  $('walk').textContent='End trip';$('walk').setAttribute('aria-pressed',true);$('frame').classList.add('walking');$('centre').hidden=true;
  // iPhones only allow the compass to be asked for inside a tap.
  compass.start();map.follow(true);paint();
+ if(back)addEventListener('click',()=>{if(trip===mine&&!compass.works)compass.start()},{once:true,capture:true});
  $(walking()?'guide':'ride').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
  const no=code=>{mine.denied=code==='loc_denied'?'Allow location in your browser or phone settings.':explain({code});
   if(walking()){$('way').textContent='Can’t show you on the map';$('wayto').textContent=explain({code});$('waytip').textContent=''}else paint()};
@@ -379,7 +381,7 @@ function endTrip(){
  if(watch!==undefined)navigator.geolocation.clearWatch(watch);clearInterval(timer);awake?.release().catch(()=>{});
  compass.stop();facing=null;map.face(null);map.path(null);map.aim(null);
  $('walk').textContent='Start trip';$('walk').setAttribute('aria-pressed',false);$('frame').classList.remove('walking');
- $('guide').hidden=$('ride').hidden=$('centre').hidden=true;$('ridesay').textContent='';map.follow(false);map.fit();
+ $('guide').hidden=$('ride').hidden=$('centre').hidden=true;$('ridesay').textContent='';map.follow(false);map.fit();keepTab();
 }
 $('walk').onclick=()=>trip?endTrip():startTrip();$('wayend').onclick=$('rideend').onclick=endTrip;
 for(const id of['wayfix','ridefix'])$(id).onclick=()=>{trip?.f.tap(Date.now());paint()};
@@ -542,18 +544,26 @@ $('install').onclick=$('keepgo').onclick=async()=>{if(ios)return $('guide-ios').
 
 notifyLabel();chips();pick('from');getAlerts();
 
-// ---- Coming back from the Bus or MRT map page: what was typed, and a trip up to 20 minutes old, are still here.
-const tab={get(){try{return JSON.parse(sessionStorage.getItem('trip.tab'))}catch{return null}},set(v){try{sessionStorage.setItem('trip.tab',JSON.stringify(v))}catch{}}};
-addEventListener('pagehide',()=>{const s=state;tab.set({from:$('from').value,to:$('to').value,trip:s&&{...s,fastest:s.list.indexOf(s.fastest),boxes:[],suns:[],onboard:[],match:{},asking:null,live:null}})});
+// ---- Coming back from another page or another app: what was typed, the route and a trip under way are still here.
+// iPhones shut an app in the background without telling it, so this is saved as things happen and not only on the way out. It stays on this device.
+const KEEP=2*36e5;
+function keepTab(){
+ const s=state,r=s?.list[s.sel],now=Date.now();
+ const all={at:now,from:$('from').value,to:$('to').value,going:trip&&s?trip.f.save():null,until:r?trip?r.arriveMs+36e5:Math.max(s.now+12e5,r.arriveMs):0,
+  trip:s&&{...s,fastest:s.list.indexOf(s.fastest),boxes:[],suns:[],onboard:[],match:{},asking:null,live:null}};
+ store.set('tab',all);
+}
+const kept=()=>{const t=store.get('tab',null);return t&&Date.now()-t.at<KEEP||t?.until>Date.now()?t:null};
+addEventListener('pagehide',keepTab);document.addEventListener('visibilitychange',()=>{if(document.hidden)keepTab()});
 // A station or bus stop chosen on another page arrives as /#from=... or /#to=...
 function handed(){
  const h=new URLSearchParams(location.hash.slice(1)),i=['from','to'].find(k=>h.get(k));if(!i)return false;
  history.replaceState(null,'','/');$(i).value=h.get(i).slice(0,120);const other=i==='from'?'to':'from';
  if($(other).value.trim())search();else{pick(other);$(other).focus()}return true}
 {
- const was=tab.get();if(was){$('from').value=was.from||'';$('to').value=was.to||''}
- if(!handed()&&was?.trip&&Date.now()-was.trip.now<12e5){
-  try{state={...was.trip,fastest:was.trip.list[was.trip.fastest]};say('');$('out').hidden=false;render();getLive()}catch{state=null;$('out').hidden=true}}
+ const was=kept();if(was){$('from').value=was.from||'';$('to').value=was.to||''}
+ if(!handed()&&was?.trip&&Date.now()<was.until){
+  try{state={...was.trip,fastest:was.trip.list[was.trip.fastest]};say('');$('out').hidden=false;render();getLive();if(was.going)startTrip(was.going)}catch{trip=null;state=null;$('out').hidden=true}}
 }
 island();getNea();
 addEventListener('hashchange',handed);

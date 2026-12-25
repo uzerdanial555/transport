@@ -201,3 +201,20 @@ test('a shortcut on foot, along the bus’s road and far from the path, stays on
   for (; y < 1500; y += 20) g.fix(at(300, y), 10, t += 2000);
   assert.equal(g.view(t).kind, 'bus');
 });
+
+// ---- The phone shuts the app in the background. What was saved starts a new follower, as if the app was opened again.
+const reopen = (f, now, match) => Trip.follow(ROUTE, { now, match, back: JSON.parse(JSON.stringify(f.save())) });
+test('a bus ride carries on after the app was shut, even before the stop list has loaded', () => seeds(30, seed => {
+  const t = setup(seed); t.fix(P[0]); board(t); rideTo(t, 1000); const before = count(t.view()); assert.ok(before > 0);
+  let now = 2_000_000, list = null; const f = reopen(t.f, now, i => list?.[i]);
+  assert.equal(f.view(now).leg, 1); assert.equal(f.view(now).ride.state, 'finding');
+  list = STOPS; f.matched(now);
+  for (let s = 1100; s < 1400; s += 22) { now += 2000; f.fix(at([200, s]), 10, now); }
+  const v = f.view(now); assert.equal(v.leg, 1); assert.ok(['riding', 'ready'].includes(v.ride.state), v.ride.state); assert.equal(v.ride.left, 2); assert.ok(v.ride.left <= before);
+}));
+test('a train count carries on by the clock while the app was shut', async () => {
+  await import('../public/stations.js');
+  const leg = { mode: 'TRANSIT', vehicle: 'TRAIN', line: 'EW', from: 'Tampines', to: 'Bugis', stops: 10, points: [], departMs: 0, arriveMs: 21 * 60000 }, route = { legs: [leg] };
+  const a = Trip.follow(route, { now: 0 }); a.rail.at(0, 0); const b = Trip.follow(route, { now: 6e5, back: JSON.parse(JSON.stringify(a.save())) });
+  assert.deepEqual(b.view(6e5).rail, a.view(6e5).rail); assert.ok(b.view(6e5).rail.left < 7); assert.equal(b.view(3e6).rail.state, 'here');
+});

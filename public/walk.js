@@ -158,6 +158,9 @@ Trip.ride=(leg,match,now)=>{
    if(ahead.length){const min=Math.min(...ahead.map(c=>c.d)),c=ahead.find(c=>c.d<=min+25);ok=t;move(c.along,prev,o,t);prev=c.along}
    else if(places.some(c=>c.along<at&&c.along>=at-300))ok=t;
   },
+  // What is known for certain, for when the phone shuts the app. Afterwards it looks again, as after a lock.
+  save:()=>({at,passed,seen,bell,here,missed}),
+  back(s,t){({at,passed,seen,bell,here,missed}=s);if(passed>=D)passed=Math.max(0,D-1);prev=at??0;this.resume(t)},
   // A tap on "Which stop did you just pass?".
   pick(along){const h=hyps?.reduce((a,b)=>Math.abs(b.along-along)<Math.abs(a.along-along)?b:a);if(!h)return;sure=true;stale=false;hyps=null;prev=at=Math.max(at??0,h.along);passed=Math.max(passed,lastAt(h.along+30))},
   view(t){
@@ -188,7 +191,7 @@ Trip.rail=(leg,list,now)=>{
  let start=null,known=0,near=null;
  const at=(k,t)=>{start=t-arrive[k]*1000;known=k};
  return{
-  list,at,
+  list,at,save:()=>({start,known}),back(s){start=s.start;known=s.known},
   fix(me,accuracy,t){
    if(!(accuracy<=100))return;const o=M(me),k=list.findIndex((s,i)=>i>known&&apart(M(s.at),o)<=200);
    // Two fixes in a row at the same station, so one stray fix can't move the count.
@@ -207,14 +210,14 @@ Trip.follow=(route,start)=>{
  const off=(j,o)=>lines[j].near(o).reduce((a,x)=>Math.min(a,x.d),1/0),gap=(p,o)=>p?apart(M(p),o):1/0;
  let leg=Math.max(0,legs.findIndex(l=>l.mode==='WALK'));
  // fixes: the last minute of good ones. n: how many in a row have met each rule.
- let ride=null,rail=null,auto=false,aboard=false,saidHere=false,near=1/0,gapped=false,heard=start.now,fixes=[],n={},first=0,hold=null,left=null,missed=false;
+ let ride=null,rail=null,auto=false,aboard=false,saidHere=false,near=1/0,gapped=false,heard=start.now,fixes=[],n={},first=0,hold=null,left=null,missed=false,kept=null;
  const hit=(k,yes)=>n[k]=yes?(n[k]||0)+1:0;
  // Where you were around a time: the average of a few seconds of fixes, to take the jitter out.
  const spot=end=>{const some=fixes.filter(f=>f.t<=end&&f.t>end-12000);return some.length?{o:[0,1].map(k=>some.reduce((a,f)=>a+f.o[k],0)/some.length),t:some.reduce((a,f)=>a+f.t,0)/some.length,count:some.length}:null};
  const moved=(t,seconds)=>{const last=fixes.findLast(f=>f.t<=t-seconds*1000);if(!last||t-last.t>60000)return null;const a=spot(last.t),b=spot(t);return b&&{a:a.o,b:b.o,speed:apart(a.o,b.o)/Math.max(1,(b.t-a.t)/1000)}};
  const kind=j=>walk(j)?'walk':bus(j)?'bus':'train';
  const enter=(j,t,self,feed=[])=>{
-  leg=j;n={};first=0;near=1/0;saidHere=false;gapped=false;missed=false;auto=self;aboard=!self;ride=null;const list=kind(j)==='train'?Trip.railStops?.(legs[j]):null;rail=list?Trip.rail(legs[j],list,t):null;
+  leg=j;n={};first=0;kept=null;near=1/0;saidHere=false;gapped=false;missed=false;auto=self;aboard=!self;ride=null;const list=kind(j)==='train'?Trip.railStops?.(legs[j]):null;rail=list?Trip.rail(legs[j],list,t):null;
   if(bus(j)){ride=Trip.ride(legs[j],start.match?.(j)??null,feed[0]?.t??t);for(const f of feed)ride.fix(f.me,f.accuracy,f.t)}
  };
  const end=()=>ride&&(start.match?.(leg)?.list.at(-1).at??legs[leg].toPoint);
@@ -256,7 +259,14 @@ Trip.follow=(route,start)=>{
   if(to!==null&&hit('to'+to,true)>=3){left=null;enter(to,t,true,fixes.slice(-3))}
  }
  enter(leg,start.now,true);first=3;
+ // Carrying on with a trip after the phone shut the app: the same part, and nothing already passed is forgotten.
+ const was=start.back;
+ if(was&&legs[was.leg]){
+  enter(was.leg,start.now,was.auto);aboard=was.aboard;missed=was.missed;gapped=true;
+  if(was.rail)rail?.back(was.rail);if(was.ride&&ride){ride.back(was.ride,start.now);kept=was.ride}
+ }
  return{
+  save:()=>({leg,auto,aboard,missed,rail:rail?.save()??null,ride:ride?(kept?{...kept,...ride.save(),passed:Math.max(kept.passed,ride.save().passed)}:ride.save()):null}),
   get leg(){return leg},get ride(){return ride},get rail(){return rail},
   fix(me,accuracy,t){
    const before=leg;ride?.fix(me,accuracy,t);rail?.fix(me,accuracy,t);left?.ride.fix(me,accuracy,t);
@@ -276,7 +286,7 @@ Trip.follow=(route,start)=>{
    hold={o:fixes.at(-1)&&t-fixes.at(-1).t<15000?fixes.at(-1).o:null};
   },
   // LTA's stops can arrive after the ride has begun.
-  matched(t){if(ride&&!ride.matched&&start.match?.(leg)){const keep=[auto,aboard,missed];enter(leg,t,auto);[auto,aboard,missed]=keep}},
+  matched(t){if(ride&&!ride.matched&&start.match?.(leg)){const keep=[auto,aboard,missed],had=kept;enter(leg,t,auto);[auto,aboard,missed]=keep;if(had)ride.back(had,t)}},
   view(t){
    let v=ride?.view(t)??null;
    if(v?.state==='here')saidHere=true;
