@@ -188,19 +188,31 @@ Trip.rail=(leg,list,now)=>{
  const n=list.length-1,took=Math.max(60*n,(leg.arriveMs-leg.departMs)/1000||120*n),dwell=Math.min(30,took/(3*n)),drive=took-dwell*(n-1),total=list[n].along||1;
  // Seconds from leaving the first station until the train stops at each one.
  const arrive=list.map((s,k)=>k?drive*s.along/total+dwell*(k-1):0);
- let start=null,known=0,near=null;
- const at=(k,t)=>{start=t-arrive[k]*1000;known=k};
+ let start=null,known=0,near=null,self=false,signs=[];
+ const at=(k,t)=>{start=t-arrive[k]*1000;known=k;self=false;signs=[]};
  return{
-  list,at,save:()=>({start,known}),back(s){start=s.start;known=s.known},
+  list,at,
+  // Not on the train after all: back to waiting.
+  wait(){start=null;known=0;near=null;self=false;signs=[]},
+  save:()=>({start,known,self}),back(s){start=s.start;known=s.known;self=!!s.self},
   fix(me,accuracy,t){
    if(!(accuracy<=100))return;const o=M(me),k=list.findIndex((s,i)=>i>known&&apart(M(s.at),o)<=200);
+   // For a forgotten tap, the count can start by itself, but underground a phone can wrongly say you're stations away while you're still in the queue.
+   // So it takes two later stations, one after the other, or a sharp location at one for 15 seconds. Being back where you board starts it over.
+   if(start===null){
+    if(apart(M(list[0].at),o)<=200)signs=[];
+    if(k<1)return;
+    signs=[...signs.filter(s=>s.k<=k&&t-s.t<=6e5),{k,t,sharp:accuracy<=50}];
+    const here=signs.filter(s=>s.k===k&&s.sharp);
+    if(signs[0].k<k&&t-signs[0].t>=2e4||here.length>2&&t-here[0].t>=15e3){at(k,t);self=true}
+    return}
    // Two fixes in a row at the same station, so one stray fix can't move the count.
    if(k>0&&near===k){at(k,t);near=null}else near=k>0?k:null;
   },
   view(t){
    if(start===null)return{state:'board',stop:list[n].name,left:n,at:0};
    let k=known;while(k<n&&(t-start)/1000>=arrive[k+1])k++;
-   return{state:k===n?'here':k===n-1?'ready':'riding',stop:list[n].name,left:n-k,at:k,next:list[k+1]?.name}}};
+   return{state:k===n?'here':k===n-1?'ready':'riding',stop:list[n].name,left:n-k,at:k,next:list[k+1]?.name,self}}};
 };
 
 // ---- A whole trip: which part you're on, so the right panel shows without a tap. Speed comes from several fixes, never one.

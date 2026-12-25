@@ -36,7 +36,9 @@ Start trip|开始行程|Mula perjalanan|பயணத்தைத் தொடங
 End trip|结束行程|Tamatkan perjalanan|பயணத்தை முடி
 Guides you on foot, on the bus and on the train.|步行、乘巴士和乘地铁时为您引路。|Memandu anda semasa berjalan kaki, menaiki bas dan kereta api.|நடக்கும்போதும், பேருந்திலும், ரயிலிலும் உங்களுக்கு வழிகாட்டும்.
 Keep this screen open.|请保持屏幕开启。|Biarkan skrin ini terbuka.|இந்தத் திரையைத் திறந்தே வைத்திருங்கள்.
-My train is leaving|列车开了|Kereta api saya bertolak|என் ரயில் புறப்படுகிறது
+Doors closed, we’re moving|车门关了，列车开动了|Pintu tertutup, kami bergerak|கதவு மூடியது, ரயில் நகர்கிறது
+Started by itself, as your location shows you moving.|位置显示您在移动，已自动开始倒数。|Dimulakan sendiri kerana lokasi anda menunjukkan anda bergerak.|நீங்கள் நகர்வதை இருப்பிடம் காட்டுவதால் தானாகத் தொடங்கியது.
+Not on the train yet|还没上车|Belum naik kereta api|இன்னும் ரயிலில் ஏறவில்லை
 Stations on this ride|沿途车站|Stesen dalam perjalanan ini|இந்தப் பயணத்தின் நிலையங்கள்
 Zoom in|放大|Zum masuk|பெரிதாக்கு
 Zoom out|缩小|Zum keluar|சிறிதாக்கு
@@ -149,7 +151,8 @@ Get ready, {} is next|请准备，下一站是{1}|Bersedia, {1} seterusnya|த�
 Get off when the station sign says {}.|看到站牌写着{1}就下车。|Turun apabila papan tanda stesen tertulis {1}.|நிலையப் பலகையில் {1} என்று இருந்தால் இறங்குங்கள்.
 You should be there about now.|您应该差不多到了。|Anda sepatutnya sudah hampir tiba.|நீங்கள் இப்போது அங்கே வந்திருக்க வேண்டும்.
 Check the station sign.|请看站牌。|Semak papan tanda stesen.|நிலையப் பலகையைப் பாருங்கள்.
-Tap the button when your train leaves, and the stops count down.|列车开动时点一下按钮，就会开始倒数站数。|Ketik butang apabila kereta api bertolak, dan hentian akan dikira.|ரயில் புறப்படும்போது பொத்தானைத் தட்டுங்கள்; நிறுத்தங்கள் எண்ணப்படும்.
+Tap the button once your train moves off, not while you wait.|列车开动后再点按钮，等车时不要点。|Ketik butang selepas kereta api bergerak, bukan semasa menunggu.|ரயில் நகர்ந்த பிறகு பொத்தானைத் தட்டுங்கள்; காத்திருக்கும்போது வேண்டாம்.
+Then the stops count down.|之后就会开始倒数站数。|Kemudian hentian akan dikira.|பிறகு நிறுத்தங்கள் எண்ணப்படும்.
 Estimated from train times, as GPS is weak underground.|根据行车时间估算，因为地下定位信号弱。|Anggaran daripada masa kereta api, kerana GPS lemah di bawah tanah.|நிலத்தடியில் GPS பலவீனமாக இருப்பதால், ரயில் நேரத்தைக் கொண்ட மதிப்பீடு.
 Tap the station you’re at to correct it.|点一下您所在的车站即可更正。|Ketik stesen anda untuk membetulkannya.|சரிசெய்ய, நீங்கள் இருக்கும் நிலையத்தைத் தட்டுங்கள்.
 About here|大约在这里|Kira-kira di sini|ஏறக்குறைய இங்கே

@@ -74,3 +74,19 @@ test('changing trains goes straight to the next train, by location or by tap, an
   assert.notEqual(Trip.guide(CHANGE, EW, 'home').name, 'Bugis');
 });
 test('a trip that starts at a station begins with the train, not the first walk after it', () => assert.equal(Trip.follow({ legs: CHANGE.legs.slice(1) }, { now: 0 }).leg, 0));
+test('a stray location while queuing does not start the count, but really moving along the line does', () => {
+  const l = leg('Bugis', 'Stevens', 4, 9), list = Trip.railStops(l), fresh = () => Trip.rail(l, list, 0), [bugis, rochor, india] = list.map(s => s.at);
+  let r = fresh(); for (let i = 1; i < 30; i++) r.fix(india, 60, i * 5000); assert.equal(r.view(150000).state, 'board', 'a rough one, however long');
+  r = fresh(); r.fix(india, 20, 1000); r.fix(india, 20, 4000); r.fix(india, 20, 7000); assert.equal(r.view(7000).state, 'board', 'a sharp one, but short');
+  r = fresh(); for (let i = 1; i < 30; i++) r.fix(i % 3 ? india : bugis, 20, i * 5000); assert.equal(r.view(150000).state, 'board', 'jumping there and back');
+  r = fresh(); r.fix(india, 80, 1000); r.fix(rochor, 80, 40000); assert.equal(r.view(40000).state, 'board', 'the wrong way round');
+  r = fresh(); r.fix(rochor, 80, 1000); r.fix(india, 80, 100000); assert.equal(r.view(100000).left, 2); assert.ok(r.view(100000).self);
+  r = fresh(); for (let i = 0; i < 5; i++) r.fix(rochor, 20, 1000 + i * 5000); assert.equal(r.view(21000).left, 3);
+  r.at(1, 22000); assert.ok(!r.view(22000).self); r.fix(india, 60, 60000); r.fix(india, 60, 65000); assert.equal(r.view(65000).left, 2);
+});
+test('"Not on the train yet" goes back to waiting, and the next tap starts afresh', () => {
+  const l = leg('Bugis', 'Stevens', 4, 9), list = Trip.railStops(l), r = Trip.rail(l, list, 0);
+  r.at(0, 0); assert.notEqual(r.view(4 * 60000).left, 4); r.wait(); assert.equal(r.view(4 * 60000).state, 'board'); assert.equal(r.view(30 * 60000).state, 'board');
+  const kept = Trip.rail(l, list, 0); kept.back(JSON.parse(JSON.stringify(r.save()))); assert.equal(kept.view(1).state, 'board');
+  r.at(0, 30 * 60000); assert.equal(r.view(30 * 60000).left, 4);
+});

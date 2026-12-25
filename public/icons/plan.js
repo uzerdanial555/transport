@@ -722,19 +722,31 @@ Trip.rail=(leg,list,now)=>{
  const n=list.length-1,took=Math.max(60*n,(leg.arriveMs-leg.departMs)/1000||120*n),dwell=Math.min(30,took/(3*n)),drive=took-dwell*(n-1),total=list[n].along||1;
  // Seconds from leaving the first station until the train stops at each one.
  const arrive=list.map((s,k)=>k?drive*s.along/total+dwell*(k-1):0);
- let start=null,known=0,near=null;
- const at=(k,t)=>{start=t-arrive[k]*1000;known=k};
+ let start=null,known=0,near=null,self=false,signs=[];
+ const at=(k,t)=>{start=t-arrive[k]*1000;known=k;self=false;signs=[]};
  return{
-  list,at,save:()=>({start,known}),back(s){start=s.start;known=s.known},
+  list,at,
+  // Not on the train after all: back to waiting.
+  wait(){start=null;known=0;near=null;self=false;signs=[]},
+  save:()=>({start,known,self}),back(s){start=s.start;known=s.known;self=!!s.self},
   fix(me,accuracy,t){
    if(!(accuracy<=100))return;const o=M(me),k=list.findIndex((s,i)=>i>known&&apart(M(s.at),o)<=200);
+   // For a forgotten tap, the count can start by itself, but underground a phone can wrongly say you're stations away while you're still in the queue.
+   // So it takes two later stations, one after the other, or a sharp location at one for 15 seconds. Being back where you board starts it over.
+   if(start===null){
+    if(apart(M(list[0].at),o)<=200)signs=[];
+    if(k<1)return;
+    signs=[...signs.filter(s=>s.k<=k&&t-s.t<=6e5),{k,t,sharp:accuracy<=50}];
+    const here=signs.filter(s=>s.k===k&&s.sharp);
+    if(signs[0].k<k&&t-signs[0].t>=2e4||here.length>2&&t-here[0].t>=15e3){at(k,t);self=true}
+    return}
    // Two fixes in a row at the same station, so one stray fix can't move the count.
    if(k>0&&near===k){at(k,t);near=null}else near=k>0?k:null;
   },
   view(t){
    if(start===null)return{state:'board',stop:list[n].name,left:n,at:0};
    let k=known;while(k<n&&(t-start)/1000>=arrive[k+1])k++;
-   return{state:k===n?'here':k===n-1?'ready':'riding',stop:list[n].name,left:n-k,at:k,next:list[k+1]?.name}}};
+   return{state:k===n?'here':k===n-1?'ready':'riding',stop:list[n].name,left:n-k,at:k,next:list[k+1]?.name,self}}};
 };
 
 // ---- A whole trip: which part you're on, so the right panel shows without a tap. Speed comes from several fixes, never one.
@@ -1394,10 +1406,12 @@ const RAIL=(v,l,list,change)=>{const before=list.at(-2).name,after=list.length>2
 const STAY=c=>c.gates?'Tap out, then tap in again within 15 minutes.':'Stay inside the station. Don’t tap out.';
 // The stations as buttons: tap where you are and the count is put right.
 function railList(f,v){
- const box=$('raillist'),list=f?.list;box.hidden=$('railhint').hidden=!list;$('railgo').hidden=!list||v.state!=='board';if(!list){trip.rail=null;return}
- text('railhint',v.state==='board'?'Tap the button when your train leaves, and the stops count down.':'Estimated from train times, as GPS is weak underground. Tap the station you’re at to correct it.');
+ const box=$('raillist'),list=f?.list;box.hidden=$('railhint').hidden=!list;$('railgo').hidden=!list||v.state!=='board';$('railwait').hidden=!list||v.state==='board';if(!list){trip.rail=null;return}
+ text('railhint',v.state==='board'?'Tap the button once your train moves off, not while you wait. Then the stops count down.':(v.self?'Started by itself, as your location shows you moving. ':'')+'Estimated from train times, as GPS is weak underground. Tap the station you’re at to correct it.');
  const key=trip.leg+v.state+v.at;if(trip.rail===key)return;
- if(trip.railOf!==f){trip.railOf=f;box.replaceChildren(...list.map((s,k)=>el('li',{},el('button',{type:'button',onclick:()=>{trip?.f.rail?.at(k,Date.now());paint()}},el('span',{textContent:s.name}),el('b')))))}
+ if(trip.railOf!==f){trip.railOf=f;box.replaceChildren(...list.map((s,k)=>el('li',{},el('button',{type:'button',onclick:()=>{const f=trip?.f.rail;
+  // Tapping the station you board at, before the train has left, isn't a start.
+  if(k||trip.f.view(Date.now()).rail?.state!=='board')f?.at(k,Date.now());paint()}},el('span',{textContent:s.name}),el('b')))))}
  trip.rail=key;const last=list.length-1;
  [...box.children].forEach((li,k)=>{const b=li.firstChild,now=v.state!=='board'&&k===v.at;li.className=[k<v.at&&'past',now&&'now',k===last&&'yours'].filter(Boolean).join(' ');
   now?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current');b.lastChild.textContent=k===last?'Get off here':now?'About here':k===0&&v.state==='board'?'Board here':''});
@@ -1405,6 +1419,7 @@ function railList(f,v){
  const li=box.children[v.at];box.scrollTop=li.offsetTop-box.offsetTop-li.offsetHeight;
 }
 $('railgo').onclick=()=>{trip?.f.rail?.at(0,Date.now());paint()};
+$('railwait').onclick=()=>{trip?.f.rail?.wait();paint();$('railgo').focus({preventScroll:true})};
 const named=l=>l.vehicle==='BUS'?'Bus '+l.line:l.vehicle==='TRAIN'&&!/line/i.test(l.line)?`the ${l.line} Line`:l.line;
 const text=(id,s)=>{const t=Shell.t(s);if($(id).textContent!==t)$(id).textContent=t};
 function paint(){

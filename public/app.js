@@ -324,10 +324,12 @@ const RAIL=(v,l,list,change)=>{const before=list.at(-2).name,after=list.length>2
 const STAY=c=>c.gates?'Tap out, then tap in again within 15 minutes.':'Stay inside the station. Don’t tap out.';
 // The stations as buttons: tap where you are and the count is put right.
 function railList(f,v){
- const box=$('raillist'),list=f?.list;box.hidden=$('railhint').hidden=!list;$('railgo').hidden=!list||v.state!=='board';if(!list){trip.rail=null;return}
- text('railhint',v.state==='board'?'Tap the button when your train leaves, and the stops count down.':'Estimated from train times, as GPS is weak underground. Tap the station you’re at to correct it.');
+ const box=$('raillist'),list=f?.list;box.hidden=$('railhint').hidden=!list;$('railgo').hidden=!list||v.state!=='board';$('railwait').hidden=!list||v.state==='board';if(!list){trip.rail=null;return}
+ text('railhint',v.state==='board'?'Tap the button once your train moves off, not while you wait. Then the stops count down.':(v.self?'Started by itself, as your location shows you moving. ':'')+'Estimated from train times, as GPS is weak underground. Tap the station you’re at to correct it.');
  const key=trip.leg+v.state+v.at;if(trip.rail===key)return;
- if(trip.railOf!==f){trip.railOf=f;box.replaceChildren(...list.map((s,k)=>el('li',{},el('button',{type:'button',onclick:()=>{trip?.f.rail?.at(k,Date.now());paint()}},el('span',{textContent:s.name}),el('b')))))}
+ if(trip.railOf!==f){trip.railOf=f;box.replaceChildren(...list.map((s,k)=>el('li',{},el('button',{type:'button',onclick:()=>{const f=trip?.f.rail;
+  // Tapping the station you board at, before the train has left, isn't a start.
+  if(k||trip.f.view(Date.now()).rail?.state!=='board')f?.at(k,Date.now());paint()}},el('span',{textContent:s.name}),el('b')))))}
  trip.rail=key;const last=list.length-1;
  [...box.children].forEach((li,k)=>{const b=li.firstChild,now=v.state!=='board'&&k===v.at;li.className=[k<v.at&&'past',now&&'now',k===last&&'yours'].filter(Boolean).join(' ');
   now?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current');b.lastChild.textContent=k===last?'Get off here':now?'About here':k===0&&v.state==='board'?'Board here':''});
@@ -335,6 +337,7 @@ function railList(f,v){
  const li=box.children[v.at];box.scrollTop=li.offsetTop-box.offsetTop-li.offsetHeight;
 }
 $('railgo').onclick=()=>{trip?.f.rail?.at(0,Date.now());paint()};
+$('railwait').onclick=()=>{trip?.f.rail?.wait();paint();$('railgo').focus({preventScroll:true})};
 const named=l=>l.vehicle==='BUS'?'Bus '+l.line:l.vehicle==='TRAIN'&&!/line/i.test(l.line)?`the ${l.line} Line`:l.line;
 const text=(id,s)=>{const t=Shell.t(s);if($(id).textContent!==t)$(id).textContent=t};
 function paint(){
