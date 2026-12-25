@@ -77,8 +77,8 @@ test('start: the first walk, unless the fixes clearly put you on one other part'
 
 test('a tap on "I’m on Bus 53" counts at once', () => {
   const t = setup(4); t.fix([200, 900]);
-  const fresh = setup(4); fresh.fix(P[0]); assert.deepEqual(fresh.view().button, { kind: 'on', leg: 1 }); fresh.tap();
-  fresh.fix([200, 900]); fresh.stay(10); assert.ok(count(fresh.view()));
+  const fresh = setup(4); fresh.fix(P[0]); assert.deepEqual(fresh.view().button, { kind: 'at', leg: 1 }); fresh.tap();
+  fresh.fix([200, 900]); fresh.stay(10); assert.equal(count(fresh.view()), undefined); assert.deepEqual(fresh.view().button, { kind: 'board', leg: 1 }); fresh.tap(); assert.ok(count(fresh.view()));
 });
 test('walk to bus needs the stop, and goes back to walking if you head off elsewhere', () => seeds(50, seed => {
   const t = setup(seed); t.fix([100, 0]); t.stay(10); assert.equal(t.view().leg, 0);
@@ -130,12 +130,12 @@ test('for 90 s after getting off, "Still on" goes back to the ride as passed', (
   assert.deepEqual(t.view().button, { kind: 'still', leg: 1 });
   const v = t.tap(); assert.equal(v.leg, 1); assert.equal(v.ride.state, 'passed');
   const later = setup(3); later.fix(P[0]); board(later); rideTo(later, 2000); later.stay(16); later.go([330, 2000], 1.3);
-  assert.deepEqual(later.wait(100).button, { kind: 'on', leg: 3 });
+  assert.deepEqual(later.wait(100).button, { kind: 'at', leg: 3 });
 });
 
 test('a train with no fixes for 20 minutes, and fixes back at the far station', () => seeds(50, seed => {
-  // Taps: on the bus, off it, on the train.
-  const onTrain = () => { const t = setup(seed); t.fix(P[0]); t.tap(); t.tap(); t.tap(); assert.equal(t.view().leg, 3); return t; };
+  // Taps: at the stop, on the bus, off it, at the station.
+  const onTrain = () => { const t = setup(seed); t.fix(P[0]); t.tap(); t.tap(); t.tap(); t.tap(); assert.equal(t.view().leg, 3); return t; };
   const t = onTrain();
   t.lock(1200); t.fix([500, 5990]); t.stay(10); assert.equal(t.view().leg, 4, `seed ${seed}`);
   const still = onTrain(); still.fix(P[3]); still.stay(120); assert.equal(still.view().leg, 3, `seed ${seed}: at the boarding station`);
@@ -178,7 +178,7 @@ test('bus to bus with no walk between: the rider taps, and automatic switching w
   });
   // A tap wins over what the fixes say until you've moved on.
   const t = setup(5); t.fix(P[1]); t.stay(10); assert.equal(t.view().leg, 1);
-  assert.equal(t.tap().leg, 2); t.go([200, 60], 1.3, v => assert.equal(v.leg, 2)); t.stay(30, v => assert.equal(v.leg, 2));
+  assert.equal(t.tap().leg, 1); assert.equal(t.tap().leg, 2); t.go([200, 60], 1.3, v => assert.equal(v.leg, 2)); t.stay(30, v => assert.equal(v.leg, 2));
 });
 
 test('a weak fix switches nothing, and a lost ride shows no number', () => {
@@ -218,3 +218,14 @@ test('a train count carries on by the clock while the app was shut', async () =>
   const a = Trip.follow(route, { now: 0 }); a.rail.at(0, 0); const b = Trip.follow(route, { now: 6e5, back: JSON.parse(JSON.stringify(a.save())) });
   assert.deepEqual(b.view(6e5).rail, a.view(6e5).rail); assert.ok(b.view(6e5).rail.left < 7); assert.equal(b.view(3e6).rail.state, 'here');
 });
+
+test('"I got off" is only offered once you are on, never while you wait', () => seeds(50, seed => {
+  const t = setup(seed); t.fix(P[0]); board(t);
+  let v = t.view(); assert.equal(v.ride.state, 'waiting', `seed ${seed}`); assert.ok(v.waiting); assert.deepEqual(v.button, { kind: 'board', leg: 1 });
+  // No signal under the shelter: still waiting.
+  v = t.wait(40); assert.equal(v.ride.state, 'lost'); assert.ok(v.waiting); assert.equal(v.button.kind, 'board');
+  t.stay(10); v = t.tap(); assert.equal(v.leg, 1); assert.equal(v.ride.state, 'aboard'); assert.ok(!v.waiting); assert.equal(v.button.kind, 'off');
+  assert.equal(t.tap().leg, 2);
+  // Without a tap, moving at bus speed is enough.
+  const u = setup(seed); u.fix(P[0]); board(u); rideTo(u, 900); assert.ok(!u.view().waiting, `seed ${seed}`); assert.equal(u.view().button.kind, 'off');
+}));

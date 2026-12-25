@@ -298,7 +298,9 @@ Trip.follow=(route,start)=>{
   tap(t){
    const b=this.view(t).button;if(!b)return;
    if(b.kind==='still'){leg=left.leg;ride=left.ride;left=null;missed=true;auto=false;aboard=true;n={}}
-   else{left=null;enter(b.leg,t,false)}
+   else if(b.kind==='board')aboard=true;
+   // Being at the stop isn't being on the bus yet.
+   else{left=null;enter(b.leg,t,false);aboard=false}
    hold={o:fixes.at(-1)&&t-fixes.at(-1).t<15000?fixes.at(-1).o:null};
   },
   // LTA's stops can arrive after the ride has begun.
@@ -308,10 +310,13 @@ Trip.follow=(route,start)=>{
    if(v?.state==='here')saidHere=true;
    if(missed)v={...v,state:'passed'};
    // Until the phone has moved faster than walking, it may just be someone walking along the bus road, so no count.
-   else if(v&&auto&&!aboard&&(v.state==='riding'||v.state==='ready'))v={state:'boarding',stop:v.stop};
+   else if(v&&!aboard&&(v.state==='riding'||v.state==='ready'))v={state:'boarding',stop:v.stop};
+   else if(v&&aboard&&(v.state==='waiting'||v.state==='away'))v={state:'aboard',stop:v.stop};
+   // Still waiting: you can't get off yet, so the button says you're on. A train has its own button for that.
+   const train=rail?.view(t)??null,waiting=bus(leg)&&!aboard&&(!v||['finding','away','waiting','boarding','lost'].includes(v.state));
    const on=legs.findIndex((l,j)=>j>leg&&l.mode!=='WALK');
-   const button=!walk(leg)?(legs[leg+1]?{kind:'off',leg:leg+1}:null):left&&t-left.t<=90000?{kind:'still',leg:left.leg}:on>=0?{kind:'on',leg:on}:null;
-   return{leg,kind:kind(leg),ride:v,rail:rail?.view(t)??null,change:Trip.changeTo?.(legs,leg)??null,button};
+   const button=waiting?{kind:'board',leg}:train?.state==='board'?null:!walk(leg)?(legs[leg+1]?{kind:'off',leg:leg+1}:null):left&&t-left.t<=90000?{kind:'still',leg:left.leg}:on>=0?{kind:'at',leg:on}:null;
+   return{leg,kind:kind(leg),ride:v,rail:train,waiting,change:Trip.changeTo?.(legs,leg)??null,button};
   }};
 };
 }

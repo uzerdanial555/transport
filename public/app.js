@@ -111,9 +111,9 @@ async function getLive(){
  if(state!==s||s.sel!==sel)return;
  // A failed refresh keeps the last answer for two minutes; its times still count down.
  if(got.error&&s.live?.rides&&Date.now()-s.live.at<12e4)return;
- s.live=got;live();
+ s.live=got;live();if(trip)paint();
 }
-const canRefresh=()=>state&&(!document.hidden||notifyOn())&&Date.now()-state.now<20*6e4&&!['no_lta_key','lta_key_refused'].includes(state.live?.error);
+const canRefresh=()=>state&&(!document.hidden||notifyOn())&&(Date.now()-state.now<20*6e4||busWait())&&!['no_lta_key','lta_key_refused'].includes(state.live?.error);
 setInterval(()=>{if(canRefresh())getLive();else if(state)live();getNea()},30000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;getNea();if(canRefresh())getLive();if(Date.now()-trains.at>45e3)getAlerts()});
 
@@ -159,6 +159,8 @@ $('notify').onclick=async()=>{
  const reg=await navigator.serviceWorker.getRegistration();reg?.showNotification(Shell.t('Alerts are on'),{body:Shell.t('This is what an alert looks like.'),tag:'test',icon:'/icons/icon-192.png'}).catch(()=>{});
 };
 
+const busChip=(x,next)=>el('span',{className:'bus'+(next?' next':'')+(x.load?' '+x.load:''),textContent:(x.min?x.min+' min':'Arriving')+(x.text?', '+x.text:'')+(x.tracked?'':', timetable')});
+
 function live(){
  const r=state.list[state.sel],L=state.live,now=Date.now(),stale=L?.rides&&now-L.at>12e4;
  r.legs.forEach((l,i)=>{
@@ -169,7 +171,7 @@ function live(){
   const b=Trip.busTimes(r.legs,i,L.rides[i],now);
   if(b.state==='unknown'||b.state==='none'){box.replaceChildren(b.state==='none'?'LTA has no live estimate for this bus right now':'No live times for this stop');return}
   const late=Trip.lateBuses(r,L.rides,now).find(x=>x.leg===i);
-  box.replaceChildren(el('b',{textContent:'Live '}),...b.buses.map(x=>el('span',{className:'bus'+(x===b.pick?' next':'')+(x.load?' '+x.load:''),textContent:(x.min?x.min+' min':'Arriving')+(x.text?', '+x.text:'')+(x.tracked?'':', timetable')})),
+  box.replaceChildren(el('b',{textContent:'Live '}),...b.buses.map(x=>busChip(x,x===b.pick)),
    el('small',{textContent:[late&&`About ${late.min} min later than planned.`,{ok:'The outlined bus is the first you can catch.',missed:'These leave before you can walk there.',early:'You reach this stop after these buses. Check again closer to the time.'}[b.state],b.mixed&&'This stop has buses in both directions, so check the sign.','As of '+hm(L.at)+'.'].filter(Boolean).join(' ')}))});
  crowd(r);alerts();
 }
@@ -302,11 +304,23 @@ function onboard(){
 // ---- A trip: one tap, then the panel follows you from walking to the bus and the train. Where you are never leaves the phone.
 let trip=null;
 const walking=()=>trip?.kind==='walk';
+// Waiting for a bus on this trip, not yet riding it.
+const busWait=()=>!!trip&&trip.f.view(Date.now()).waiting;
+// How long until your bus comes, on the card you're looking at while you wait.
+function rideBus(i){
+ const box=$('ridebus'),L=state.live,now=Date.now();box.hidden=!busWait();if(box.hidden){trip.bus=null;return}
+ const b=L?.rides&&now-L.at<=12e4?Trip.busTimes(state.list[state.sel].legs,i,L.rides[i],now):null;
+ const none=!L?'Checking live bus times…':L.error?(LTA[L.error]?'No live bus times':'Live bus times aren’t available right now'):!b?'Live times are out of date.':b.state==='unknown'?'No live times for this stop':b.buses.length?'':'LTA has no live estimate for this bus right now';
+ const key=none||L.at+'|'+b.buses.map(x=>x.min).join();if(trip.bus===key)return;trip.bus=key;
+ if(none){box.replaceChildren(none);return}
+ box.replaceChildren(el('b',{textContent:'Live '}),...b.buses.map((x,k)=>busChip(x,!k)),el('small',{textContent:(b.mixed?'This stop has buses in both directions, so check the sign. ':'')+'As of '+hm(L.at)+'.'}));
+}
 const RIDE=(v,l)=>{const to=`Next: ${v.next}. Get off at ${v.stop}.`;return{
  finding:['Finding where you are…',''],
  away:['Go to your bus stop first',`The count starts when you’re at ${l.from}.`],
  waiting:['Waiting for your bus',`Board Bus ${l.line} at ${l.from}.`],
  boarding:['Waiting for your bus',`Board Bus ${l.line} at ${l.from}. The count starts once it’s moving.`],
+ aboard:[`You’re on Bus ${l.line}`,`Get off at ${v.stop}. The count starts once it’s moving.`],
  riding:[`${plural(v.left,'stop')} to go`,to],
  ready:[`Get ready, ${v.left} stops to go`,to],
  bell:['Press the bell now',`Next stop is yours: ${v.stop}.`],
@@ -349,9 +363,11 @@ const text=(id,s)=>{const t=Shell.t(s);if($(id).textContent!==t)$(id).textConten
 function paint(){
  if(!trip)return;
  const legs=state.list[state.sel].legs,v=trip.f.view(Date.now()),l=legs[v.leg],switched=trip.leg!==undefined&&trip.leg!==v.leg,walk=v.kind==='walk';
- if(trip.leg!==v.leg){trip.leg=v.leg;trip.kind=v.kind;trip.said=null;map.face(walk?facing:null);if(!walk){map.path(null);map.aim(null)}}
+ if(trip.leg!==v.leg){trip.leg=v.leg;trip.kind=v.kind;trip.said=null;map.face(walk?facing:null);if(!walk){map.path(null);map.aim(null)}
+  // Fresh bus times when you get to the stop.
+  if(busWait()&&canRefresh()&&!(Date.now()-state.live?.at<3e4))getLive()}
  // The correction button, naming the ride.
- const b=v.button,fix=b?b.kind==='off'?'I got off':(b.kind==='still'?'Still on ':'I’m on ')+named(legs[b.leg]):'';
+ const b=v.button,fix=b?b.kind==='off'?'I got off':b.kind==='at'?legs[b.leg].vehicle==='BUS'?'I’m at the bus stop':'I’m at the station':(b.kind==='still'?'Still on ':'I’m on ')+named(legs[b.leg]):'';
  for(const id of['wayfix','ridefix']){text(id,fix);$(id).hidden=!b}
  // The panel you're leaving is hidden only after the new one is written, so a screen reader hears the change once.
  let big,small='';
@@ -365,7 +381,7 @@ function paint(){
   $('ridesign').hidden=!sign;$('ridestay').hidden=!stay;text('ridesign',sign);text('ridestay',stay);
   if(sign){$('ridesign').style.background=col(l);$('ridesign').style.color=ink(l)}
   trip.extra=[stay,sign&&sign+'.',eta].filter(Boolean).join(' ')+' ';
-  text('rideway',big);text('ridenote',small);railList(trip.f.rail,v.rail);
+  text('rideway',big);text('ridenote',small);rideBus(v.leg);railList(trip.f.rail,v.rail);
   const choices=r?.choices??[],key=choices.map(c=>c.number+c.stop).join('|');trip.choices=choices;
   if(trip.key!==key){trip.key=key;$('ridepick').replaceChildren(...choices.map((c,k)=>el('button',{type:'button',onclick:()=>{trip.f.ride?.pick(trip.choices[k].along);paint()},
     textContent:choices.filter(x=>x.stop===c.stop).length>1?`${c.stop}, ${c.number} of ${state.match[v.leg].list.length-1} stops in`:c.stop})))}

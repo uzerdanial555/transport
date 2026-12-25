@@ -159,6 +159,9 @@ Then the stops count down.|之后就会开始倒数站数。|Kemudian hentian ak
 Estimated from train times, as GPS is weak underground.|根据行车时间估算，因为地下定位信号弱。|Anggaran daripada masa kereta api, kerana GPS lemah di bawah tanah.|நிலத்தடியில் GPS பலவீனமாக இருப்பதால், ரயில் நேரத்தைக் கொண்ட மதிப்பீடு.
 Tap the station you’re at to correct it.|点一下您所在的车站即可更正。|Ketik stesen anda untuk membetulkannya.|சரிசெய்ய, நீங்கள் இருக்கும் நிலையத்தைத் தட்டுங்கள்.
 About here|大约在这里|Kira-kira di sini|ஏறக்குறைய இங்கே
+I’m at the bus stop|我到巴士站了|Saya di perhentian bas|நான் பேருந்து நிறுத்தத்தில் இருக்கிறேன்
+I’m at the station|我到车站了|Saya di stesen|நான் நிலையத்தில் இருக்கிறேன்
+You’re on {}|您在{1}上|Anda dalam {1}|நீங்கள் {1} இல் இருக்கிறீர்கள்
 I got off|我下车了|Saya sudah turun|நான் இறங்கிவிட்டேன்
 Still on {}|还在{1}上|Masih dalam {1}|இன்னும் {1} இல்
 I’m on {}|我上了{1}|Saya dalam {1}|நான் {1} இல் இருக்கிறேன்

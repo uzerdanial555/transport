@@ -67,7 +67,7 @@ test('changing trains goes straight to the next train, by location or by tap, an
   for (let i = 0; i < 4; i++) f.fix(TAMP, 10, t += 3000); assert.equal(f.leg, 1); assert.equal(f.view(t).change, null);
   f.rail.at(0, t); t += 25 * 60000; const seen = new Set(); for (let i = 0; i < 8; i++) { f.fix(EW, 20, t += 3000); seen.add(f.view(t).kind); }
   assert.deepEqual([...seen], ['train']); assert.equal(f.leg, 3); assert.deepEqual(f.view(t).change, { station: 'Bugis', gates: false }); assert.equal(f.view(t).rail.state, 'board');
-  const g = Trip.follow(CHANGE, { now: 0 }); g.tap(1000); assert.equal(g.leg, 1); g.tap(2000); assert.equal(g.leg, 3); g.tap(3000); assert.equal(g.leg, 4); assert.equal(g.view(3000).kind, 'walk');
+  const g = Trip.follow(CHANGE, { now: 0 }); g.tap(1000); assert.equal(g.leg, 1); g.tap(1500); assert.equal(g.leg, 1); g.rail.at(0, 1500); g.tap(2000); assert.equal(g.leg, 3); g.rail.at(0, 2500); g.tap(3000); assert.equal(g.leg, 4); assert.equal(g.view(3000).kind, 'walk');
   // A trip saved by the last version, on the walk that is no longer shown.
   assert.equal(Trip.follow(CHANGE, { now: 0, back: { leg: 2, auto: true, aboard: false, missed: false, rail: null, ride: null } }).leg, 3);
   // Standing in the station, the street guide looks at the walks that are really outdoors.
@@ -101,4 +101,8 @@ test('the time you reach your station follows the count, and moves when you corr
   assert.equal(Math.round(r.takes), 540); assert.equal(r.view(0).reach, undefined);
   r.at(0, 1000); assert.equal(Math.round(r.view(2000).reach / 1000), 541); assert.equal(r.view(200000).reach, r.view(2000).reach);
   const before = r.view(2000).reach; r.at(1, 400000); assert.ok(r.view(400000).reach > before && r.view(400000).reach < 400000 + 540000);
+});
+test('waiting for a train has no "I got off" button until it leaves', () => {
+  const f = Trip.follow(CHANGE, { now: 0 }); f.tap(1000); assert.equal(f.view(1000).rail.state, 'board'); assert.equal(f.view(1000).button, null);
+  f.rail.at(0, 2000); assert.equal(f.view(3000).button.kind, 'off'); f.rail.wait(); assert.equal(f.view(4000).button, null);
 });
