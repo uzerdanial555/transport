@@ -663,6 +663,8 @@ footer #language,footer .langs{grid-column:1/-1}
 .cols+.facts{margin:24px 0 0}
 footer+.note{margin:20px 0 0;padding-top:14px;border-top:1px solid var(--rule);font-size:.875rem;line-height:1.5}
 .guide #rideeta{margin:0 0 6px;font-weight:700;color:inherit}
-.opt .crowd,.opt[aria-pressed=true] .crowd{font-weight:700;color:var(--ink)}
+.opt{grid-template-areas:'lines time' 'about crowd'}
+.opt .line{grid-area:lines}.opt b{grid-area:time;text-align:right}.opt small{grid-area:about}
+.opt .crowd{grid-area:crowd;justify-self:end;align-self:start;max-width:8.5rem;font-size:1rem;font-weight:700;line-height:1.3;color:var(--ink)}
 #ridebus{margin:8px 0 0}
 #ridebus .next{font-size:1.125rem}

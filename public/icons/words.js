@@ -349,6 +349,10 @@ Try again, or search for a stop.|请再试，或查找车站。|Cuba lagi, atau 
 You seem to be outside Singapore, so type a place instead.|您似乎不在新加坡，请输入地点。|Anda nampaknya di luar Singapura, jadi taip tempat.|நீங்கள் சிங்கப்பூருக்கு வெளியே இருப்பதாகத் தெரிகிறது; இடத்தைத் தட்டச்சு செய்யுங்கள்.
 Something went wrong.|出了点问题。|Ada masalah berlaku.|ஏதோ தவறு நேர்ந்தது.
 Checking crowds…|正在查询拥挤程度…|Menyemak kesesakan…|கூட்டத்தைச் சரிபார்க்கிறது…
+Crowded|拥挤|Sesak|கூட்டம் அதிகம்
+Peak hour|高峰时段|Waktu puncak|உச்ச நேரம்
+Quite busy|人较多|Agak sibuk|மிதமான கூட்டம்
+Off-peak|非高峰|Luar puncak|உச்ச நேரம் அல்ல
 Crowded on this trip|这趟行程拥挤|Sesak dalam perjalanan ini|இந்தப் பயணத்தில் கூட்டம் அதிகம்
 Peak hour. Likely crowded.|高峰时段，可能拥挤。|Waktu puncak. Mungkin sesak.|உச்ச நேரம். கூட்டமாக இருக்கலாம்.
 Moderately busy|人流中等|Agak sibuk|மிதமான கூட்டம்

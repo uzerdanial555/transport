@@ -53,3 +53,8 @@ test('the wordings of a ride and the walking directions are all translated', () 
   said.push('I’m at the bus stop', 'I’m at the station', 'I’m on Bus 15', 'Towards Tuas Link', 'Change at Bugis', ...app.match(/const STAY=.*/)[0].match(/'[^']+'/g).map(x => x.slice(1, -1)));
   for (const s of said.filter(x => x && x !== 'Bugis')) for (const lang of ['zh', 'ta']) assert.doesNotMatch(to(lang, s).replace(/Simei|Expo|Bugis|Tuas Link|GPS/g, ''), /[A-Za-z]{2}/, s);
 });
+test('the short crowd labels are translated and cover every level', () => {
+  const BUSY = new Function(read('app.js').match(/const BUSY=.*/)[0] + 'return BUSY')();
+  assert.deepEqual(Object.keys(BUSY).sort(), ['h', 'l', 'likely', 'm', 'off', 'part']);
+  for (const [t] of Object.values(BUSY)) for (const lang of ['zh', 'ms', 'ta']) assert.notEqual(to(lang, t), t, t);
+});

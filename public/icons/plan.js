@@ -1206,10 +1206,20 @@ async function getLive(){
  if(state!==s||s.sel!==sel)return;
  // A failed refresh keeps the last answer for two minutes; its times still count down.
  if(got.error&&s.live?.rides&&Date.now()-s.live.at<12e4)return;
- s.live=got;live();if(trip)paint();
+ s.live=got;if(got.rides)(s.seen??={})[sel]=got;live();if(trip)paint();
+}
+// Crowds for the routes you haven't chosen, so they can be compared. Looked up together, at most every five minutes, as LTA's levels change slowly.
+async function getCrowds(){
+ const s=state;if(!s||trip||s.counting||Date.now()-(s.counted??0)<3e5)return;
+ const want=[],where=[];
+ s.list.forEach((r,i)=>{if(i!==s.sel)for(const w of Trip.liveAsk(r)){let k=want.findIndex(x=>JSON.stringify(x)===JSON.stringify(w.ask));if(k<0)k=want.push(w.ask)-1;where.push([i,w.leg,k])}});
+ if(!want.length)return;s.counting=true;const rides=[];
+ try{for(let k=0;k<want.length;k+=8)rides.push(...(await ask('/api/live',{rides:want.slice(k,k+8)})).rides)}catch{}
+ s.counting=false;s.counted=Date.now();const got={};if(rides.length)for(const[i,leg,k]of where)((got[i]??={at:s.counted,rides:{}}).rides)[leg]=rides[k]??null;
+ s.seen={...s.seen,...got};if(state===s)labels();
 }
 const canRefresh=()=>state&&(!document.hidden||notifyOn())&&(Date.now()-state.now<20*6e4||busWait())&&!['no_lta_key','lta_key_refused'].includes(state.live?.error);
-setInterval(()=>{if(canRefresh())getLive();else if(state)live();getNea()},30000);
+setInterval(()=>{if(canRefresh()){getLive();getCrowds()}else if(state)live();getNea()},30000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;getNea();if(canRefresh())getLive();if(Date.now()-trains.at>45e3)getAlerts()});
 
 // ---- Alerts: train disruptions, checked every minute, and late buses on the chosen trip.
@@ -1285,7 +1295,7 @@ async function search(){
   const list=[r.top,r.fastest,...r.others].filter(Boolean);
   state={from,to:nice(to),toRaw:to,now,list,fastest:r.fastest,sel:0,wx:null,live:null,asking:null,boxes:[]};
   store.set('recent',[from,to].filter(x=>!isHome(x)&&!isMe(x)&&!fav(x)&&x!==store.get('home','')).concat(store.get('recent',[])).filter((x,i,a)=>a.indexOf(x)===i).slice(0,12));chips();
-  say('');$('out').hidden=false;render();busy(false);getLive();
+  say('');$('out').hidden=false;render();busy(false);getLive();getCrowds();
   const pts=list[0].legs.flatMap(l=>l.points),s=state;
   const ends=pts.length?[{name:'start',point:pts[0]},{name:'destination',point:pts.at(-1)}]:[];
   reading('wind',breeze).then(d=>{if(state===s){s.breeze=d;rain()}});
@@ -1331,13 +1341,24 @@ function render(){
  onboard();live();rain();draw();if(trip){map.follow(true);$('centre').hidden=true;paint()}
 }
 
+// A short word for how crowded each route is, on the right of its card. The colours are the ones used for buses.
+const BUSY={h:['Crowded','LSD'],likely:['Peak hour','SDA'],m:['Quite busy','SDA'],l:['Not crowded','SEA'],part:['Off-peak',''],off:['Off-peak','']};
+function labels(){
+ const now=Date.now(),L=state.live;
+ state.list.forEach((r,i)=>{
+  const b=$('opts').children[i],had=state.seen?.[i],mine=i===state.sel&&L?.rides&&now-L.at<=12e4?L.rides:had&&now-had.at<6e5?had.rides:null;if(!b)return;
+  // Nothing until the first answer, so a guess isn't shown and then changed.
+  const c=Trip.crowd(r,mine??null,now),wait=!mine&&Trip.liveAsk(r).length&&(i===state.sel?!L:!state.counted);if(!c.rows.length||wait)return;
+  let p=b.querySelector('.crowd');if(!p)b.children[1].after(p=el('span'));
+  const[t,k]=BUSY[c.level];p.className='crowd bus '+k;if(p.dataset.t!==t){p.dataset.t=t;p.textContent=t}});
+}
+
 function crowd(r){
- // The headline also goes on the chosen route's card, as crowds are looked up for that route only.
- const line=t=>{const b=$('opts').children[state.sel];if(!b)return;let p=b.querySelector('.crowd');if(!p)b.append(p=el('small',{className:'crowd'}));if(p.textContent!==Shell.t(t))p.textContent=t};
+ labels();
  const box=$('peak'),L=state.live,now=Date.now(),fresh=L?.rides&&now-L.at<=12e4,c=Trip.crowd(r,fresh?L.rides:null,now);box.hidden=!c.rows.length;
- if(!L&&Trip.liveAsk(r).length){box.classList.remove('busy');box.replaceChildren(el('h2',{textContent:'Checking crowds…'}));line('Checking crowds…');return}
+ if(!L&&Trip.liveAsk(r).length){box.classList.remove('busy');box.replaceChildren(el('h2',{textContent:'Checking crowds…'}));return}
  box.classList.toggle('busy',c.level==='h'||c.level==='likely');
- const head={h:'Crowded on this trip',likely:'Peak hour. Likely crowded.',m:'Moderately busy',l:'Not crowded',part:'Not crowded where LTA has data',off:'Outside usual peak hours'}[c.level];if(c.rows.length)line(head);
+ const head={h:'Crowded on this trip',likely:'Peak hour. Likely crowded.',m:'Moderately busy',l:'Not crowded',part:'Not crowded where LTA has data',off:'Outside usual peak hours'}[c.level];
  const word=x=>x.source==='usual'?(x.level?'usual peak time':'no LTA data, outside usual peak'):{l:'not crowded',m:'moderate',h:'crowded'}[x.level]+(x.source==='live'?', live':', LTA forecast');
  const busy=c.rows.filter((x,i,a)=>x.busy&&a.findIndex(y=>y.place===x.place&&y.name===x.name)===i);
  box.replaceChildren(el('h2',{textContent:head}),
@@ -1685,7 +1706,7 @@ const KEEP=2*36e5;
 function keepTab(){
  const s=state,r=s?.list[s.sel],now=Date.now();
  const all={at:now,from:$('from').value,to:$('to').value,going:trip&&s?trip.f.save():null,until:r?trip?r.arriveMs+36e5:Math.max(s.now+12e5,r.arriveMs):0,
-  trip:s&&{...s,fastest:s.list.indexOf(s.fastest),boxes:[],suns:[],onboard:[],match:{},asking:null,live:null}};
+  trip:s&&{...s,fastest:s.list.indexOf(s.fastest),boxes:[],suns:[],onboard:[],match:{},asking:null,counting:false,live:null}};
  store.set('tab',all);
 }
 const kept=()=>{const t=store.get('tab',null);return t&&Date.now()-t.at<KEEP||t?.until>Date.now()?t:null};
