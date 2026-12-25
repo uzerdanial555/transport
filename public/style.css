@@ -659,3 +659,6 @@ footer #language,footer .langs{grid-column:1/-1}
 @media(min-width:640px){#firstlang,main>.langs,footer .langs{grid-template-columns:repeat(4,minmax(0,9rem))}footer .langs{order:9;flex-basis:100%}}
 #editchips{flex:none}
 .times small{overflow-wrap:anywhere}
+/* Routes, map and steps come first; weather and crowds follow, and where the information comes from is the last thing on the page. */
+.cols+.facts{margin:24px 0 0}
+footer+.note{margin:20px 0 0;padding-top:14px;border-top:1px solid var(--rule);font-size:.875rem;line-height:1.5}
