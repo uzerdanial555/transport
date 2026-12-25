@@ -14,6 +14,15 @@ const plain=s=>String(s??'').toLowerCase().replace(/\(.*?\)/g,'').replace(/\b(mr
 const metres=(a,b)=>Math.hypot((a[0]-b[0])*110574,(a[1]-b[1])*111290);
 // The open station closest to a position: {name: 'Somerset MRT', metres}.
 Trip.nearStation=(at,now)=>Trip.stations(now).reduce((best,s,i)=>{const d=metres(AT[i],at);return !best||d<best.metres?{name:s.label,metres:d}:best},null);
+// Interchanges where changing lines means going out through the gates and in again (Ministry of Transport, May 2026). Everywhere else you stay inside.
+const GATES=['newton','tampines','bukitpanjang'];
+// Changing from one train to another at the same station, to ride j: {station, gates}. Null when it isn't that.
+Trip.changeTo=(legs,j)=>{
+ const next=legs[j],before=legs[j-1]?.mode==='WALK'?legs[j-2]:legs[j-1];
+ if(next?.vehicle!=='TRAIN'||before?.vehicle!=='TRAIN'||!plain(next.from)||plain(before.to)!==plain(next.from))return null;
+ return{station:next.from,gates:GATES.includes(plain(next.from))}};
+// Whether part i is only the walk between two platforms of one station.
+Trip.insideWalk=(legs,i)=>legs[i]?.mode==='WALK'&&!!Trip.changeTo(legs,i+1);
 // Every station of a train ride, from where you board to where you get off: [{name, at, along}], or null when it isn't certain.
 Trip.railStops=leg=>{
  if(leg?.vehicle!=='TRAIN')return null;

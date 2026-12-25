@@ -69,7 +69,7 @@ Trip.streetMap=(box,svg,canvas,onStatus,onDrag,onTap)=>{
   svg.replaceChildren();const S=(t,a,txt)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt)e.textContent=txt;svg.append(e)};
   if(!view){S('text',{x:16,y:32},'No map for this route');return}
   const o={fill:'none','stroke-linecap':'round','stroke-linejoin':'round'};
-  for(const l of route.legs){if(l.points.length<2)continue;const points=l.points.map(p=>X(P(p)).map(n=>n.toFixed(1)).join()).join(' ');
+  for(const[i,l]of route.legs.entries()){if(l.points.length<2||Trip.insideWalk(route.legs,i))continue;const points=l.points.map(p=>X(P(p)).map(n=>n.toFixed(1)).join()).join(' ');
    if(l.mode==='WALK'){S('polyline',{points,...o,style:'stroke:var(--bg)','stroke-width':7});S('polyline',{points,...o,style:'stroke:var(--ink)','stroke-width':4,'stroke-dasharray':'1 7'})}
    else{S('polyline',{points,...o,style:'stroke:var(--ink)','stroke-width':9});S('polyline',{points,...o,stroke:l.color||'#5b5f66','stroke-width':6})}}
   const used=[],named=new Set(),inside=(x,y)=>x>=0&&x<=W&&y>=0&&y<=H;

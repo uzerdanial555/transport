@@ -201,7 +201,8 @@ async function search(){
 
 const lum=h=>{const c=[1,3,5].map(i=>{const v=parseInt(h.slice(i,i+2),16)/255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*c[0]+.7152*c[1]+.0722*c[2]};
 const col=l=>l.color||'#5b5f66';
-const pill=l=>{const p=el('span',{className:'pill',textContent:(l.vehicle==='BUS'?'Bus ':'')+l.line});p.style.background=col(l);p.style.color=lum(col(l))>.18?'#000':'#fff';return p};
+const ink=l=>lum(col(l))>.18?'#000':'#fff';
+const pill=l=>{const p=el('span',{className:'pill',textContent:(l.vehicle==='BUS'?'Bus ':'')+l.line});p.style.background=col(l);p.style.color=ink(l);return p};
 const rides=r=>r.legs.filter(l=>l.mode==='TRANSIT');
 
 function render(){
@@ -216,8 +217,9 @@ function render(){
  const rows=r.legs.map((l,i)=>{
   const walk=l.mode==='WALK',at=walk?t:l.departMs;t=walk?t+l.seconds*1000:l.arriveMs;
   const next=r.legs[i+1],box=el('div');
-  if(walk)box.append(el('strong',{textContent:'Walk '+mins(l.seconds)}),el('p',{textContent:'to '+(next?next.from:to)}),...(l.turns?.length>1?[el('details',{},el('summary',{textContent:'Turns'}),el('ol',{},...l.turns.map(x=>el('li',{textContent:x.text}))))]:[]));
-  else box.append(el('span',{className:'line'},pill(l),el('strong',{textContent:l.from})),el('p',{textContent:`Towards ${l.headsign||l.lineName}. ${plural(l.stops,'stop')}, ${mins(l.seconds)}.`}),el('p',{textContent:`Get off at ${l.to}, ${hm(l.arriveMs)}`}));
+  if(Trip.insideWalk(r.legs,i))box.append(el('strong',{textContent:'Change at '+next.from}),el('p',{textContent:STAY(Trip.changeTo(r.legs,i+1))}));
+  else if(walk)box.append(el('strong',{textContent:'Walk '+mins(l.seconds)}),el('p',{textContent:'to '+(next?next.from:to)}),...(l.turns?.length>1?[el('details',{},el('summary',{textContent:'Turns'}),el('ol',{},...l.turns.map(x=>el('li',{textContent:x.text}))))]:[]));
+  else box.append(el('span',{className:'line'},pill(l),el('strong',{textContent:l.from})),el('p',{className:'towards',textContent:`Towards ${l.headsign||l.lineName}`}),el('p',{textContent:`${plural(l.stops,'stop')}, ${mins(l.seconds)}.`}),el('p',{textContent:`Get off at ${l.to}, ${hm(l.arriveMs)}`}));
   if(!walk)box.append(state.suns[i]=el('p',{className:'sun'}));
   if(l.vehicle==='BUS'){box.append(state.boxes[i]=el('p',{className:'live'}));
    if(l.toPoint){const info=el('div',{className:'onboard'});state.onboard[i]=info;box.append(info)}}
@@ -314,11 +316,12 @@ const RIDE=(v,l)=>{const to=`Next: ${v.next}. Get off at ${v.stop}.`;return{
  far:[`About ${far(v.metres??0)} to go`,`Get off at ${v.stop}.`],
  soon:['Press the bell soon',`Get off at ${v.stop}.`]}[v.state]};
 // On a train. The count is worked out from the train's times, so it always says "about" and sends you to the station sign.
-const RAIL=(v,l,list)=>{const before=list.at(-2).name,after=list.length>2?`Yours is the station after ${before}.`:'It’s the next station.';return{
- board:[`Get off at ${v.stop}`,`${plural(v.left,'stop')} from ${l.from}${l.headsign?', train towards '+l.headsign:''}. ${after}`],
+const RAIL=(v,l,list,change)=>{const before=list.at(-2).name,after=list.length>2?`Yours is the station after ${before}.`:'It’s the next station.';return{
+ board:[`${change?'Change to':'Take'} ${named(l)}`,list.length>2?`Next station: ${list[1].name}. Get off at ${v.stop}, ${plural(v.left,'stop')}.`:`Get off at the next station, ${v.stop}.`],
  riding:[`About ${plural(v.left,'stop')} to go`,`Next should be ${v.next}. Get off at ${v.stop}. ${after}`],
  ready:[`Get ready, ${v.stop} is next`,'Get off when the station sign says '+v.stop+'.'],
  here:[`Get off at ${v.stop}`,'You should be there about now. Check the station sign.']}[v.state]};
+const STAY=c=>c.gates?'Tap out, then tap in again within 15 minutes.':'Stay inside the station. Don’t tap out.';
 // The stations as buttons: tap where you are and the count is put right.
 function railList(f,v){
  const box=$('raillist'),list=f?.list;box.hidden=$('railhint').hidden=!list;$('railgo').hidden=!list||v.state!=='board';if(!list){trip.rail=null;return}
@@ -345,8 +348,13 @@ function paint(){
  let big,small='';
  if(walk){guide();big=$('way').textContent}
  else{
-  const r=v.ride;[big,small]=trip.denied?['Location is off',trip.denied]:r?RIDE(r,l):v.rail?RAIL(v.rail,l,trip.f.rail.list):[`Take ${named(l).replace(/^the /,'')} to ${l.to}`,`No live position on trains. Get off at ${l.to}.`];
-  if(trip.denied&&v.rail)[big,small]=RAIL(v.rail,l,trip.f.rail.list);
+  const r=v.ride;[big,small]=trip.denied?['Location is off',trip.denied]:r?RIDE(r,l):v.rail?RAIL(v.rail,l,trip.f.rail.list,v.change):[`${v.change?'Change to':'Take'} ${named(l)}`,`No live position on trains. Get off at ${l.to}.`];
+  if(trip.denied&&v.rail)[big,small]=RAIL(v.rail,l,trip.f.rail.list,v.change);
+  // The way the train is going, in its line's colour, like the signs over the platform.
+  const sign=v.kind==='train'&&l.headsign?'Towards '+l.headsign:'',stay=v.change&&(!v.rail||v.rail.state==='board')?STAY(v.change):'';
+  $('ridesign').hidden=!sign;$('ridestay').hidden=!stay;text('ridesign',sign);text('ridestay',stay);
+  if(sign){$('ridesign').style.background=col(l);$('ridesign').style.color=ink(l)}
+  trip.extra=[stay,sign&&sign+'.'].filter(Boolean).join(' ')+' ';
   text('rideway',big);text('ridenote',small);railList(trip.f.rail,v.rail);
   const choices=r?.choices??[],key=choices.map(c=>c.number+c.stop).join('|');trip.choices=choices;
   if(trip.key!==key){trip.key=key;$('ridepick').replaceChildren(...choices.map((c,k)=>el('button',{type:'button',onclick:()=>{trip.f.ride?.pick(trip.choices[k].along);paint()},
@@ -355,7 +363,7 @@ function paint(){
  $('ride').classList.toggle('bell',!walk&&(v.ride?.state==='bell'||['ready','here'].includes(v.rail?.state)));$('guide').hidden=!walk;$('ride').hidden=walk;
  // Spoken at a switch and when the ride's state or count changes, not on every location fix.
  const said=walk?'walk':v.ride?v.ride.state+(v.ride.left??''):v.rail?v.rail.state+v.rail.left:v.kind;
- if(trip.said!==said){trip.said=said;keepTab();$('ridesay').textContent=!walk||switched?big+'. '+small:''}
+ if(trip.said!==said){trip.said=said;keepTab();$('ridesay').textContent=!walk||switched?big+'. '+(walk?'':trip.extra??'')+small:''}
 }
 const wake=async()=>{const mine=trip,lock=await navigator.wakeLock?.request('screen').catch(()=>null);if(trip&&trip===mine){trip.awake?.release().catch(()=>{});trip.awake=lock}else lock?.release().catch(()=>{})};
 // `back` is a trip that was under way when the phone shut the app.

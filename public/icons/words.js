@@ -88,6 +88,16 @@ Walk {}|步行{1}|Jalan kaki {1}|{1} நடை
 to {}|到{1}|ke {1}|{1} செல்ல
 Turns|转弯指示|Arah belokan|திருப்பங்கள்
 Towards {}.|往{1}方向。|Menuju ke {1}.|{1} நோக்கி.
+Towards {}|往{1}方向|Menuju ke {1}|{1} நோக்கி
+Take {}|乘{1}|Naik {1}|{1} இல் ஏறுங்கள்
+Change to {}|换乘{1}|Tukar ke {1}|{1} க்கு மாறுங்கள்
+Change at {}|在{1}换乘|Tukar di {1}|{1} இல் மாறுங்கள்
+Next station: {}.|下一站：{1}。|Stesen seterusnya: {1}.|அடுத்த நிலையம்: {1}.
+Get off at {}, {n} stop(s).|在{1}下车，共{2}站。|Turun di {1}, {2} hentian.|{1} இல் இறங்குங்கள், {2} நிறுத்தங்கள்.
+Get off at the next station, {}.|在下一站{1}下车。|Turun di stesen seterusnya, {1}.|அடுத்த நிலையமான {1} இல் இறங்குங்கள்.
+Stay inside the station.|留在站内。|Kekal di dalam stesen.|நிலையத்திற்குள்ளேயே இருங்கள்.
+Don’t tap out.|不要刷卡出站。|Jangan ketik keluar.|வெளியேற அட்டையைத் தட்டாதீர்கள்.
+Tap out, then tap in again within 15 minutes.|请刷卡出站，并在15分钟内再刷卡进站。|Ketik keluar, kemudian ketik masuk semula dalam masa 15 minit.|அட்டையைத் தட்டி வெளியேறி, 15 நிமிடங்களுக்குள் மீண்டும் தட்டி உள்ளே செல்லுங்கள்.
 {n} stop(s), {}.|{1}站，{2}。|{1} hentian, {2}.|{1} நிறுத்தங்கள், {2}.
 Get off at {}, {h}|{2}在{1}下车|Turun di {1}, {2}|{1} இல் இறங்குங்கள், {2}
 Get off at {}|在{1}下车|Turun di {1}|{1} இல் இறங்குங்கள்
@@ -130,12 +140,9 @@ Can’t tell where you are on this route|无法确定您在路线上的位置|Ti
 {}, {n} of {n} stops in|{1}，第{2}站，共{3}站|{1}, hentian {2} daripada {3}|{1}, {3} இல் {2} ஆவது நிறுத்தம்
 About {} to go|大约还有{1}|Kira-kira {1} lagi|இன்னும் சுமார் {1}
 Press the bell soon|快要按铃了|Tekan loceng sebentar lagi|விரைவில் மணியை அழுத்துங்கள்
-Take {} to {}|乘{1}到{2}|Naik {1} ke {2}|{1} மூலம் {2} செல்லுங்கள்
 No live position on trains.|列车上没有实时位置。|Tiada kedudukan langsung dalam kereta api.|ரயிலில் நேரடி இருப்பிடம் இல்லை.
 Yours is the station after {}.|{1}的下一站就是您的站。|Stesen anda selepas {1}.|{1} க்கு அடுத்த நிலையம் உங்களுடையது.
 It’s the next station.|就是下一站。|Ia stesen seterusnya.|அது அடுத்த நிலையம்.
-{n} stop(s) from {}, train towards {}.|从{2}起{1}站，乘往{3}的列车。|{1} hentian dari {2}, kereta api ke {3}.|{2} இலிருந்து {1} நிறுத்தங்கள், {3} நோக்கிச் செல்லும் ரயில்.
-{n} stop(s) from {}.|从{2}起{1}站。|{1} hentian dari {2}.|{2} இலிருந்து {1} நிறுத்தங்கள்.
 About {n} stop(s) to go|大约还有{1}站|Kira-kira {1} hentian lagi|இன்னும் சுமார் {1} நிறுத்தங்கள்
 Next should be {}.|下一站应该是{1}。|Seterusnya sepatutnya {1}.|அடுத்தது {1} ஆக இருக்க வேண்டும்.
 Get ready, {} is next|请准备，下一站是{1}|Bersedia, {1} seterusnya|தயாராகுங்கள், அடுத்தது {1}

@@ -336,6 +336,15 @@ const plain=s=>String(s??'').toLowerCase().replace(/\(.*?\)/g,'').replace(/\b(mr
 const metres=(a,b)=>Math.hypot((a[0]-b[0])*110574,(a[1]-b[1])*111290);
 // The open station closest to a position: {name: 'Somerset MRT', metres}.
 Trip.nearStation=(at,now)=>Trip.stations(now).reduce((best,s,i)=>{const d=metres(AT[i],at);return !best||d<best.metres?{name:s.label,metres:d}:best},null);
+// Interchanges where changing lines means going out through the gates and in again (Ministry of Transport, May 2026). Everywhere else you stay inside.
+const GATES=['newton','tampines','bukitpanjang'];
+// Changing from one train to another at the same station, to ride j: {station, gates}. Null when it isn't that.
+Trip.changeTo=(legs,j)=>{
+ const next=legs[j],before=legs[j-1]?.mode==='WALK'?legs[j-2]:legs[j-1];
+ if(next?.vehicle!=='TRAIN'||before?.vehicle!=='TRAIN'||!plain(next.from)||plain(before.to)!==plain(next.from))return null;
+ return{station:next.from,gates:GATES.includes(plain(next.from))}};
+// Whether part i is only the walk between two platforms of one station.
+Trip.insideWalk=(legs,i)=>legs[i]?.mode==='WALK'&&!!Trip.changeTo(legs,i+1);
 // Every station of a train ride, from where you board to where you get off: [{name, at, along}], or null when it isn't certain.
 Trip.railStops=leg=>{
  if(leg?.vehicle!=='TRAIN')return null;
@@ -543,7 +552,7 @@ Trip.compassWord=d=>['north','north-east','east','south-east','south','south-wes
 Trip.guide=(route,me,to)=>{
  const o=M(me);let best=null;
  route.legs.forEach((leg,i)=>{
-  if(leg.mode!=='WALK'||leg.points.length<2)return;
+  if(leg.mode!=='WALK'||leg.points.length<2||Trip.insideWalk?.(route.legs,i))return;
   const q=leg.points.map(M),cum=[0];for(let j=1;j<q.length;j++)cum.push(cum[j-1]+Math.hypot(q[j][0]-q[j-1][0],q[j][1]-q[j-1][1]));
   for(let j=1;j<q.length;j++){const[x,y]=q[j-1],dx=q[j][0]-x,dy=q[j][1]-y,len=dx*dx+dy*dy,t=len?Math.max(0,Math.min(1,((o[0]-x)*dx+(o[1]-y)*dy)/len)):0,off=Math.hypot(x+t*dx-o[0],y+t*dy-o[1]);
    if(!best||off<best.off-.01)best={leg,i,off,cum,along:cum[j-1]+t*(cum[j]-cum[j-1])}}});
@@ -733,7 +742,7 @@ Trip.follow=(route,start)=>{
  const legs=route.legs,walk=i=>legs[i]?.mode==='WALK',bus=i=>legs[i]?.vehicle==='BUS';
  const lines=legs.map(l=>track(l.points?.length>1?l.points:[l.fromPoint,l.toPoint].filter(Boolean)));
  const off=(j,o)=>lines[j].near(o).reduce((a,x)=>Math.min(a,x.d),1/0),gap=(p,o)=>p?apart(M(p),o):1/0;
- let leg=Math.max(0,legs.findIndex(l=>l.mode==='WALK'));
+ let leg=0;
  // fixes: the last minute of good ones. n: how many in a row have met each rule.
  let ride=null,rail=null,auto=false,aboard=false,saidHere=false,near=1/0,gapped=false,heard=start.now,fixes=[],n={},first=0,hold=null,left=null,missed=false,kept=null;
  const hit=(k,yes)=>n[k]=yes?(n[k]||0)+1:0;
@@ -742,6 +751,8 @@ Trip.follow=(route,start)=>{
  const moved=(t,seconds)=>{const last=fixes.findLast(f=>f.t<=t-seconds*1000);if(!last||t-last.t>60000)return null;const a=spot(last.t),b=spot(t);return b&&{a:a.o,b:b.o,speed:apart(a.o,b.o)/Math.max(1,(b.t-a.t)/1000)}};
  const kind=j=>walk(j)?'walk':bus(j)?'bus':'train';
  const enter=(j,t,self,feed=[])=>{
+  // Between two platforms of one station there is nothing to follow outdoors, so the next train's panel shows straight away.
+  if(Trip.insideWalk?.(legs,j))j++;
   leg=j;n={};first=0;kept=null;near=1/0;saidHere=false;gapped=false;missed=false;auto=self;aboard=!self;ride=null;const list=kind(j)==='train'?Trip.railStops?.(legs[j]):null;rail=list?Trip.rail(legs[j],list,t):null;
   if(bus(j)){ride=Trip.ride(legs[j],start.match?.(j)??null,feed[0]?.t??t);for(const f of feed)ride.fix(f.me,f.accuracy,f.t)}
  };
@@ -820,7 +831,7 @@ Trip.follow=(route,start)=>{
    else if(v&&auto&&!aboard&&(v.state==='riding'||v.state==='ready'))v={state:'boarding',stop:v.stop};
    const on=legs.findIndex((l,j)=>j>leg&&l.mode!=='WALK');
    const button=!walk(leg)?(legs[leg+1]?{kind:'off',leg:leg+1}:null):left&&t-left.t<=90000?{kind:'still',leg:left.leg}:on>=0?{kind:'on',leg:on}:null;
-   return{leg,kind:kind(leg),ride:v,rail:rail?.view(t)??null,button};
+   return{leg,kind:kind(leg),ride:v,rail:rail?.view(t)??null,change:Trip.changeTo?.(legs,leg)??null,button};
   }};
 };
 }
@@ -1007,7 +1018,7 @@ Trip.streetMap=(box,svg,canvas,onStatus,onDrag,onTap)=>{
   svg.replaceChildren();const S=(t,a,txt)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt)e.textContent=txt;svg.append(e)};
   if(!view){S('text',{x:16,y:32},'No map for this route');return}
   const o={fill:'none','stroke-linecap':'round','stroke-linejoin':'round'};
-  for(const l of route.legs){if(l.points.length<2)continue;const points=l.points.map(p=>X(P(p)).map(n=>n.toFixed(1)).join()).join(' ');
+  for(const[i,l]of route.legs.entries()){if(l.points.length<2||Trip.insideWalk(route.legs,i))continue;const points=l.points.map(p=>X(P(p)).map(n=>n.toFixed(1)).join()).join(' ');
    if(l.mode==='WALK'){S('polyline',{points,...o,style:'stroke:var(--bg)','stroke-width':7});S('polyline',{points,...o,style:'stroke:var(--ink)','stroke-width':4,'stroke-dasharray':'1 7'})}
    else{S('polyline',{points,...o,style:'stroke:var(--ink)','stroke-width':9});S('polyline',{points,...o,stroke:l.color||'#5b5f66','stroke-width':6})}}
   const used=[],named=new Set(),inside=(x,y)=>x>=0&&x<=W&&y>=0&&y<=H;
@@ -1260,7 +1271,8 @@ async function search(){
 
 const lum=h=>{const c=[1,3,5].map(i=>{const v=parseInt(h.slice(i,i+2),16)/255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*c[0]+.7152*c[1]+.0722*c[2]};
 const col=l=>l.color||'#5b5f66';
-const pill=l=>{const p=el('span',{className:'pill',textContent:(l.vehicle==='BUS'?'Bus ':'')+l.line});p.style.background=col(l);p.style.color=lum(col(l))>.18?'#000':'#fff';return p};
+const ink=l=>lum(col(l))>.18?'#000':'#fff';
+const pill=l=>{const p=el('span',{className:'pill',textContent:(l.vehicle==='BUS'?'Bus ':'')+l.line});p.style.background=col(l);p.style.color=ink(l);return p};
 const rides=r=>r.legs.filter(l=>l.mode==='TRANSIT');
 
 function render(){
@@ -1275,8 +1287,9 @@ function render(){
  const rows=r.legs.map((l,i)=>{
   const walk=l.mode==='WALK',at=walk?t:l.departMs;t=walk?t+l.seconds*1000:l.arriveMs;
   const next=r.legs[i+1],box=el('div');
-  if(walk)box.append(el('strong',{textContent:'Walk '+mins(l.seconds)}),el('p',{textContent:'to '+(next?next.from:to)}),...(l.turns?.length>1?[el('details',{},el('summary',{textContent:'Turns'}),el('ol',{},...l.turns.map(x=>el('li',{textContent:x.text}))))]:[]));
-  else box.append(el('span',{className:'line'},pill(l),el('strong',{textContent:l.from})),el('p',{textContent:`Towards ${l.headsign||l.lineName}. ${plural(l.stops,'stop')}, ${mins(l.seconds)}.`}),el('p',{textContent:`Get off at ${l.to}, ${hm(l.arriveMs)}`}));
+  if(Trip.insideWalk(r.legs,i))box.append(el('strong',{textContent:'Change at '+next.from}),el('p',{textContent:STAY(Trip.changeTo(r.legs,i+1))}));
+  else if(walk)box.append(el('strong',{textContent:'Walk '+mins(l.seconds)}),el('p',{textContent:'to '+(next?next.from:to)}),...(l.turns?.length>1?[el('details',{},el('summary',{textContent:'Turns'}),el('ol',{},...l.turns.map(x=>el('li',{textContent:x.text}))))]:[]));
+  else box.append(el('span',{className:'line'},pill(l),el('strong',{textContent:l.from})),el('p',{className:'towards',textContent:`Towards ${l.headsign||l.lineName}`}),el('p',{textContent:`${plural(l.stops,'stop')}, ${mins(l.seconds)}.`}),el('p',{textContent:`Get off at ${l.to}, ${hm(l.arriveMs)}`}));
   if(!walk)box.append(state.suns[i]=el('p',{className:'sun'}));
   if(l.vehicle==='BUS'){box.append(state.boxes[i]=el('p',{className:'live'}));
    if(l.toPoint){const info=el('div',{className:'onboard'});state.onboard[i]=info;box.append(info)}}
@@ -1373,11 +1386,12 @@ const RIDE=(v,l)=>{const to=`Next: ${v.next}. Get off at ${v.stop}.`;return{
  far:[`About ${far(v.metres??0)} to go`,`Get off at ${v.stop}.`],
  soon:['Press the bell soon',`Get off at ${v.stop}.`]}[v.state]};
 // On a train. The count is worked out from the train's times, so it always says "about" and sends you to the station sign.
-const RAIL=(v,l,list)=>{const before=list.at(-2).name,after=list.length>2?`Yours is the station after ${before}.`:'It’s the next station.';return{
- board:[`Get off at ${v.stop}`,`${plural(v.left,'stop')} from ${l.from}${l.headsign?', train towards '+l.headsign:''}. ${after}`],
+const RAIL=(v,l,list,change)=>{const before=list.at(-2).name,after=list.length>2?`Yours is the station after ${before}.`:'It’s the next station.';return{
+ board:[`${change?'Change to':'Take'} ${named(l)}`,list.length>2?`Next station: ${list[1].name}. Get off at ${v.stop}, ${plural(v.left,'stop')}.`:`Get off at the next station, ${v.stop}.`],
  riding:[`About ${plural(v.left,'stop')} to go`,`Next should be ${v.next}. Get off at ${v.stop}. ${after}`],
  ready:[`Get ready, ${v.stop} is next`,'Get off when the station sign says '+v.stop+'.'],
  here:[`Get off at ${v.stop}`,'You should be there about now. Check the station sign.']}[v.state]};
+const STAY=c=>c.gates?'Tap out, then tap in again within 15 minutes.':'Stay inside the station. Don’t tap out.';
 // The stations as buttons: tap where you are and the count is put right.
 function railList(f,v){
  const box=$('raillist'),list=f?.list;box.hidden=$('railhint').hidden=!list;$('railgo').hidden=!list||v.state!=='board';if(!list){trip.rail=null;return}
@@ -1404,8 +1418,13 @@ function paint(){
  let big,small='';
  if(walk){guide();big=$('way').textContent}
  else{
-  const r=v.ride;[big,small]=trip.denied?['Location is off',trip.denied]:r?RIDE(r,l):v.rail?RAIL(v.rail,l,trip.f.rail.list):[`Take ${named(l).replace(/^the /,'')} to ${l.to}`,`No live position on trains. Get off at ${l.to}.`];
-  if(trip.denied&&v.rail)[big,small]=RAIL(v.rail,l,trip.f.rail.list);
+  const r=v.ride;[big,small]=trip.denied?['Location is off',trip.denied]:r?RIDE(r,l):v.rail?RAIL(v.rail,l,trip.f.rail.list,v.change):[`${v.change?'Change to':'Take'} ${named(l)}`,`No live position on trains. Get off at ${l.to}.`];
+  if(trip.denied&&v.rail)[big,small]=RAIL(v.rail,l,trip.f.rail.list,v.change);
+  // The way the train is going, in its line's colour, like the signs over the platform.
+  const sign=v.kind==='train'&&l.headsign?'Towards '+l.headsign:'',stay=v.change&&(!v.rail||v.rail.state==='board')?STAY(v.change):'';
+  $('ridesign').hidden=!sign;$('ridestay').hidden=!stay;text('ridesign',sign);text('ridestay',stay);
+  if(sign){$('ridesign').style.background=col(l);$('ridesign').style.color=ink(l)}
+  trip.extra=[stay,sign&&sign+'.'].filter(Boolean).join(' ')+' ';
   text('rideway',big);text('ridenote',small);railList(trip.f.rail,v.rail);
   const choices=r?.choices??[],key=choices.map(c=>c.number+c.stop).join('|');trip.choices=choices;
   if(trip.key!==key){trip.key=key;$('ridepick').replaceChildren(...choices.map((c,k)=>el('button',{type:'button',onclick:()=>{trip.f.ride?.pick(trip.choices[k].along);paint()},
@@ -1414,7 +1433,7 @@ function paint(){
  $('ride').classList.toggle('bell',!walk&&(v.ride?.state==='bell'||['ready','here'].includes(v.rail?.state)));$('guide').hidden=!walk;$('ride').hidden=walk;
  // Spoken at a switch and when the ride's state or count changes, not on every location fix.
  const said=walk?'walk':v.ride?v.ride.state+(v.ride.left??''):v.rail?v.rail.state+v.rail.left:v.kind;
- if(trip.said!==said){trip.said=said;keepTab();$('ridesay').textContent=!walk||switched?big+'. '+small:''}
+ if(trip.said!==said){trip.said=said;keepTab();$('ridesay').textContent=!walk||switched?big+'. '+(walk?'':trip.extra??'')+small:''}
 }
 const wake=async()=>{const mine=trip,lock=await navigator.wakeLock?.request('screen').catch(()=>null);if(trip&&trip===mine){trip.awake?.release().catch(()=>{});trip.awake=lock}else lock?.release().catch(()=>{})};
 // `back` is a trip that was under way when the phone shut the app.

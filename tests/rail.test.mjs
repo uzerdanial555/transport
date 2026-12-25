@@ -49,3 +49,28 @@ test('a whole trip shows the train count and moves on to the walk at the end', (
   f.rail.at(0, 2000); assert.equal(f.view(3000).rail.left, 3); assert.equal(f.view(7 * 60000).rail.state, 'here');
   f.tap(7 * 60000); assert.equal(f.view(7 * 60000).kind, 'walk'); assert.equal(f.view(7 * 60000).rail, null);
 });
+
+// ---- Changing trains.
+const T = (line, from, to, headsign, a, b, stops = 0) => ({ mode: 'TRANSIT', vehicle: 'TRAIN', line, from, to, headsign, stops, points: [a, b], fromPoint: a, toPoint: b, departMs: 0, arriveMs: 6e5 }), W = (...points) => ({ mode: 'WALK', points, turns: [], seconds: 120 });
+const TAMP = [1.3532, 103.9453], EW = [1.3009, 103.8561], DT = [1.2995, 103.8575], STEV = [1.3201, 103.8259], HOME = [1.3560, 103.9400], END = [1.3205, 103.8280];
+const CHANGE = { legs: [W(HOME, TAMP), T('EW', 'Tampines', 'Bugis', 'Tuas Link', TAMP, EW, 10), W(EW, DT), T('DT', 'Bugis', 'Stevens', 'Bukit Panjang', DT, STEV, 4), W(STEV, END)] };
+test('a change at one station is told from a walk between two, and only three stations need a tap out', () => {
+  assert.deepEqual(Trip.changeTo(CHANGE.legs, 3), { station: 'Bugis', gates: false }); assert.ok(Trip.insideWalk(CHANGE.legs, 2));
+  for (const i of [0, 4]) assert.ok(!Trip.insideWalk(CHANGE.legs, i)); assert.equal(Trip.changeTo(CHANGE.legs, 1), null);
+  const at = (a, b) => Trip.changeTo([T('A', 'X', a, '', EW, EW), W(EW, DT), T('B', b, 'Y', '', DT, STEV)], 2);
+  for (const s of ['Newton', 'Tampines', 'Bukit Panjang']) assert.equal(at(s, s + ' MRT Station').gates, true, s);
+  for (const s of ['Bishan', 'Little India', 'Woodlands', 'Outram Park']) assert.equal(at(s, s).gates, false, s);
+  assert.equal(at('Bencoolen', 'Bras Basah'), null); assert.equal(Trip.changeTo([T('A', 'X', 'Bugis', '', EW, EW), W(EW, DT), { ...T('15', 'Bugis', 'Y', '', DT, STEV), vehicle: 'BUS' }], 2), null);
+});
+test('changing trains goes straight to the next train, by location or by tap, and never points along the street', () => {
+  const f = Trip.follow(CHANGE, { now: 0 }); let t = 0; assert.equal(f.view(t).kind, 'walk');
+  for (let i = 0; i < 4; i++) f.fix(TAMP, 10, t += 3000); assert.equal(f.leg, 1); assert.equal(f.view(t).change, null);
+  f.rail.at(0, t); t += 25 * 60000; const seen = new Set(); for (let i = 0; i < 8; i++) { f.fix(EW, 20, t += 3000); seen.add(f.view(t).kind); }
+  assert.deepEqual([...seen], ['train']); assert.equal(f.leg, 3); assert.deepEqual(f.view(t).change, { station: 'Bugis', gates: false }); assert.equal(f.view(t).rail.state, 'board');
+  const g = Trip.follow(CHANGE, { now: 0 }); g.tap(1000); assert.equal(g.leg, 1); g.tap(2000); assert.equal(g.leg, 3); g.tap(3000); assert.equal(g.leg, 4); assert.equal(g.view(3000).kind, 'walk');
+  // A trip saved by the last version, on the walk that is no longer shown.
+  assert.equal(Trip.follow(CHANGE, { now: 0, back: { leg: 2, auto: true, aboard: false, missed: false, rail: null, ride: null } }).leg, 3);
+  // Standing in the station, the street guide looks at the walks that are really outdoors.
+  assert.notEqual(Trip.guide(CHANGE, EW, 'home').name, 'Bugis');
+});
+test('a trip that starts at a station begins with the train, not the first walk after it', () => assert.equal(Trip.follow({ legs: CHANGE.legs.slice(1) }, { now: 0 }).leg, 0));

@@ -18,7 +18,7 @@ Trip.compassWord=d=>['north','north-east','east','south-east','south','south-wes
 Trip.guide=(route,me,to)=>{
  const o=M(me);let best=null;
  route.legs.forEach((leg,i)=>{
-  if(leg.mode!=='WALK'||leg.points.length<2)return;
+  if(leg.mode!=='WALK'||leg.points.length<2||Trip.insideWalk?.(route.legs,i))return;
   const q=leg.points.map(M),cum=[0];for(let j=1;j<q.length;j++)cum.push(cum[j-1]+Math.hypot(q[j][0]-q[j-1][0],q[j][1]-q[j-1][1]));
   for(let j=1;j<q.length;j++){const[x,y]=q[j-1],dx=q[j][0]-x,dy=q[j][1]-y,len=dx*dx+dy*dy,t=len?Math.max(0,Math.min(1,((o[0]-x)*dx+(o[1]-y)*dy)/len)):0,off=Math.hypot(x+t*dx-o[0],y+t*dy-o[1]);
    if(!best||off<best.off-.01)best={leg,i,off,cum,along:cum[j-1]+t*(cum[j]-cum[j-1])}}});
@@ -208,7 +208,7 @@ Trip.follow=(route,start)=>{
  const legs=route.legs,walk=i=>legs[i]?.mode==='WALK',bus=i=>legs[i]?.vehicle==='BUS';
  const lines=legs.map(l=>track(l.points?.length>1?l.points:[l.fromPoint,l.toPoint].filter(Boolean)));
  const off=(j,o)=>lines[j].near(o).reduce((a,x)=>Math.min(a,x.d),1/0),gap=(p,o)=>p?apart(M(p),o):1/0;
- let leg=Math.max(0,legs.findIndex(l=>l.mode==='WALK'));
+ let leg=0;
  // fixes: the last minute of good ones. n: how many in a row have met each rule.
  let ride=null,rail=null,auto=false,aboard=false,saidHere=false,near=1/0,gapped=false,heard=start.now,fixes=[],n={},first=0,hold=null,left=null,missed=false,kept=null;
  const hit=(k,yes)=>n[k]=yes?(n[k]||0)+1:0;
@@ -217,6 +217,8 @@ Trip.follow=(route,start)=>{
  const moved=(t,seconds)=>{const last=fixes.findLast(f=>f.t<=t-seconds*1000);if(!last||t-last.t>60000)return null;const a=spot(last.t),b=spot(t);return b&&{a:a.o,b:b.o,speed:apart(a.o,b.o)/Math.max(1,(b.t-a.t)/1000)}};
  const kind=j=>walk(j)?'walk':bus(j)?'bus':'train';
  const enter=(j,t,self,feed=[])=>{
+  // Between two platforms of one station there is nothing to follow outdoors, so the next train's panel shows straight away.
+  if(Trip.insideWalk?.(legs,j))j++;
   leg=j;n={};first=0;kept=null;near=1/0;saidHere=false;gapped=false;missed=false;auto=self;aboard=!self;ride=null;const list=kind(j)==='train'?Trip.railStops?.(legs[j]):null;rail=list?Trip.rail(legs[j],list,t):null;
   if(bus(j)){ride=Trip.ride(legs[j],start.match?.(j)??null,feed[0]?.t??t);for(const f of feed)ride.fix(f.me,f.accuracy,f.t)}
  };
@@ -295,7 +297,7 @@ Trip.follow=(route,start)=>{
    else if(v&&auto&&!aboard&&(v.state==='riding'||v.state==='ready'))v={state:'boarding',stop:v.stop};
    const on=legs.findIndex((l,j)=>j>leg&&l.mode!=='WALK');
    const button=!walk(leg)?(legs[leg+1]?{kind:'off',leg:leg+1}:null):left&&t-left.t<=90000?{kind:'still',leg:left.leg}:on>=0?{kind:'on',leg:on}:null;
-   return{leg,kind:kind(leg),ride:v,rail:rail?.view(t)??null,button};
+   return{leg,kind:kind(leg),ride:v,rail:rail?.view(t)??null,change:Trip.changeTo?.(legs,leg)??null,button};
   }};
 };
 }

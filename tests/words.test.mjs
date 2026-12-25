@@ -43,9 +43,10 @@ test('no station name is mistaken for a word', async () => {
 });
 test('the wordings of a ride and the walking directions are all translated', () => {
   const app = read('app.js'), hm = () => '08:30', plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, far = () => '350 m';
-  const ride = new Function('plural', 'hm', 'far', app.match(/const RIDE=[^]*?\[v\.state\]\};/)[0] + app.match(/const RAIL=[^]*?\[v\.state\]\};/)[0] + 'return{RIDE,RAIL}')(plural, hm, far);
+  const ride = new Function('plural', 'hm', 'far', 'named', app.match(/const RIDE=[^]*?\[v\.state\]\};/)[0] + app.match(/const RAIL=[^]*?\[v\.state\]\};/)[0] + 'return{RIDE,RAIL}')(plural, hm, far, l => `the ${l.line} Line`);
   const l = { from: 'Simei', line: '15', headsign: 'Tuas Link' }, list = [{ name: 'Simei' }, { name: 'Expo' }, { name: 'Bugis' }], said = [];
   for (const state of ['finding', 'away', 'waiting', 'boarding', 'riding', 'ready', 'bell', 'here', 'passed', 'lost', 'off', 'unsure', 'far', 'soon']) said.push(...ride.RIDE({ state, left: 2, next: 'Expo', stop: 'Bugis', seen: { name: 'Expo', at: 0 } }, l));
-  for (const state of ['board', 'riding', 'ready', 'here']) said.push(...ride.RAIL({ state, left: 2, next: 'Expo', stop: 'Bugis' }, l, list), ...ride.RAIL({ state, left: 1, next: 'Bugis', stop: 'Bugis' }, { ...l, headsign: '' }, list.slice(1)));
+  for (const state of ['board', 'riding', 'ready', 'here']) said.push(...ride.RAIL({ state, left: 2, next: 'Expo', stop: 'Bugis' }, l, list), ...ride.RAIL({ state, left: 2, next: 'Expo', stop: 'Bugis' }, l, list, { gates: true }), ...ride.RAIL({ state, left: 1, next: 'Bugis', stop: 'Bugis' }, { ...l, headsign: '' }, list.slice(1)));
+  said.push('Towards Tuas Link', 'Change at Bugis', ...app.match(/const STAY=.*/)[0].match(/'[^']+'/g).map(x => x.slice(1, -1)));
   for (const s of said.filter(x => x && x !== 'Bugis')) for (const lang of ['zh', 'ta']) assert.doesNotMatch(to(lang, s).replace(/Simei|Expo|Bugis|Tuas Link|GPS/g, ''), /[A-Za-z]{2}/, s);
 });

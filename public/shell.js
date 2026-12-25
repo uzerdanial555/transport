@@ -27,7 +27,8 @@ globalThis.Shell={
  let chosen=null;try{chosen=localStorage.getItem('trip.lang')}catch{}
  if(!Object.hasOwn(LANGS,chosen??''))chosen=null;
  const use=l=>{Shell.lang=l;document.documentElement.lang=LANGS[l][1]};
- const load=()=>{const s=el('script',{src:'/icons/words.js'});s.onerror=()=>{s.remove();use('en')};document.head.append(s)};
+ // Loaded once only: a second copy would take the words already swapped for the original English.
+ let coming=null;const load=()=>{if(coming)return;coming=el('script',{src:'/icons/words.js'});coming.onerror=()=>{coming.remove();coming=null;use('en')};document.head.append(coming)};
  const change=l=>{try{localStorage.setItem('trip.lang',l)}catch{}use(l);if(Shell.translate)Shell.translate();else if(l!=='en')load()};
  // Every language is written in its own letters, and is never translated itself.
  const row=after=>{const g=el('div',{className:'langs',translate:false});g.setAttribute('role','group');g.setAttribute('aria-label','Language, 语言, Bahasa, மொழி');
