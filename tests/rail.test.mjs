@@ -90,3 +90,9 @@ test('"Not on the train yet" goes back to waiting, and the next tap starts afres
   const kept = Trip.rail(l, list, 0); kept.back(JSON.parse(JSON.stringify(r.save()))); assert.equal(kept.view(1).state, 'board');
   r.at(0, 30 * 60000); assert.equal(r.view(30 * 60000).left, 4);
 });
+test('the direction is the end of the line on the signs, also after a line has grown', () => {
+  const eve = Date.parse('2026-12-25T19:00:00+08:00'), day = Date.parse('2026-12-26T06:00:00+08:00'), to = (line, headsign, now, vehicle = 'TRAIN') => Trip.towards({ line, headsign, vehicle }, now);
+  for (const line of ['TE', 'TE Line', 'Thomson-East Coast Line']) assert.equal(to(line, 'Bayshore', eve), 'Sungei Bedok', line);
+  assert.equal(to('TE', 'Bayshore MRT Station', eve), 'Sungei Bedok'); assert.equal(to('DT', 'Expo', eve), 'Expo'); assert.equal(to('DT', 'Expo', day), 'Sungei Bedok');
+  assert.equal(to('TE', 'Woodlands North', day), 'Woodlands North'); assert.equal(to('DT', 'Bukit Panjang', day), 'Bukit Panjang'); assert.equal(to('EW', 'Expo', day), 'Expo'); assert.equal(to('14', 'Bayshore', day, 'BUS'), 'Bayshore'); assert.equal(to('TE', '', day), '');
+});

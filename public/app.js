@@ -219,7 +219,7 @@ function render(){
   const next=r.legs[i+1],box=el('div');
   if(Trip.insideWalk(r.legs,i))box.append(el('strong',{textContent:'Change at '+next.from}),el('p',{textContent:STAY(Trip.changeTo(r.legs,i+1))}));
   else if(walk)box.append(el('strong',{textContent:'Walk '+mins(l.seconds)}),el('p',{textContent:'to '+(next?next.from:to)}),...(l.turns?.length>1?[el('details',{},el('summary',{textContent:'Turns'}),el('ol',{},...l.turns.map(x=>el('li',{textContent:x.text}))))]:[]));
-  else box.append(el('span',{className:'line'},pill(l),el('strong',{textContent:l.from})),el('p',{className:'towards',textContent:`Towards ${l.headsign||l.lineName}`}),el('p',{textContent:`${plural(l.stops,'stop')}, ${mins(l.seconds)}.`}),el('p',{textContent:`Get off at ${l.to}, ${hm(l.arriveMs)}`}));
+  else box.append(el('span',{className:'line'},pill(l),el('strong',{textContent:l.from})),el('p',{className:'towards',textContent:`Towards ${Trip.towards(l,Date.now())||l.lineName}`}),el('p',{textContent:`${plural(l.stops,'stop')}, ${mins(l.seconds)}.`}),el('p',{textContent:`Get off at ${l.to}, ${hm(l.arriveMs)}`}));
   if(!walk)box.append(state.suns[i]=el('p',{className:'sun'}));
   if(l.vehicle==='BUS'){box.append(state.boxes[i]=el('p',{className:'live'}));
    if(l.toPoint){const info=el('div',{className:'onboard'});state.onboard[i]=info;box.append(info)}}
@@ -354,7 +354,7 @@ function paint(){
   const r=v.ride;[big,small]=trip.denied?['Location is off',trip.denied]:r?RIDE(r,l):v.rail?RAIL(v.rail,l,trip.f.rail.list,v.change):[`${v.change?'Change to':'Take'} ${named(l)}`,`No live position on trains. Get off at ${l.to}.`];
   if(trip.denied&&v.rail)[big,small]=RAIL(v.rail,l,trip.f.rail.list,v.change);
   // The way the train is going, in its line's colour, like the signs over the platform.
-  const sign=v.kind==='train'&&l.headsign?'Towards '+l.headsign:'',stay=v.change&&(!v.rail||v.rail.state==='board')?STAY(v.change):'';
+  const sign=v.kind==='train'&&l.headsign?'Towards '+Trip.towards(l,Date.now()):'',stay=v.change&&(!v.rail||v.rail.state==='board')?STAY(v.change):'';
   $('ridesign').hidden=!sign;$('ridestay').hidden=!stay;text('ridesign',sign);text('ridestay',stay);
   if(sign){$('ridesign').style.background=col(l);$('ridesign').style.color=ink(l)}
   trip.extra=[stay,sign&&sign+'.'].filter(Boolean).join(' ')+' ';

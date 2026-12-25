@@ -14,6 +14,12 @@ const plain=s=>String(s??'').toLowerCase().replace(/\(.*?\)/g,'').replace(/\b(mr
 const metres=(a,b)=>Math.hypot((a[0]-b[0])*110574,(a[1]-b[1])*111290);
 // The open station closest to a position: {name: 'Somerset MRT', metres}.
 Trip.nearStation=(at,now)=>Trip.stations(now).reduce((best,s,i)=>{const d=metres(AT[i],at);return !best||d<best.metres?{name:s.label,metres:d}:best},null);
+// The end of the line as the signs in the station say it. Google can go on naming the old last station after a line has grown.
+// Thomson-East Coast Line signs already said Sungei Bedok the evening before it opened. The Downtown Line follows on the day.
+const GROWN=[{line:/^TE|thomson/i,was:'bayshore',now:'Sungei Bedok',from:0},{line:/^DT|downtown/i,was:'expo',now:'Sungei Bedok',from:OPENS}];
+Trip.towards=(leg,now)=>{
+ const end=leg.headsign||'',new_=leg.vehicle==='TRAIN'&&GROWN.find(g=>(g.line.test(leg.line||'')||g.line.test(leg.lineName||''))&&plain(end).replace(/^(te|dt)\d+|(te|dt)\d+$/g,'')===g.was&&now>=g.from);
+ return new_?new_.now:end};
 // Interchanges where changing lines means going out through the gates and in again (Ministry of Transport, May 2026). Everywhere else you stay inside.
 const GATES=['newton','tampines','bukitpanjang'];
 // Changing from one train to another at the same station, to ride j: {station, gates}. Null when it isn't that.
