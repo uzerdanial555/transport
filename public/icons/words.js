@@ -9,7 +9,7 @@ Plan|路线|Rancang|திட்டம்
 Bus|巴士|Bas|பேருந்து
 MRT map|地铁图|Peta MRT|MRT வரைபடம்
 Main|主菜单|Menu utama|முதன்மைப் பட்டி
-Public transport compass by Danial|公共交通指南，Danial 制作|Kompas pengangkutan awam oleh Danial|பொதுப் போக்குவரத்து வழிகாட்டி, Danial
+Public transport compass by Uzer Danial|公共交通指南，Uzer Danial 制作|Kompas pengangkutan awam oleh Uzer Danial|பொதுப் போக்குவரத்து வழிகாட்டி, Uzer Danial
 From|从|Dari|புறப்படும் இடம்
 To|到|Ke|சேரும் இடம்
 Place, postal code or home|地点、邮区编号或“家”|Tempat, poskod atau rumah|இடம், அஞ்சல் எண் அல்லது வீடு
