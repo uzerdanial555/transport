@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { stamped, shellOf } from '../scripts/stamp.mjs';
+import { stamped, shellOf, plan } from '../scripts/stamp.mjs';
 const read = f => readFileSync(new URL('../public/' + f, import.meta.url)), sw = String(read('sw.js')), HOST = 'https://x.app';
 
 // Runs public/sw.js against a pretend phone: `net` answers its requests, `stores` is what it has saved.
@@ -24,6 +24,7 @@ const never = () => new Promise(() => {}), blocked = () => new Response('checkpo
 async function installed(net) { let now = file; const p = phone((path, o) => now(path, o)); await p.run('install'); now = net; return p; }
 
 test('the version names match the files (if this fails, run: npm run stamp)', () => assert.equal(sw, stamped(sw)));
+test('the joined Plan script matches the separate files (if this fails, run: npm run stamp)', () => assert.equal(String(read('icons/plan.js')), plan()));
 test('every local file the pages load is saved with the app', () => {
   for (const f of ['index.html', 'bus.html', 'mrt.html']) for (const [, p] of String(read(f)).matchAll(/<(?:script[^>]*src|link rel="stylesheet" href)="(\/(?!_vercel)[^"]+)"/g)) assert.ok(shellOf(sw).includes(p), `${f} loads ${p}`);
 });
@@ -64,5 +65,9 @@ test('the bus routes open from the saved copy, and a bad answer never replaces i
 test('street data is not downloaded with the app, only when a map needs it', async () => {
   const seen = []; const p = phone(x => { seen.push(x); return file(x); }); await p.run('install'); assert.ok(!seen.some(x => x.includes('streets')));
   await p.get('/streets-main.json', 'cors'); await p.get('/streets-main.json', 'cors'); assert.equal(seen.filter(x => x.includes('streets')).length, 1);
+});
+test('the place and street lists are downloaded once, then open from the saved copy', async () => {
+  const seen = []; const p = phone(x => { seen.push(x); return file(x); }); await p.run('install'); assert.ok(!seen.some(x => /places|streets/.test(x)));
+  for (const f of ['/icons/places.json', '/icons/streets.json']) { await p.get(f, 'cors'); assert.ok((await (await p.get(f, 'cors')).text()).length > 1e5); assert.equal(seen.filter(x => x === f).length, 1); }
 });
 test('a cleared phone with no signal says so and offers to try again', async () => { const r = await phone((path, o) => { if (o?.signal) throw new Error('late'); return never(); }).get('/mrt.html'); assert.equal(r.status, 503); assert.match(await r.text(), /Try again/); });
