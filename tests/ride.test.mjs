@@ -264,3 +264,33 @@ test('on the stretch Google draws wrongly, no number and no "off this route"', (
   for (let i = 0; i <= 30; i++) ride.fix([1.36136 + (stop[0] - 1.36136) * i / 30, 103.94458 + (stop[1] - 103.94458) * i / 30], 10, t += 2000);
   for (let i = 0; i < 5; i++) { ride.fix(stop, 10, t += 2000); const v = ride.view(t); assert.ok(['finding', 'lost'].includes(v.state), v.state); assert.equal(v.left, undefined); }
 });
+
+// A ride with planned times, driven at `speed` metres a second. Returns how far off the arrival time shown was, in seconds, along the way.
+function drive(planned, speed, stuck = 0) {
+  const t = trip(R, MARKS, { departMs: 0, arriveMs: planned * 1000 }), ride = Trip.ride(t.leg, Trip.busStops(t.leg, t.routes, t.stops), T0), total = MARKS.at(-1), out = [];
+  let now = T0; const end = T0 + (total / speed + stuck) * 1000;
+  ride.fix(at(R.xy(0)), 10, now += 1000);
+  assert.equal(ride.view(now).reach, undefined, 'nothing before it moves');
+  for (let s = 0; s < total - 100;) {
+    now += 2000; if (!(stuck && s > 1900 && now < T0 + (1900 / speed + stuck) * 1000)) s += 2 * speed;
+    ride.fix(at(R.xy(s)), 10, now); const v = ride.view(now); if (v.reach) out.push({ s, off: (v.reach - end) / 1000, reach: v.reach, state: v.state });
+  }
+  return { out, ride, now };
+}
+test('the arrival time on a bus is right when it runs to plan, and learns when it is slower or stuck', () => {
+  const plan = MARKS.at(-1) / 6, calm = drive(plan, 6).out;
+  assert.ok(calm.length > 100 && calm.every(x => Math.abs(x.off) < 60)); assert.ok(calm.some(x => x.state === 'bell'));
+  const late = drive(plan, 4).out, half = late.find(x => x.s > 2000), near = late.at(-1);
+  assert.ok(half.off < 0 && half.off > -130, String(half.off)); assert.ok(Math.abs(near.off) < 45, String(near.off));
+  assert.ok(Math.abs(drive(plan, 6, 240).out.at(-1).off) < 45);
+});
+test('the arrival time holds still between small changes, and is kept through a restart', () => {
+  const { out, ride, now } = drive(MARKS.at(-1) / 6, 6), shown = new Set(out.map(x => x.reach)); assert.ok(shown.size <= 4, String(shown.size));
+  const t = trip(R, MARKS, { departMs: 0, arriveMs: 650000 }), again = Trip.ride(t.leg, Trip.busStops(t.leg, t.routes, t.stops), now);
+  again.back(JSON.parse(JSON.stringify(ride.save())), now); assert.equal(again.view(now).reach, undefined); assert.ok(ride.save().moving);
+});
+test('no arrival time without planned times, or once the bus is lost', () => {
+  const a = setup(); a.go(0); for (let s = 0; s < 1000; s += 12) a.go(s); assert.ok(!a.go(1010).reach);
+  const t = trip(R, MARKS, { departMs: 0, arriveMs: 650000 }), r = Trip.ride(t.leg, Trip.busStops(t.leg, t.routes, t.stops), T0); let now = T0;
+  for (let s = 0; s < 1000; s += 12) r.fix(at(R.xy(s)), 10, now += 2000); assert.ok(r.view(now).reach); assert.equal(r.view(now + 20000).reach, undefined);
+});

@@ -367,10 +367,17 @@ const RAIL=(v,l,list,change)=>{const before=list.at(-2).name,after=list.length>2
  riding:[`About ${plural(v.left,'stop')} to go`,`Next should be ${v.next}. Get off at ${v.stop}. ${after}`],
  ready:[`Get ready, ${v.stop} is next`,'Get off when the station sign says '+v.stop+'.'],
  here:[`Get off at ${v.stop}`,'You should be there about now. Check the station sign.']}[v.state]};
-// When you'll be at the station where you get off, from the train's times. Nothing once you should be there.
-const ETA=(v,takes,now)=>{
- if(v.state==='here')return'';const wait=v.state==='board',at=wait?now+takes*1000:v.reach;
- return`About ${Math.max(1,Math.ceil((at-now)/6e4))} min to ${v.stop}. Arriving about ${hm(at)}${wait?' if you leave now':''}.`};
+// When you'll be where you get off. Nothing once you should be there. `bus` is when the bus you're waiting for comes, if LTA knows.
+const ETA=(v,takes,now,bus)=>{
+ if(v.state==='here')return'';const wait=v.state==='board',at=wait?Math.max(now,bus??now)+takes*1000:v.reach;
+ return`About ${Math.max(1,Math.ceil((at-now)/6e4))} min to ${v.stop}. Arriving about ${hm(at)}${wait?bus?' if you take the next bus':' if you leave now':''}.`};
+// The same for a bus: from the next live bus while you wait, then from where the bus is.
+const busETA=(r,i,now)=>{
+ const takes=trip.f.ride?.takes,L=state.live;if(!r||!takes||trip.denied)return'';
+ if(['waiting','boarding'].includes(r.state)){const b=L?.rides&&now-L.at<=12e4?Trip.busTimes(state.list[state.sel].legs,i,L.rides[i],now):null;
+  // Where buses go both ways, the next one may not be yours.
+  return ETA({state:'board',stop:r.stop},takes,now,b&&!b.mixed?b.buses[0]?.at:undefined)}
+ const reach=r.state==='aboard'?now+takes*1000:r.reach;return reach?ETA({...r,reach},takes,now):''};
 const STAY=c=>c.gates?'Tap out, then tap in again within 15 minutes.':'Stay inside the station. Don’t tap out.';
 // The stations as buttons: tap where you are and the count is put right.
 function railList(f,v){
@@ -407,7 +414,7 @@ function paint(){
   if(trip.denied&&v.rail)[big,small]=RAIL(v.rail,l,trip.f.rail.list,v.change);
   // The way the train is going, in its line's colour, like the signs over the platform.
   const sign=v.kind==='train'&&l.headsign?'Towards '+Trip.towards(l,Date.now()):'',stay=v.change&&(!v.rail||v.rail.state==='board')?STAY(v.change):'';
-  const eta=v.rail?ETA(v.rail,trip.f.rail.takes,Date.now()):'';$('rideeta').hidden=!eta;text('rideeta',eta);
+  const eta=v.rail?ETA(v.rail,trip.f.rail.takes,Date.now()):busETA(r,v.leg,Date.now());$('rideeta').hidden=!eta;text('rideeta',eta);
   $('ridesign').hidden=!sign;$('ridestay').hidden=!stay;text('ridesign',sign);text('ridestay',stay);
   if(sign){$('ridesign').style.background=col(l);$('ridesign').style.color=ink(l)}
   trip.extra=[stay,sign&&sign+'.',eta].filter(Boolean).join(' ')+' ';

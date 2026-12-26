@@ -111,6 +111,14 @@ Trip.ride=(leg,match,now)=>{
  // at: metres along, or null before the first certain position. since: when looking started, for "can't find you".
  let at=null,sure=false,hyps=null,prev=0,passed=0,seen=null,since=now,ok=null,last=now,off=0,beyond=0,missed=false,here=false,bell=false,back=false,stale=false,straight=null,detour=false;
  const unsure=()=>{sure=false;hyps=null};
+ const takes=leg.arriveMs>leg.departMs?(leg.arriveMs-leg.departMs)/1000:leg.seconds||0;
+ // moving: when and where this bus was first seen under way. reach: when it should get to your stop.
+ let moving=null,reach=null;
+ // The planned time for the road left, leaning towards this bus's own pace the further it has gone. Small changes are held back so the time doesn't flicker.
+ const pace=t=>{
+  if(!takes||!(destAlong>0)||at===null||at<=60)return;
+  moving??={t,at};const plan=takes/destAlong,gone=at-moving.at,own=gone>0?Math.min(3*plan,Math.max(plan/2,(t-moving.t)/1000/gone)):plan,w=Math.min(.7,gone/3000);
+  const next=t+Math.max(0,destAlong-at)*(plan*(1-w)+own*w)*1000;if(reach===null||Math.abs(next-reach)>4e4)reach=next};
  // The last stop passed for someone this far along.
  const lastAt=a=>{let k=0;while(k<D-1&&list[k+1].along<a-30)k++;return k};
  const move=(a,was,o,t)=>{
@@ -137,7 +145,7 @@ Trip.ride=(leg,match,now)=>{
   if(next.length===1&&(!h.many||apart(o,h.from)>=80)){sure=true;stale=false;hyps=null;move(h.along,h.was,o,t);prev=h.along}
  }
  return{
-  matched:!!match,
+  matched:!!match,takes,
   // The app was out of sight: forget what was on screen and look again.
   resume(t){unsure();back=true;stale=true;ok=null;since=t;off=0;beyond=0;straight=null},
   fix(me,accuracy,t){
@@ -153,14 +161,14 @@ Trip.ride=(leg,match,now)=>{
    detour=list.some(s=>s.astray&&apart(o,M(s.at))<=600);const off100=!T.near(o).some(x=>x.d<=100);off=off100?off+1:0;
    if(off>=3)unsure();
    if(off100)return;
-   if(!sure)return locate(o,t);
+   if(!sure){locate(o,t);if(sure)pace(t);return}
    const places=T.places(o,60),ahead=places.filter(c=>c.along>=at-60&&c.along<=at+25*dt+100);
-   if(ahead.length){const min=Math.min(...ahead.map(c=>c.d)),c=ahead.find(c=>c.d<=min+25);ok=t;move(c.along,prev,o,t);prev=c.along}
+   if(ahead.length){const min=Math.min(...ahead.map(c=>c.d)),c=ahead.find(c=>c.d<=min+25);ok=t;move(c.along,prev,o,t);prev=c.along;pace(t)}
    else if(places.some(c=>c.along<at&&c.along>=at-300))ok=t;
   },
   // What is known for certain, for when the phone shuts the app. Afterwards it looks again, as after a lock.
-  save:()=>({at,passed,seen,bell,here,missed}),
-  back(s,t){({at,passed,seen,bell,here,missed}=s);if(passed>=D)passed=Math.max(0,D-1);prev=at??0;this.resume(t)},
+  save:()=>({at,passed,seen,bell,here,missed,moving}),
+  back(s,t){({at,passed,seen,bell,here,missed,moving=null}=s);reach=null;if(passed>=D)passed=Math.max(0,D-1);prev=at??0;this.resume(t)},
   // A tap on "Which stop did you just pass?".
   pick(along){const h=hyps?.reduce((a,b)=>Math.abs(b.along-along)<Math.abs(a.along-along)?b:a);if(!h)return;sure=true;stale=false;hyps=null;prev=at=Math.max(at??0,h.along);passed=Math.max(passed,lastAt(h.along+30))},
   view(t){
@@ -176,9 +184,9 @@ Trip.ride=(leg,match,now)=>{
     if(hyps?.length>1&&t-hyps[0].born>=8000)return{...base,state:'unsure',choices:D>0?hyps.map(h=>{const k=lastAt(h.along+30);return{along:h.along,stop:list[k].name,number:k}}):[]};
     return{...base,state:'finding'}}
    if(at<=60&&!passed)return{...base,state:'waiting'};
-   if(D<1)return{...base,state:bell?'soon':'far',metres:Math.max(0,destAlong-at)};
+   if(D<1)return{...base,state:bell?'soon':'far',metres:Math.max(0,destAlong-at),reach};
    const left=bell?1:D-passed;
-   return{...base,state:left<=1?'bell':left===2?'ready':'riding',left,next:list[passed+1].name};
+   return{...base,state:left<=1?'bell':left===2?'ready':'riding',left,next:list[passed+1].name,reach};
   }};
 };
 
