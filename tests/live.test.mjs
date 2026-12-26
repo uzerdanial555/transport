@@ -21,6 +21,15 @@ test('buses you cannot use are called missed or too early, and gone ones are dro
   assert.equal(Trip.busTimes(legs, 1, { next: [at(-2)] }, now).state, 'none');
   assert.equal(Trip.busTimes(legs, 1, null, now).state, 'unknown');
 });
+test('a route card shows the first bus you can catch, only when it is your first ride', () => {
+  const next = (l, r) => Trip.nextBus({ legs: l }, r, now), b = [at(3.9), { ...at(9.9), tracked: false }];
+  assert.deepEqual(next(legs, { 1: { next: b } }), { line: '53', min: 9, tracked: false });
+  assert.equal(next(legs.slice(2), { 1: { next: [at(5)] }, 2: { next: [at(60)] } }), null); // train first
+  assert.equal(next(legs, { 1: { next: [at(2)] } }), null); // gone before you get there
+  assert.equal(next(legs, { 1: { next: b, mixed: true } }), null); // could be the other way
+  for (const r of [null, {}, { 1: null }]) assert.equal(next(legs, r), null);
+  assert.equal(next([walk(5)], {}), null);
+});
 test('crowd level comes from LTA first', () => {
   const c = Trip.crowd({ legs }, { 1: { next: [at(3, 'LSD'), at(9, 'SEA')] }, 3: { level: 'm', live: false, busy: [[1, 2]] }, 4: { next: [] } }, now);
   assert.deepEqual(c.rows.map(r => [r.level, r.source]), [['l', 'live'], ['m', 'forecast'], [null, 'usual']]);

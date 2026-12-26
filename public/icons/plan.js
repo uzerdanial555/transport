@@ -498,6 +498,14 @@ Trip.busTimes=(legs,i,bus,now)=>{
  return{state:!buses.length?'none':pick?'ok':first?'missed':'early',buses,pick,mixed:bus.mixed};
 };
 
+// The first bus you can catch, for a route that starts with a bus. Null where that can't be said: a train or another bus comes first, LTA has nothing, or
+// the stop has buses in both directions and the next one may not be yours.
+Trip.nextBus=(route,rides,now)=>{
+ const i=route.legs.findIndex(l=>l.mode==='TRANSIT'),l=route.legs[i];if(l?.vehicle!=='BUS')return null;
+ const{pick,mixed}=Trip.busTimes(route.legs,i,rides?.[i],now);
+ return pick&&!mixed?{line:l.line,min:pick.min,tracked:!!pick.tracked}:null;
+};
+
 // How crowded each ride should be. LTA first; usual peak times only where LTA has nothing.
 Trip.crowd=(route,rides,now)=>{
  const usual=new Set(Trip.peak(route.legs).rides);
@@ -1227,8 +1235,8 @@ async function getCrowds(){
  s.seen={...s.seen,...got};if(state===s)labels();
 }
 const canRefresh=()=>state&&(!document.hidden||notifyOn())&&(Date.now()-state.now<20*6e4||busWait())&&!['no_lta_key','lta_key_refused'].includes(state.live?.error);
-setInterval(()=>{if(canRefresh()){getLive();getCrowds()}else if(state)live();getNea()},30000);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)return;getNea();if(canRefresh())getLive();if(Date.now()-trains.at>45e3)getAlerts()});
+setInterval(()=>{if(canRefresh()){getLive();getCrowds()}else if(state)live();labels();getNea()},30000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;getNea();labels();if(canRefresh()){getLive();getCrowds()}if(Date.now()-trains.at>45e3)getAlerts()});
 
 // ---- Alerts: train disruptions, checked every minute, and late buses on the chosen trip.
 let trains={at:0,data:null,error:null},shown=null;
@@ -1260,7 +1268,6 @@ function cardNotes(late){
   const mine=i===state.sel,notes=minor?Trip.trainAlerts(d,r).filter(x=>x.mine):[],lines=[];
   notes.forEach(x=>{attached.add(x.key);lines.push(mine?[x.title,x.text]:['Train notice'])});
   if(mine)late.forEach(x=>lines.push([x.title,x.text]));
-  else if(!state.live?.error&&r.legs.some(l=>l.vehicle==='BUS'))lines.push(['','Tap for live bus times']);
   const key=JSON.stringify(lines);let p=b.querySelector('.warn');
   if((p?.dataset.key??'[]')===key)return;
   p?.remove();if(!lines.length)return;
@@ -1371,12 +1378,21 @@ function render(){
  onboard();live();rain();draw();if(trip){map.follow(true);$('centre').hidden=true;paint()}
 }
 
+// When the first bus you can catch comes, under the route's details. Gone once a trip starts, as the ride panel has it then.
+function nextBus(b,x){
+ let p=b.querySelector('.nextbus');if(!x){p?.remove();return}
+ const t=(x.min?`Bus ${x.line} in ${x.min} min`:`Bus ${x.line} is arriving`)+(x.tracked?'':' (timetable)');
+ if(!p)b.querySelector('small').after(p=el('span',{className:'nextbus'}));
+ if(p.dataset.t!==t){p.dataset.t=t;p.textContent=t}
+}
 // A short word for how crowded each route is, on the right of its card. The colours are the ones used for buses.
 const BUSY={h:['Crowded','LSD'],likely:['Peak hour','SDA'],m:['Quite busy','SDA'],l:['Not crowded','SEA'],part:['Off-peak',''],off:['Off-peak','']};
 function labels(){
- const now=Date.now(),L=state.live;
+ if(!state)return;const now=Date.now(),L=state.live;
  state.list.forEach((r,i)=>{
   const b=$('opts').children[i],had=state.seen?.[i],mine=i===state.sel&&L?.rides&&now-L.at<=12e4?L.rides:had&&now-had.at<6e5?had.rides:null;if(!b)return;
+  // Bus times go out of date sooner than crowd levels: other routes are looked up every five minutes, so six is the limit.
+  nextBus(b,!trip&&mine&&(mine===L?.rides||now-had.at<36e4)&&Trip.nextBus(r,mine,now));
   // Nothing until the first answer, so a guess isn't shown and then changed.
   const c=Trip.crowd(r,mine??null,now),wait=!mine&&Trip.liveAsk(r).length&&(i===state.sel?!L:!state.counted);if(!c.rows.length||wait)return;
   let p=b.querySelector('.crowd');if(!p)b.children[1].after(p=el('span'));
@@ -1538,7 +1554,7 @@ function startTrip(back){
  const mine=trip={f:Trip.follow(state.list[state.sel],{now:Date.now(),match:i=>state.match[i],back})};
  $('walk').textContent='End trip';$('walk').setAttribute('aria-pressed',true);$('frame').classList.add('walking');$('centre').hidden=true;
  // iPhones only allow the compass to be asked for inside a tap.
- compass.start();map.follow(true);paint();
+ compass.start();map.follow(true);paint();labels();
  if(back)addEventListener('click',()=>{if(trip===mine&&!compass.works)compass.start()},{once:true,capture:true});
  $(walking()?'guide':'ride').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
  const no=code=>{mine.denied=code==='loc_denied'?'Allow location in your browser or phone settings.':explain({code});
@@ -1560,7 +1576,7 @@ function endTrip(){
  if(watch!==undefined)navigator.geolocation.clearWatch(watch);clearInterval(timer);awake?.release().catch(()=>{});
  compass.stop();facing=null;map.face(null);map.path(null);map.aim(null);
  $('walk').textContent='Start trip';$('walk').setAttribute('aria-pressed',false);$('frame').classList.remove('walking');
- $('guide').hidden=$('ride').hidden=$('centre').hidden=true;$('ridesay').textContent='';map.follow(false);map.fit();keepTab();
+ $('guide').hidden=$('ride').hidden=$('centre').hidden=true;$('ridesay').textContent='';map.follow(false);map.fit();keepTab();labels();
 }
 $('walk').onclick=()=>trip?endTrip():startTrip();$('wayend').onclick=$('rideend').onclick=endTrip;
 for(const id of['wayfix','ridefix'])$(id).onclick=()=>{trip?.f.tap(Date.now());paint()};

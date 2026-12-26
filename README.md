@@ -25,6 +25,7 @@ A train-first public transport planner for Singapore. Installable on a phone, wi
 
 - `api/route.js` sends the two places to Google and returns the routes. `api/live.js` asks LTA about the buses and stations on the chosen route.
 - Live bus times refresh every 30 seconds while the page is open, for up to 20 minutes after a search.
+- A route that starts with a bus shows the first bus you can catch on its card, before you start. Times for routes you haven't chosen are up to six minutes old; the chosen one is read again every 30 seconds.
 - Station crowd levels are LTA's live reading for trains leaving within 15 minutes, and LTA's half-hourly forecast after that. They describe the station, not each train. Each route's label is the most crowded of its rides; "Off-peak" means LTA has no level for some or all of them.
 - **Bus** (`public/bus.html`) finds any stop by number, name, road, postal code or location and shows the next 3 buses for every service. `api/stop.js` asks LTA for the times and shares each answer for 15 seconds. They refresh every 30 seconds while the page is in view, for up to 20 minutes after the last tap. Up to 8 stops can be saved.
 - `api/nea.js` serves NEA's wind and PM2.5 readings, kept by Vercel for 5 minutes, because data.gov.sg limits how often one connection may ask.

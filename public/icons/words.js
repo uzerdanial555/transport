@@ -275,7 +275,10 @@ Live bus times and crowd levels are off.|实时巴士时间和拥挤程度已关
 You seem to be offline, so there is no live LTA data.|您似乎没有上网，所以没有陆交局实时资料。|Anda nampaknya di luar talian, jadi tiada data langsung LTA.|நீங்கள் இணையத்தில் இல்லை போலும்; நேரடி LTA தரவு இல்லை.
 No major train disruptions reported by LTA.|陆交局没有重大列车故障报告。|Tiada gangguan besar kereta api dilaporkan LTA.|LTA பெரிய ரயில் தடங்கல் எதையும் அறிவிக்கவில்லை.
 Train notice|列车通知|Notis kereta api|ரயில் அறிவிப்பு
-Tap for live bus times|点按查看实时巴士时间|Ketik untuk masa bas langsung|நேரடிப் பேருந்து நேரத்திற்குத் தட்டவும்
+Bus {} in {n} min|{1}路巴士{2}分钟后到|Bas {1} dalam {2} min|பேருந்து {1}: {2} நிமிடத்தில்
+Bus {} in {n} min (timetable)|{1}路巴士{2}分钟后到（按时间表）|Bas {1} dalam {2} min (jadual)|பேருந்து {1}: {2} நிமிடத்தில் (கால அட்டவணை)
+Bus {} is arriving|{1}路巴士即将到站|Bas {1} hampir tiba|பேருந்து {1} வந்துகொண்டிருக்கிறது
+Bus {} is arriving (timetable)|{1}路巴士即将到站（按时间表）|Bas {1} hampir tiba (jadual)|பேருந்து {1} வந்துகொண்டிருக்கிறது (கால அட்டவணை)
 Train alerts checked at {h}.|列车消息查询于{1}。|Makluman kereta api disemak pada {1}.|ரயில் அறிவிப்புகள் சரிபார்த்த நேரம் {1}.
 Couldn’t check for train disruptions right now.|暂时无法查询列车故障。|Gangguan kereta api tidak dapat disemak sekarang.|ரயில் தடங்கல்களை இப்போது சரிபார்க்க முடியவில்லை.
 Your chosen trip uses this line.|您选的行程会经过这条线。|Perjalanan pilihan anda menggunakan laluan ini.|நீங்கள் தேர்ந்த பயணம் இந்தத் தடத்தைப் பயன்படுத்துகிறது.

@@ -21,6 +21,14 @@ Trip.busTimes=(legs,i,bus,now)=>{
  return{state:!buses.length?'none':pick?'ok':first?'missed':'early',buses,pick,mixed:bus.mixed};
 };
 
+// The first bus you can catch, for a route that starts with a bus. Null where that can't be said: a train or another bus comes first, LTA has nothing, or
+// the stop has buses in both directions and the next one may not be yours.
+Trip.nextBus=(route,rides,now)=>{
+ const i=route.legs.findIndex(l=>l.mode==='TRANSIT'),l=route.legs[i];if(l?.vehicle!=='BUS')return null;
+ const{pick,mixed}=Trip.busTimes(route.legs,i,rides?.[i],now);
+ return pick&&!mixed?{line:l.line,min:pick.min,tracked:!!pick.tracked}:null;
+};
+
 // How crowded each ride should be. LTA first; usual peak times only where LTA has nothing.
 Trip.crowd=(route,rides,now)=>{
  const usual=new Set(Trip.peak(route.legs).rides);
