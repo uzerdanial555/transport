@@ -55,7 +55,7 @@ test('the wordings of a ride and the walking directions are all translated', () 
 });
 test('the next bus on a route card is translated', () => {
   assert.equal(to('zh', 'Bus 15 in 6 min'), '15路巴士6分钟后到'); assert.equal(to('ms', 'Bus 15 in 6 min (timetable)'), 'Bas 15 dalam 6 min (jadual)');
-  for (const s of ['Bus 15 in 6 min', 'Bus 15 in 6 min (timetable)', 'Bus 15 is arriving', 'Bus 15 is arriving (timetable)']) for (const lang of ['zh', 'ta']) assert.doesNotMatch(to(lang, s), /[A-Za-z]{2}/, s);
+  for (const s of ['Bus 15 in 6 min', 'Bus 15 in 6 min (timetable)', 'Bus 15 is arriving', 'Bus 15 is arriving (timetable)', 'Then 20 min', 'Then 20 min (timetable)', 'Then 20 and 34 min', 'Then 20 and 34 min (timetable)']) for (const lang of ['zh', 'ta']) assert.doesNotMatch(to(lang, s), /[A-Za-z]{2}/, s);
 });
 test('the short crowd labels are translated and cover every level', () => {
   const BUSY = new Function(read('app.js').match(/const BUSY=.*/)[0] + 'return BUSY')();

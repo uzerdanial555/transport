@@ -277,6 +277,10 @@ No major train disruptions reported by LTA.|陆交局没有重大列车故障报
 Train notice|列车通知|Notis kereta api|ரயில் அறிவிப்பு
 Bus {} in {n} min|{1}路巴士{2}分钟后到|Bas {1} dalam {2} min|பேருந்து {1}: {2} நிமிடத்தில்
 Bus {} in {n} min (timetable)|{1}路巴士{2}分钟后到（按时间表）|Bas {1} dalam {2} min (jadual)|பேருந்து {1}: {2} நிமிடத்தில் (கால அட்டவணை)
+Then {n} min|之后{1}分钟|Kemudian {1} min|பிறகு {1} நிமிடம்
+Then {n} min (timetable)|之后{1}分钟（按时间表）|Kemudian {1} min (jadual)|பிறகு {1} நிமிடம் (கால அட்டவணை)
+Then {n} and {n} min|之后{1}和{2}分钟|Kemudian {1} dan {2} min|பிறகு {1}, {2} நிமிடம்
+Then {n} and {n} min (timetable)|之后{1}和{2}分钟（按时间表）|Kemudian {1} dan {2} min (jadual)|பிறகு {1}, {2} நிமிடம் (கால அட்டவணை)
 Bus {} is arriving|{1}路巴士即将到站|Bas {1} hampir tiba|பேருந்து {1} வந்துகொண்டிருக்கிறது
 Bus {} is arriving (timetable)|{1}路巴士即将到站（按时间表）|Bas {1} hampir tiba (jadual)|பேருந்து {1} வந்துகொண்டிருக்கிறது (கால அட்டவணை)
 Train alerts checked at {h}.|列车消息查询于{1}。|Makluman kereta api disemak pada {1}.|ரயில் அறிவிப்புகள் சரிபார்த்த நேரம் {1}.

@@ -498,12 +498,12 @@ Trip.busTimes=(legs,i,bus,now)=>{
  return{state:!buses.length?'none':pick?'ok':first?'missed':'early',buses,pick,mixed:bus.mixed};
 };
 
-// The first bus you can catch, for a route that starts with a bus. Null where that can't be said: a train or another bus comes first, LTA has nothing, or
+// The first bus you can catch and the ones after it, for a route that starts with a bus. Null where that can't be said: a train or another bus comes first, LTA has nothing, or
 // the stop has buses in both directions and the next one may not be yours.
 Trip.nextBus=(route,rides,now)=>{
  const i=route.legs.findIndex(l=>l.mode==='TRANSIT'),l=route.legs[i];if(l?.vehicle!=='BUS')return null;
- const{pick,mixed}=Trip.busTimes(route.legs,i,rides?.[i],now);
- return pick&&!mixed?{line:l.line,min:pick.min,tracked:!!pick.tracked}:null;
+ const{pick,mixed,buses}=Trip.busTimes(route.legs,i,rides?.[i],now);
+ return pick&&!mixed?{line:l.line,min:pick.min,tracked:!!pick.tracked,later:buses.slice(buses.indexOf(pick)+1).map(b=>({min:b.min,tracked:!!b.tracked}))}:null;
 };
 
 // How crowded each ride should be. LTA first; usual peak times only where LTA has nothing.
@@ -1382,8 +1382,9 @@ function render(){
 function nextBus(b,x){
  let p=b.querySelector('.nextbus');if(!x){p?.remove();return}
  const t=(x.min?`Bus ${x.line} in ${x.min} min`:`Bus ${x.line} is arriving`)+(x.tracked?'':' (timetable)');
+ const then=x.later.length?`Then ${x.later.map(b=>b.min).join(' and ')} min`+(x.tracked&&x.later.some(b=>!b.tracked)?' (timetable)':''):'';
  if(!p)b.querySelector('small').after(p=el('span',{className:'nextbus'}));
- if(p.dataset.t!==t){p.dataset.t=t;p.textContent=t}
+ if(p.dataset.t!==t+then){p.dataset.t=t+then;p.replaceChildren(el('strong',{textContent:t}),...(then?[' ',el('span',{textContent:then})]:[]))}
 }
 // A short word for how crowded each route is, on the right of its card. The colours are the ones used for buses.
 const BUSY={h:['Crowded','LSD'],likely:['Peak hour','SDA'],m:['Quite busy','SDA'],l:['Not crowded','SEA'],part:['Off-peak',''],off:['Off-peak','']};

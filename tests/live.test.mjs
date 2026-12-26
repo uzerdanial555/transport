@@ -23,7 +23,8 @@ test('buses you cannot use are called missed or too early, and gone ones are dro
 });
 test('a route card shows the first bus you can catch, only when it is your first ride', () => {
   const next = (l, r) => Trip.nextBus({ legs: l }, r, now), b = [at(3.9), { ...at(9.9), tracked: false }];
-  assert.deepEqual(next(legs, { 1: { next: b } }), { line: '53', min: 9, tracked: false });
+  assert.deepEqual(next(legs, { 1: { next: b } }), { line: '53', min: 9, tracked: false, later: [] });
+  assert.deepEqual(next(legs, { 1: { next: [at(2), at(9), at(20), { ...at(34), tracked: false }] } }).later, [{ min: 20, tracked: true }, { min: 34, tracked: false }]);
   assert.equal(next(legs.slice(2), { 1: { next: [at(5)] }, 2: { next: [at(60)] } }), null); // train first
   assert.equal(next(legs, { 1: { next: [at(2)] } }), null); // gone before you get there
   assert.equal(next(legs, { 1: { next: b, mixed: true } }), null); // could be the other way

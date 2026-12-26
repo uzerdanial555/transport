@@ -271,8 +271,9 @@ function render(){
 function nextBus(b,x){
  let p=b.querySelector('.nextbus');if(!x){p?.remove();return}
  const t=(x.min?`Bus ${x.line} in ${x.min} min`:`Bus ${x.line} is arriving`)+(x.tracked?'':' (timetable)');
+ const then=x.later.length?`Then ${x.later.map(b=>b.min).join(' and ')} min`+(x.tracked&&x.later.some(b=>!b.tracked)?' (timetable)':''):'';
  if(!p)b.querySelector('small').after(p=el('span',{className:'nextbus'}));
- if(p.dataset.t!==t){p.dataset.t=t;p.textContent=t}
+ if(p.dataset.t!==t+then){p.dataset.t=t+then;p.replaceChildren(el('strong',{textContent:t}),...(then?[' ',el('span',{textContent:then})]:[]))}
 }
 // A short word for how crowded each route is, on the right of its card. The colours are the ones used for buses.
 const BUSY={h:['Crowded','LSD'],likely:['Peak hour','SDA'],m:['Quite busy','SDA'],l:['Not crowded','SEA'],part:['Off-peak',''],off:['Off-peak','']};
