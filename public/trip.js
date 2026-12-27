@@ -112,11 +112,19 @@
             var said = step.navigationInstruction && step.navigationInstruction.instructions;
             var turn = typeof said === 'string' && said.trim() ? said.replace(/\s+/g, ' ').trim().slice(0, 160) : '';
             var previous = legs[legs.length - 1];
+            // OneMap gives every turn of a walk at once, each with where it is.
+            var offset = previous && previous.mode === 'WALK' ? previous.points.length : 0;
+            var listed = (Array.isArray(step.turns) ? step.turns : []).map(function (t) {
+              var best = 0, away = Infinity;
+              points.forEach(function (p, i) { var d = Math.hypot(p[0] - t.at[0], p[1] - t.at[1]); if (d < away) { away = d; best = i; } });
+              return { text: String(t.text).slice(0, 160), at: offset + best };
+            });
             if (previous && previous.mode === 'WALK') {
               previous.seconds += secs;
               if (turn) previous.turns.push({ text: turn, at: previous.points.length });
+              previous.turns = previous.turns.concat(listed);
               previous.points = previous.points.concat(points);
-            } else legs.push({ mode: 'WALK', seconds: secs, points: points, turns: turn ? [{ text: turn, at: 0 }] : [] });
+            } else legs.push({ mode: 'WALK', seconds: secs, points: points, turns: (turn ? [{ text: turn, at: 0 }] : []).concat(listed) });
             return;
           }
           if (mode !== 'TRANSIT') return;

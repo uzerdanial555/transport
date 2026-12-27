@@ -52,6 +52,19 @@ test('picks the place with the name asked for, not just the first found', async 
   globalThis.fetch = mock;
   assert.equal(new URL(calls.find(c => c.url.includes('routingsvc')).url).searchParams.get('start'), '1.353,103.9');
 });
+test('lists the turns of a walk, from the walking route', async () => {
+  const mock = globalThis.fetch, walking = { route_geometry: '_p~iF~ps|U_ulLnnqC', route_summary: { total_distance: 100 }, route_instructions: [
+    ['Left', '', 5, '38.5,-120.2', 3, '5m', 'E', 'N', 'walking', 'Head East'], ['Right', 'X', 5, '40.7,-120.95', 3, '5m', 'N', 'E', 'walking', 'Turn Right Onto X'],
+    ['Left', '', 0, '40.7,-120.95', 0, '0m', 'N', 'E', 'walking', 'You Have Arrived At Your Destination']] };
+  let far = 100;
+  globalThis.fetch = async (url, o) => url.includes('routeType=walk') ? json({ ...walking, route_summary: { total_distance: far } }) : mock(url, o);
+  plan = { itineraries: [{ duration: 900, legs: [{ ...itinerary.legs[0], distance: 100 }, itinerary.legs[1]] }] };
+  const read = async () => globalThis.Trip.normaliseRoutes(await (await call(trip)).json(), t0)[0].legs[0].turns;
+  assert.deepEqual(await read(), [{ text: 'Head East', at: 0 }, { text: 'Turn Right Onto X', at: 1 }]);
+  far = 900; plan.itineraries[0].legs[0] = { ...itinerary.legs[0], distance: 100 };
+  assert.deepEqual(await read(), []);
+  globalThis.fetch = mock;
+});
 test('asks Google only when OneMap has no route', async () => {
   google = json({ routes: [{ duration: '1s' }] });
   for (const empty of [() => (plan = undefined), () => (routeStatus = [500]), () => (loginStatus = 401)]) {

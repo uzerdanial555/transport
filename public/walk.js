@@ -200,6 +200,10 @@ Trip.rail=(leg,list,now)=>{
  const arrive=list.map((s,k)=>k?drive*s.along/total+dwell*(k-1):0);
  let start=null,known=0,near=null,self=false,signs=[];
  const at=(k,t)=>{start=t-arrive[k]*1000;known=k;self=false;signs=[]};
+ let past=null;
+ // Which stretch a position is on, clear of both its stations: {k, part} where part is how far along, or null.
+ const stretch=o=>{for(let k=known;k<n;k++){const a=M(list[k].at),b=M(list[k+1].at),v=[b[0]-a[0],b[1]-a[1]],part=((o[0]-a[0])*v[0]+(o[1]-a[1])*v[1])/(v[0]*v[0]+v[1]*v[1]||1);
+  if(part>0&&part<1&&apart([a[0]+v[0]*part,a[1]+v[1]*part],o)<=150&&apart(a,o)>200&&apart(b,o)>200)return{k,part}}return null};
  return{
   list,at,
   // Seconds from the doors closing until the train stops where you get off.
@@ -220,6 +224,10 @@ Trip.rail=(leg,list,now)=>{
     return}
    // Two fixes in a row at the same station, so one stray fix can't move the count.
    if(k>0&&near===k){at(k,t);near=null}else near=k>0?k:null;
+   // Above ground the phone often places you between two stations. Twice in a row, sharply, moves a count that has fallen behind.
+   const s=accuracy<=50&&k<0?stretch(o):null;
+   if(s&&past===s.k&&this.view(t).at<s.k){start=t-(arrive[s.k]+s.part*(arrive[s.k+1]-arrive[s.k]))*1000;known=s.k;self=false}
+   past=s?s.k:null;
   },
   view(t){
    if(start===null)return{state:'board',stop:list[n].name,left:n,at:0};

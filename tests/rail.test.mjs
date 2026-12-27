@@ -106,3 +106,12 @@ test('waiting for a train has no "I got off" button until it leaves', () => {
   const f = Trip.follow(CHANGE, { now: 0 }); f.tap(1000); assert.equal(f.view(1000).rail.state, 'board'); assert.equal(f.view(1000).button, null);
   f.rail.at(0, 2000); assert.equal(f.view(3000).button.kind, 'off'); f.rail.wait(); assert.equal(f.view(4000).button, null);
 });
+
+test('a count that has fallen behind catches up from a sharp location between two stations', () => {
+  const r = ride(), mid = [0, 1].map(k => (r.list[3].at[k] + r.list[4].at[k]) / 2);
+  r.at(0, 0);
+  r.fix(mid, 20, 1000); assert.equal(r.view(1000).left, 10, 'once is not enough');
+  r.fix(mid, 20, 4000); assert.equal(r.view(4000).left, 7);
+  const rough = ride(); rough.at(0, 0);
+  rough.fix(mid, 90, 1000); rough.fix(mid, 90, 4000); assert.equal(rough.view(4000).left, 10, 'a rough one is ignored');
+});
