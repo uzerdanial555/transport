@@ -10,7 +10,8 @@ A train-first public transport planner for Singapore. Installable on a phone, wi
 
    | Name | Needed | What it does |
    |---|---|---|
-   | `GOOGLE_MAPS_API_KEY` | Yes | Looks up routes. Stays on the server. |
+   | `ONEMAP_EMAIL`, `ONEMAP_PASSWORD` | For OneMap | A [OneMap API account](https://www.onemap.gov.sg/apidocs/register). Routes come from OneMap first. Use a password used nowhere else. Stays on the server. |
+   | `GOOGLE_MAPS_API_KEY` | Without OneMap | The backup when OneMap has no route, or the only source without a OneMap login. Stays on the server. |
    | `LTA_ACCOUNT_KEY` | For live data | [LTA DataMall](https://datamall.lta.gov.sg/) account key, for live bus times and crowd levels. Stays on the server. |
    | `APP_PASSCODE` | Strongly advised | Asked for once per device. Without it, anyone who finds the site can use your Google quota. |
 
@@ -23,7 +24,7 @@ A train-first public transport planner for Singapore. Installable on a phone, wi
 
 ## How it works
 
-- `api/route.js` sends the two places to Google and returns the routes. `api/live.js` asks LTA about the buses and stations on the chosen route.
+- `api/route.js` asks OneMap for routes, and Google when OneMap has none, and returns them. `api/live.js` asks LTA about the buses and stations on the chosen route.
 - Live bus times refresh every 30 seconds while the page is open, for up to 20 minutes after a search.
 - A route that starts with a bus shows the first bus you can catch, and up to two after it, on its card, before you start. Times for routes you haven't chosen are up to six minutes old; the chosen one is read again every 30 seconds.
 - Station crowd levels are LTA's live reading for trains leaving within 15 minutes, and LTA's half-hourly forecast after that. They describe the station, not each train. Each route's label is the most crowded of its rides; "Off-peak" means LTA has no level for some or all of them.
@@ -76,11 +77,11 @@ Never let `/api/` or plain page visits through: the check on page visits is what
 
 ## Privacy
 
-- The home address and passcode are saved only in the browser on that device. The address goes to Google, through the server, when "home" is used in a trip.
+- The home address and passcode are saved only in the browser on that device. The address goes to OneMap (or Google, as the backup), through the server, when "home" is used in a trip.
 - Live location is read only after "My location", or **Start trip** is used. Ride mode works out your stop on the phone, so your location is not sent anywhere. Map tiles for the area around you still load from OneMap.
 - PM2.5 is NEA's 1-hour reading from data.gov.sg (no key) for the region nearest each end of the trip. Colours follow [NEA's bands](https://www.nea.gov.sg/service-and-information/pollution-control/air-quality/1-hour-pm2-5-readings): green 0 to 55, yellow 56 to 150, red 151 and above.
-- Place suggestions (`public/icons/places.json`, © OpenStreetMap contributors, ODbL) are matched on the phone, so typing is not sent anywhere. A place picked from the list goes to Google as a position. To refresh the list, post `scripts/places.txt` to Overpass and run `node scripts/places.mjs answer.json`.
-- Street and HDB block suggestions (`public/icons/streets.json`) work the same way. Block numbers are from [HDB Property Information](https://data.gov.sg/datasets/d_17f5382f26140b1fdae0ba2ef6239d2f/view) on data.gov.sg (Open Data Licence), and positions are © OpenStreetMap contributors, ODbL. A block with no position yet goes to Google as text. To refresh, see the top of `scripts/streets.mjs`.
+- Place suggestions (`public/icons/places.json`, © OpenStreetMap contributors, ODbL) are matched on the phone, so typing is not sent anywhere. A place picked from the list goes to OneMap or Google as a position. To refresh the list, post `scripts/places.txt` to Overpass and run `node scripts/places.mjs answer.json`.
+- Street and HDB block suggestions (`public/icons/streets.json`) work the same way. Block numbers are from [HDB Property Information](https://data.gov.sg/datasets/d_17f5382f26140b1fdae0ba2ef6239d2f/view) on data.gov.sg (Open Data Licence), and positions are © OpenStreetMap contributors, ODbL. A block with no position yet goes to OneMap or Google as text. To refresh, see the top of `scripts/streets.mjs`.
 - The map shows OneMap tiles, so OneMap can see roughly which area is on screen. The streets-*.json files are the backup when tiles can't load.
 - Before a search, the Plan page shows NEA's wind and PM2.5 for all of Singapore, with the sun and moon. No location is sent for it.
 - On a phone, swiping over the map scrolls the page. Tap it, or **Expand map**, for a full-screen map you can drag and pinch.
@@ -88,7 +89,7 @@ Never let `/api/` or plain page visits through: the check on page visits is what
 - The sun side of each ride is worked out from the sun's position and the route's direction. It is left out at night, underground and when the forecast is cloudy or wet.
 - The sky picture shows NEA's wind stations (readings every minute, 10-minute averages) and where the sun and moon really are. The moon is drawn in its real phase.
 - Station suggestions come from a list inside the app, so nothing is sent while typing. Favourite places are kept in the browser's own storage on that device.
-- Bus stop searches and "Stops near me" run on the phone against the downloaded list, so neither the words nor the location are sent. The exception is a full 6-digit postal code, which goes to Google through `api/route.js` to find where it is. Each lookup counts as one Google route request. LTA is asked only for the stops shown. Saved stops stay in the browser.
+- Bus stop searches and "Stops near me" run on the phone against the downloaded list, so neither the words nor the location are sent. The exception is a full 6-digit postal code, which goes to OneMap (or Google) through `api/route.js` to find where it is. Each lookup counts towards the route request limit. LTA is asked only for the stops shown. Saved stops stay in the browser.
 - Vercel Web Analytics counts visits to each page. `public/stats.js` removes everything after the page name first, so searches, stops and places are never sent, and it sends nothing for browsers with Do Not Track or Global Privacy Control on. To stop it, turn off Web Analytics in Vercel.
 - Weather lookups use coordinates rounded to about 1 km.
 

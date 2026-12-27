@@ -29,6 +29,13 @@ Trip.changeTo=(legs,j)=>{
  return{station:next.from,gates:GATES.includes(plain(next.from))}};
 // Whether part i is only the walk between two platforms of one station.
 Trip.insideWalk=(legs,i)=>legs[i]?.mode==='WALK'&&!!Trip.changeTo(legs,i+1);
+// The last station in the direction of a ride, for when the route doesn't say: 'Tuas Link'. '' on a loop, or when unsure.
+Trip.lineEnd=leg=>{
+ const code={CG:'EW'}[leg?.line]??leg?.line;if(leg?.vehicle!=='TRAIN'||!['NS','EW','NE','DT','TE'].includes(code))return'';
+ const all=[...now_,...soon],a=all.findIndex(s=>plain(s.name)===plain(leg.from)),b=all.findIndex(s=>plain(s.name)===plain(leg.to)),ends=new Set;if(a<0||b<0||a===b)return'';
+ for(const line of RAIL)if(line.every(s=>all[s].lines.includes(code)))for(const l of[line,[...line].reverse()])if(l.includes(a)&&l.indexOf(b)>l.indexOf(a))ends.add(all[l.at(-1)].name);
+ return ends.size===1?[...ends][0]:''};
+Trip.addSigns=routes=>{for(const r of routes)for(const l of r.legs)if(l.mode==='TRANSIT'&&!l.headsign)l.headsign=Trip.lineEnd(l);return routes};
 // Every station of a train ride, from where you board to where you get off: [{name, at, along}], or null when it isn't certain.
 Trip.railStops=leg=>{
  if(leg?.vehicle!=='TRAIN')return null;

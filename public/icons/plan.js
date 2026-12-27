@@ -351,6 +351,13 @@ Trip.changeTo=(legs,j)=>{
  return{station:next.from,gates:GATES.includes(plain(next.from))}};
 // Whether part i is only the walk between two platforms of one station.
 Trip.insideWalk=(legs,i)=>legs[i]?.mode==='WALK'&&!!Trip.changeTo(legs,i+1);
+// The last station in the direction of a ride, for when the route doesn't say: 'Tuas Link'. '' on a loop, or when unsure.
+Trip.lineEnd=leg=>{
+ const code={CG:'EW'}[leg?.line]??leg?.line;if(leg?.vehicle!=='TRAIN'||!['NS','EW','NE','DT','TE'].includes(code))return'';
+ const all=[...now_,...soon],a=all.findIndex(s=>plain(s.name)===plain(leg.from)),b=all.findIndex(s=>plain(s.name)===plain(leg.to)),ends=new Set;if(a<0||b<0||a===b)return'';
+ for(const line of RAIL)if(line.every(s=>all[s].lines.includes(code)))for(const l of[line,[...line].reverse()])if(l.includes(a)&&l.indexOf(b)>l.indexOf(a))ends.add(all[l.at(-1)].name);
+ return ends.size===1?[...ends][0]:''};
+Trip.addSigns=routes=>{for(const r of routes)for(const l of r.legs)if(l.mode==='TRANSIT'&&!l.headsign)l.headsign=Trip.lineEnd(l);return routes};
 // Every station of a train ride, from where you board to where you get off: [{name, at, along}], or null when it isn't certain.
 Trip.railStops=leg=>{
  if(leg?.vehicle!=='TRAIN')return null;
@@ -1327,7 +1334,7 @@ async function search(){
  const mine=++run;endTrip();$('setup').hidden=true;busy(true);$('out').hidden=true;state=null;island();getNea();say('Finding routes to '+nice(to)+'…');
  try{
   const A=await place(from),B=await place(to);if(mine!==run)return;
-  const d=await ask('/api/route',{from:A,to:B}),now=Date.now(),r=Trip.rank(Trip.normaliseRoutes(d,now));if(mine!==run)return;
+  const d=await ask('/api/route',{from:A,to:B}),now=Date.now(),r=Trip.rank(Trip.addSigns(Trip.normaliseRoutes(d,now)));if(mine!==run)return;
   if(!r.top){say('No public transport route found to “'+to+'” right now. Check the spelling, or try a postal code. Services may also have stopped for the night.');return}
   const list=[r.top,r.fastest,...r.others].filter(Boolean);
   state={from,to:nice(to),toRaw:to,now,list,fastest:r.fastest,sel:0,wx:null,live:null,asking:null,boxes:[]};
@@ -1363,7 +1370,7 @@ function render(){
   const next=r.legs[i+1],box=el('div');
   if(Trip.insideWalk(r.legs,i))box.append(el('strong',{textContent:'Change at '+next.from}),el('p',{textContent:STAY(Trip.changeTo(r.legs,i+1))}));
   else if(walk)box.append(el('strong',{textContent:'Walk '+mins(l.seconds)}),el('p',{textContent:'to '+(next?next.from:to)}),...(l.turns?.length>1?[el('details',{},el('summary',{textContent:'Turns'}),el('ol',{},...l.turns.map(x=>el('li',{textContent:x.text}))))]:[]));
-  else box.append(el('span',{className:'line'},pill(l),el('strong',{textContent:l.from})),el('p',{className:'towards',textContent:`Towards ${Trip.towards(l,Date.now())||l.lineName}`}),el('p',{textContent:`${plural(l.stops,'stop')}, ${mins(l.seconds)}.`}),el('p',{textContent:`Get off at ${l.to}, ${hm(l.arriveMs)}`}));
+  else box.append(el('span',{className:'line'},pill(l),el('strong',{textContent:l.from})),...(Trip.towards(l,Date.now())||l.vehicle!=='BUS'?[el('p',{className:'towards',textContent:`Towards ${Trip.towards(l,Date.now())||l.lineName}`})]:[]),el('p',{textContent:`${plural(l.stops,'stop')}, ${mins(l.seconds)}.`}),el('p',{textContent:`Get off at ${l.to}, ${hm(l.arriveMs)}`}));
   if(!walk)box.append(state.suns[i]=el('p',{className:'sun'}));
   if(l.vehicle==='BUS'){box.append(state.boxes[i]=el('p',{className:'live'}));
    if(l.toPoint){const info=el('div',{className:'onboard'});state.onboard[i]=info;box.append(info)}}
