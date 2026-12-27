@@ -70,7 +70,9 @@ const track=points=>{
 Trip.busStops=(leg,routes,stops)=>{
  if(!routes||!stops||!leg.fromPoint||!leg.toPoint||!(leg.points?.length>1))return null;
  const no=Object.keys(routes).find(k=>plain(k)===plain(leg.line));if(!no)return null;
- const T=track(leg.points),by=new Map(stops.map(([code,name,road,lat,lng])=>[code,{code,name,road,at:[lat,lng]}]));
+ // A route's line can stop short of an interchange's stop, so it is carried on to both ends of the ride.
+ const far=(p,q)=>apart(M(p),M(q))>30,path=[...(far(leg.fromPoint,leg.points[0])?[leg.fromPoint]:[]),...leg.points,...(far(leg.toPoint,leg.points.at(-1))?[leg.toPoint]:[])];
+ const T=track(path),by=new Map(stops.map(([code,name,road,lat,lng])=>[code,{code,name,road,at:[lat,lng]}]));
  // Where a stop may be at one end of the ride: those with Google's name, else only the nearest.
  const ends=(list,at,name)=>{const near=list.map((s,i)=>({i,s,d:s?apart(M(s.at),M(at)):1/0})).filter(x=>x.d<=60).sort((a,b)=>a.d-b.d),named=near.filter(x=>plain(x.s.name)===plain(name));
   return(named.length?named:near.filter(x=>x.s.code===near[0].s.code)).map(x=>x.i)};

@@ -294,3 +294,9 @@ test('no arrival time without planned times, or once the bus is lost', () => {
   const t = trip(R, MARKS, { departMs: 0, arriveMs: 650000 }), r = Trip.ride(t.leg, Trip.busStops(t.leg, t.routes, t.stops), T0); let now = T0;
   for (let s = 0; s < 1000; s += 12) r.fix(at(R.xy(s)), 10, now += 2000); assert.ok(r.view(now).reach); assert.equal(r.view(now + 20000).reach, undefined);
 });
+
+test('a route line that stops short of your stop still finds the stops', () => {
+  const r = road([[0, 0], [2000, 0]]), t = trip(r, [0, 500, 1000, 1500, 2000]);
+  t.leg.points = [at([0, 0]), at([1890, 0])];
+  assert.equal(Trip.busStops(t.leg, t.routes, t.stops)?.list.length, 5);
+});
