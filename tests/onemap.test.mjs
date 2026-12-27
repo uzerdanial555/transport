@@ -82,7 +82,12 @@ test('works without one of the two logins', async () => {
 test('fills in which way the train goes, when OneMap does not say', () => {
   const end = (line, from, to) => globalThis.Trip.lineEnd({ vehicle: 'TRAIN', line, from, to });
   assert.deepEqual([end('NE', 'Farrer Park', 'Harbourfront'), end('EW', 'Tampines', 'Bugis'), end('EW', 'Bugis', 'Tampines'), end('TE', 'Woodlands', 'Great World')], ['HarbourFront', 'Tuas Link', 'Pasir Ris', 'Sungei Bedok']);
-  assert.equal(end('CC', 'Bishan', 'Paya Lebar'), '');
+  const ring = (from, to, stops) => globalThis.Trip.lineEnd({ vehicle: 'TRAIN', line: 'CC', from, to, stops });
+  assert.deepEqual([ring('Paya Lebar', 'Dakota', 1), ring('Dakota', 'Paya Lebar', 1)], ['Promenade', 'MacPherson']);
+  assert.deepEqual([ring('Bras Basah', 'Dhoby Ghaut', 1), ring('Stadium', 'Promenade', 3)], ['Dhoby Ghaut', 'Promenade']);
+  const way = (from, to, stops) => globalThis.Trip.ringWay({ vehicle: 'TRAIN', line: 'CC', from, to, stops });
+  assert.deepEqual([way('Paya Lebar', 'Dakota', 1), way('Paya Lebar', 'MacPherson', 1), way('HarbourFront', 'Keppel', 1), way('Bras Basah', 'Dhoby Ghaut', 1)], ['Clockwise', 'Anticlockwise', 'Anticlockwise', '']);
+  assert.equal(end('CC', 'Bishan', 'Bishan'), '');
 });
 test('keeps its token, renews one that is refused, and does not repeat a wrong password', async () => {
   await call(trip); await call(trip);

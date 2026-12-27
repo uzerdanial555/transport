@@ -359,12 +359,29 @@ Trip.changeTo=(legs,j)=>{
  return{station:next.from,gates:GATES.includes(plain(next.from))}};
 // Whether part i is only the walk between two platforms of one station.
 Trip.insideWalk=(legs,i)=>legs[i]?.mode==='WALK'&&!!Trip.changeTo(legs,i+1);
-// The last station in the direction of a ride, for when the route doesn't say: 'Tuas Link'. '' on a loop, or when unsure.
+// What the direction of a ride is called, for when the route doesn't say: 'Tuas Link'. '' when unsure.
 Trip.lineEnd=leg=>{
+ // The Circle Line has no last station to name, so it's the next interchange the train reaches after yours.
+ if(leg?.vehicle==='TRAIN'&&leg.line==='CC'){
+  const all=[...now_,...soon],path=Trip.railStops(leg)?.map(s=>all.findIndex(x=>x.name===s.name));if(!path)return'';
+  const[p,b]=path.slice(-2),found=new Set;
+  for(const line of RAIL)if(line.every(s=>all[s].lines.includes('CC')))for(const l of[line,[...line].reverse()]){
+   const i=l.findIndex((s,i)=>s===b&&l[i-1]===p),x=i<0?undefined:l.slice(i+1).find(s=>all[s].lines.length>1);if(x!==undefined)found.add(all[x].name)}
+  // At the end of the line, or where it forks, your own interchange is the name to go by.
+  return found.size===1?[...found][0]:all[b].lines.length>1?all[b].name:''}
  const code={CG:'EW'}[leg?.line]??leg?.line;if(leg?.vehicle!=='TRAIN'||!['NS','EW','NE','DT','TE'].includes(code))return'';
  const all=[...now_,...soon],a=all.findIndex(s=>plain(s.name)===plain(leg.from)),b=all.findIndex(s=>plain(s.name)===plain(leg.to)),ends=new Set;if(a<0||b<0||a===b)return'';
  for(const line of RAIL)if(line.every(s=>all[s].lines.includes(code)))for(const l of[line,[...line].reverse()])if(l.includes(a)&&l.indexOf(b)>l.indexOf(a))ends.add(all[l.at(-1)].name);
  return ends.size===1?[...ends][0]:''};
+// Which way round the Circle Line a ride goes, as the platforms say it: 'Clockwise', 'Anticlockwise', or '' for other lines and the Dhoby Ghaut branch.
+const ROUND=RAIL.filter(l=>l.every(s=>[...now_,...soon][s].lines.includes('CC'))).sort((a,b)=>b.length-a.length)[0];
+Trip.ringWay=leg=>{
+ const all=[...now_,...soon],path=leg?.line==='CC'&&Trip.railStops(leg)?.map(s=>all.findIndex(x=>x.name===s.name));if(!path)return'';
+ const along=(a,b)=>ROUND.some((s,i)=>s===a&&ROUND[i+1]===b);
+ for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i],on=along(a,b),back=along(b,a);if(on!==back)return on?'Anticlockwise':'Clockwise'}
+ return''};
+// The direction sign for a train or bus: 'Towards Tuas Link', or 'Clockwise, towards Promenade'.
+Trip.signFor=(leg,now)=>{const way=Trip.ringWay(leg),end=Trip.towards(leg,now)||leg.lineName;return way?`${way}, towards ${end}`:`Towards ${end}`};
 Trip.addSigns=routes=>{for(const r of routes)for(const l of r.legs)if(l.mode==='TRANSIT'&&!l.headsign)l.headsign=Trip.lineEnd(l);return routes};
 // Every station of a train ride, from where you board to where you get off: [{name, at, along}], or null when it isn't certain.
 Trip.railStops=leg=>{
@@ -1388,7 +1405,7 @@ function render(){
   const next=r.legs[i+1],box=el('div');
   if(Trip.insideWalk(r.legs,i))box.append(el('strong',{textContent:'Change at '+next.from}),el('p',{textContent:STAY(Trip.changeTo(r.legs,i+1))}));
   else if(walk)box.append(el('strong',{textContent:'Walk '+mins(l.seconds)}),el('p',{textContent:'to '+(next?next.from:to)}),...(l.turns?.length>1?[el('details',{},el('summary',{textContent:'Turns'}),el('ol',{},...l.turns.map(x=>el('li',{textContent:x.text}))))]:[]));
-  else box.append(el('span',{className:'line'},pill(l),el('strong',{textContent:l.from})),...(Trip.towards(l,Date.now())||l.vehicle!=='BUS'?[el('p',{className:'towards',textContent:`Towards ${Trip.towards(l,Date.now())||l.lineName}`})]:[]),el('p',{textContent:`${plural(l.stops,'stop')}, ${mins(l.seconds)}.`}),el('p',{textContent:`Get off at ${l.to}, ${hm(l.arriveMs)}`}));
+  else box.append(el('span',{className:'line'},pill(l),el('strong',{textContent:l.from})),...(Trip.towards(l,Date.now())||l.vehicle!=='BUS'?[el('p',{className:'towards',textContent:Trip.signFor(l,Date.now())})]:[]),el('p',{textContent:`${plural(l.stops,'stop')}, ${mins(l.seconds)}.`}),el('p',{textContent:`Get off at ${l.to}, ${hm(l.arriveMs)}`}));
   if(!walk)box.append(state.suns[i]=el('p',{className:'sun'}));
   if(l.vehicle==='BUS'){box.append(state.boxes[i]=el('p',{className:'live'}));
    if(l.toPoint){const info=el('div',{className:'onboard'});state.onboard[i]=info;box.append(info)}}
@@ -1558,7 +1575,7 @@ function paint(){
   const r=v.ride;[big,small]=trip.denied?['Location is off',trip.denied]:r?RIDE(r,l):v.rail?RAIL(v.rail,l,trip.f.rail.list,v.change):[`${v.change?'Change to':'Take'} ${named(l)}`,`No live position on trains. Get off at ${l.to}.`];
   if(trip.denied&&v.rail)[big,small]=RAIL(v.rail,l,trip.f.rail.list,v.change);
   // The way the train is going, in its line's colour, like the signs over the platform.
-  const sign=v.kind==='train'&&l.headsign?'Towards '+Trip.towards(l,Date.now()):'',stay=v.change&&(!v.rail||v.rail.state==='board')?STAY(v.change):'';
+  const sign=v.kind==='train'&&l.headsign?Trip.signFor(l,Date.now()):'',stay=v.change&&(!v.rail||v.rail.state==='board')?STAY(v.change):'';
   const eta=v.rail?ETA(v.rail,trip.f.rail.takes,Date.now()):busETA(r,v.leg,Date.now());$('rideeta').hidden=!eta;text('rideeta',eta);
   $('ridesign').hidden=!sign;$('ridestay').hidden=!stay;text('ridesign',sign);text('ridestay',stay);
   if(sign){$('ridesign').style.background=col(l);$('ridesign').style.color=ink(l)}

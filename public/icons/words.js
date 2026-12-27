@@ -36,7 +36,7 @@ Start trip|开始行程|Mula perjalanan|பயணத்தைத் தொடங
 End trip|结束行程|Tamatkan perjalanan|பயணத்தை முடி
 Guides you on foot, on the bus and on the train.|步行、乘巴士和乘地铁时为您引路。|Memandu anda semasa berjalan kaki, menaiki bas dan kereta api.|நடக்கும்போதும், பேருந்திலும், ரயிலிலும் உங்களுக்கு வழிகாட்டும்.
 Keep this screen open.|请保持屏幕开启。|Biarkan skrin ini terbuka.|இந்தத் திரையைத் திறந்தே வைத்திருங்கள்.
-Doors closed, we’re moving|车门关了，列车开动了|Pintu tertutup, kami bergerak|கதவு மூடியது, ரயில் நகர்கிறது
+I’m on the train|我在车上了|Saya dalam kereta api|நான் ரயிலில் இருக்கிறேன்
 Started by itself, as your location shows you moving.|位置显示您在移动，已自动开始倒数。|Dimulakan sendiri kerana lokasi anda menunjukkan anda bergerak.|நீங்கள் நகர்வதை இருப்பிடம் காட்டுவதால் தானாகத் தொடங்கியது.
 Not on the train yet|还没上车|Belum naik kereta api|இன்னும் ரயிலில் ஏறவில்லை
 Stations on this ride|沿途车站|Stesen dalam perjalanan ini|இந்தப் பயணத்தின் நிலையங்கள்
@@ -91,6 +91,8 @@ to {}|到{1}|ke {1}|{1} செல்ல
 Turns|转弯指示|Arah belokan|திருப்பங்கள்
 Towards {}.|往{1}方向。|Menuju ke {1}.|{1} நோக்கி.
 Towards {}|往{1}方向|Menuju ke {1}|{1} நோக்கி
+Clockwise, towards {}|顺时针，往{1}方向|Ikut arah jam, menuju ke {1}|வலஞ்சுழியாக, {1} நோக்கி
+Anticlockwise, towards {}|逆时针，往{1}方向|Lawan arah jam, menuju ke {1}|இடஞ்சுழியாக, {1} நோக்கி
 Take {}|乘{1}|Naik {1}|{1} இல் ஏறுங்கள்
 Change to {}|换乘{1}|Tukar ke {1}|{1} க்கு மாறுங்கள்
 Change at {}|在{1}换乘|Tukar di {1}|{1} இல் மாறுங்கள்
