@@ -91,6 +91,12 @@ test('rank groups keys by earliest arrival and sorts by each specified criterion
   assert.deepEqual(grouped.top.laterMs, [20, 30]);
 });
 
+test('rank keeps walking the whole way out of the sort, unless it is the only route', () => {
+  const onFoot = route('WALK', 900), bus = route('b', 600);
+  assert.deepEqual(rank([onFoot, bus]).top.key, 'b'); assert.equal(rank([onFoot, bus]).walk.key, 'WALK'); assert.deepEqual(rank([onFoot, bus]).others, []);
+  assert.equal(rank([onFoot]).top.key, 'WALK'); assert.equal(rank([onFoot]).walk, undefined);
+});
+
 test('rank uses a strict 600-second fastest threshold and returns nulls for no routes', () => {
   assert.deepEqual(rank([]), { top: null, fastest: null, others: [] });
   const make = delta => rank([route('top', 1000, 0, 0, 0, 0, 1000), route('fast', 1000 - delta, 1, 0, 0, 0, 500) ]);

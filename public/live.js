@@ -23,10 +23,23 @@ Trip.busTimes=(legs,i,bus,now)=>{
 
 // The first bus you can catch and the ones after it, for a route that starts with a bus. Null where that can't be said: a train or another bus comes first, LTA has nothing, or
 // the stop has buses in both directions and the next one may not be yours.
-Trip.nextBus=(route,rides,now)=>{
+// `going`: a trip is under way, so the walk may be partly done. Then it's the next bus due, whether or not you'll make it.
+Trip.nextBus=(route,rides,now,going)=>{
  const i=route.legs.findIndex(l=>l.mode==='TRANSIT'),l=route.legs[i];if(l?.vehicle!=='BUS')return null;
- const{pick,mixed,buses}=Trip.busTimes(route.legs,i,rides?.[i],now);
+ const{pick,mixed,buses}=going?Trip.busTimes(route.legs.slice(i),0,rides?.[i],now):Trip.busTimes(route.legs,i,rides?.[i],now);
  return pick&&!mixed?{line:l.line,min:pick.min,tracked:!!pick.tracked,later:buses.slice(buses.indexOf(pick)+1).map(b=>({min:b.min,tracked:!!b.tracked}))}:null;
+};
+
+// Where walking the whole way goes: first (0) if you'd be there no more than 5 minutes after the best ride, counting the wait for a bus, else second (1).
+// Second too when the top ride has no live time to compare with. `rides` is LTA's answer for each route's first bus, by its place in `list`. Rain doesn't move it.
+Trip.walkPlace=(walk,list,rides,now)=>{
+ const times=list.map((r,k)=>{
+  const i=r.legs.findIndex(l=>l.mode==='TRANSIT'),l=r.legs[i];if(l.vehicle!=='BUS')return r.arriveMs;
+  const{pick,mixed}=Trip.busTimes(r.legs,i,rides?.[k],now);
+  return pick&&!mixed?r.arriveMs+pick.at-l.departMs:null});
+ if(times[0]===null)return{at:1,sooner:false};
+ const best=Math.min(...times.map((t,k)=>t??list[k].arriveMs));
+ return{at:walk.arriveMs<=best+5*MIN?0:1,sooner:walk.arriveMs<=best-3*MIN};
 };
 
 // How crowded each ride should be. LTA first; usual peak times only where LTA has nothing.

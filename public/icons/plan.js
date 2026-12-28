@@ -183,6 +183,9 @@
       var best = Object.assign({}, ordered[0], { legs: ordered[0].legs, laterMs: ordered.slice(1).map(function (r) { return r.leaveMs; }).sort(function (a, b) { return a - b; }) });
       kept.push(best);
     });
+    // Walking the whole way has no changes, so it would always sort first. The page places it by when you'd get there.
+    var onFoot = kept.length > 1 && kept.find(function (r) { return r.key === 'WALK'; });
+    if (onFoot) kept.splice(kept.indexOf(onFoot), 1);
     kept.sort(function (a, b) { return a.changes - b.changes || a.busLegs - b.busLegs || a.durationS - b.durationS || a.walkS - b.walkS; });
     var top = kept[0] || null;
     var fastest = null;
@@ -190,7 +193,9 @@
       var shortest = kept.reduce(function (a, b) { return b.durationS < a.durationS ? b : a; }, kept[0]);
       if (top.durationS > shortest.durationS + 600) fastest = shortest;
     }
-    return { top: top, fastest: fastest, others: kept.filter(function (r) { return r !== top && r !== fastest; }) };
+    var out = { top: top, fastest: fastest, others: kept.filter(function (r) { return r !== top && r !== fastest; }) };
+    if (onFoot) out.walk = onFoot;
+    return out;
   }
 
   function assessRain(input) {
@@ -532,10 +537,23 @@ Trip.busTimes=(legs,i,bus,now)=>{
 
 // The first bus you can catch and the ones after it, for a route that starts with a bus. Null where that can't be said: a train or another bus comes first, LTA has nothing, or
 // the stop has buses in both directions and the next one may not be yours.
-Trip.nextBus=(route,rides,now)=>{
+// `going`: a trip is under way, so the walk may be partly done. Then it's the next bus due, whether or not you'll make it.
+Trip.nextBus=(route,rides,now,going)=>{
  const i=route.legs.findIndex(l=>l.mode==='TRANSIT'),l=route.legs[i];if(l?.vehicle!=='BUS')return null;
- const{pick,mixed,buses}=Trip.busTimes(route.legs,i,rides?.[i],now);
+ const{pick,mixed,buses}=going?Trip.busTimes(route.legs.slice(i),0,rides?.[i],now):Trip.busTimes(route.legs,i,rides?.[i],now);
  return pick&&!mixed?{line:l.line,min:pick.min,tracked:!!pick.tracked,later:buses.slice(buses.indexOf(pick)+1).map(b=>({min:b.min,tracked:!!b.tracked}))}:null;
+};
+
+// Where walking the whole way goes: first (0) if you'd be there no more than 5 minutes after the best ride, counting the wait for a bus, else second (1).
+// Second too when the top ride has no live time to compare with. `rides` is LTA's answer for each route's first bus, by its place in `list`. Rain doesn't move it.
+Trip.walkPlace=(walk,list,rides,now)=>{
+ const times=list.map((r,k)=>{
+  const i=r.legs.findIndex(l=>l.mode==='TRANSIT'),l=r.legs[i];if(l.vehicle!=='BUS')return r.arriveMs;
+  const{pick,mixed}=Trip.busTimes(r.legs,i,rides?.[k],now);
+  return pick&&!mixed?r.arriveMs+pick.at-l.departMs:null});
+ if(times[0]===null)return{at:1,sooner:false};
+ const best=Math.min(...times.map((t,k)=>t??list[k].arriveMs));
+ return{at:walk.arriveMs<=best+5*MIN?0:1,sooner:walk.arriveMs<=best-3*MIN};
 };
 
 // How crowded each ride should be. LTA first; usual peak times only where LTA has nothing.
@@ -1363,6 +1381,15 @@ function live(){
 function say(t){$('msg').textContent=t;$('msg').hidden=!t}
 function busy(b){for(const i of['go','again'])$(i).disabled=b;$('go').textContent=b?'Checking…':'Find route'}
 
+// Where the walk-all-the-way card goes, decided once. Neither answer is waited on for long, and haze puts it second.
+async function placeWalk(walk,list,now){
+ const soon=p=>Promise.race([p,new Promise(ok=>setTimeout(ok,3000))]).catch(()=>null);
+ const buses=list.flatMap((r,k)=>{const i=r.legs.findIndex(l=>l.mode==='TRANSIT'),w=Trip.liveAsk(r).find(w=>w.leg===i);return w?.ask.kind==='bus'?[{k,ask:w.ask}]:[]}).slice(0,8);
+ const[d,pm]=await Promise.all([buses.length?soon(ask('/api/live',{rides:buses.map(b=>b.ask)})):null,soon(reading('air',air))]);
+ const p=Trip.walkPlace(walk,list,Object.fromEntries(buses.map((b,j)=>[b.k,d?.rides?.[j]])),now),hazy=Trip.pmAt(pm,walk.legs[0].points[0],now)?.value>55;
+ return{route:{...walk,sooner:p.sooner},at:hazy?1:p.at};
+}
+
 async function search(){
  const from=$('from').value.trim(),to=$('to').value.trim();if(!from||!to){say(from?'Where are you going?':'Where are you starting from? Type a place, or tap My location.');pick(from?'to':'from');$(active).focus();return}
  if((isHome(from)||isHome(to))&&!store.get('home','')){say('');askFor('home');return}
@@ -1372,6 +1399,7 @@ async function search(){
   const d=await ask('/api/route',{from:A,to:B}),now=Date.now(),r=Trip.rank(Trip.addSigns(Trip.normaliseRoutes(d,now)));if(mine!==run)return;
   if(!r.top){say('No public transport route found to “'+to+'” right now. Check the spelling, or try a postal code. Services may also have stopped for the night.');return}
   const list=[r.top,r.fastest,...r.others].filter(Boolean);
+  if(r.walk){const w=await placeWalk(r.walk,list,now);if(mine!==run)return;list.splice(w.at,0,w.route)}
   state={from,to:nice(to),toRaw:to,now,list,fastest:r.fastest,sel:0,wx:null,live:null,asking:null,boxes:[]};
   store.set('recent',[from,to].filter(x=>!isHome(x)&&!isMe(x)&&!fav(x)&&x!==store.get('home','')).concat(store.get('recent',[])).filter((x,i,a)=>a.indexOf(x)===i).slice(0,12));chips();
   say('');$('out').hidden=false;render();busy(false);getLive();getCrowds();
@@ -1380,7 +1408,7 @@ async function search(){
   reading('wind',breeze).then(d=>{if(state===s){s.breeze=d;rain()}});
   if(ends.length)reading('air',air).then(d=>{if(state===s){s.air=ends.map(e=>Trip.pmAt(d,e.point,Date.now()));rain()}});
   const wx=ends.length?await weather(ends):{failed:'The route has no map points.',places:[]};
-  if(state===s){s.wx=wx;rain()}
+  if(state===s){s.wx=wx;rain();labels()}
  }catch(e){if(mine===run){state=null;$('out').hidden=true;if(e?.code==='passcode'){say('');askFor('pass')}else say('Couldn’t get routes. '+explain(e))}}
  finally{if(mine===run){busy(false);keepTab()}}
 }
@@ -1395,7 +1423,7 @@ function render(){
  const {list,sel,fastest,to}=state,r=list[sel];age();
  $('opts').replaceChildren(...list.map((x,i)=>{
   const t=rides(x),pills=el('span',{className:'line'},...(t.length?t.map(pill):['Walk']));
-  const tag=[i===0&&'Best match',x===fastest&&'Fastest'].filter(Boolean).join(', ');
+  const tag=[i===0&&'Best match',x===fastest&&'Fastest',x.sooner&&'Arrives sooner'].filter(Boolean).join(', ');
   const b=el('button',{type:'button',className:'opt'},pills,el('b',{textContent:mins(x.durationS)}),
    el('small',{textContent:[tag,t.length?(x.changes?plural(x.changes,'change'):'No changes'):'',`${hm(x.leaveMs)} to ${hm(x.arriveMs)}`,mins(x.walkS)+' walking'].filter(Boolean).join(' · ')}));
   b.setAttribute('aria-pressed',i===sel);b.onclick=()=>{if(state.sel!==i){endTrip();state.sel=i;state.live=null}render();getLive();$('opts').children[i].focus()};return b}));
@@ -1420,7 +1448,7 @@ function render(){
  onboard();live();rain();draw();if(trip){map.follow(true);$('centre').hidden=true;paint()}
 }
 
-// When the first bus you can catch comes, under the route's details. Gone once a trip starts, as the ride panel has it then.
+// When your first bus comes, under the route's details. During a trip only the chosen card has it, until you're on that bus.
 function nextBus(b,x){
  let p=b.querySelector('.nextbus');if(!x){p?.remove();return}
  const t=(x.min?`Bus ${x.line} in ${x.min} min`:`Bus ${x.line} is arriving`)+(x.tracked?'':' (timetable)');
@@ -1435,7 +1463,13 @@ function labels(){
  state.list.forEach((r,i)=>{
   const b=$('opts').children[i],had=state.seen?.[i],mine=i===state.sel&&L?.rides&&now-L.at<=12e4?L.rides:had&&now-had.at<6e5?had.rides:null;if(!b)return;
   // Bus times go out of date sooner than crowd levels: other routes are looked up every five minutes, so six is the limit.
-  nextBus(b,!trip&&mine&&(mine===L?.rides||now-had.at<36e4)&&Trip.nextBus(r,mine,now));
+  const v=trip&&i===state.sel?trip.f.view(now):null,j=r.legs.findIndex(l=>l.mode==='TRANSIT'),before=!trip||!!v&&(v.leg<j||v.leg===j&&v.waiting);
+  nextBus(b,before&&mine&&(mine===L?.rides||now-had.at<36e4)&&Trip.nextBus(r,mine,now,!!trip));
+  // Walking has no crowds. It says when the forecast has rain in it, and leaves the choice to you.
+  if(r.key==='WALK'){
+   const wet=state.wx&&['rain','possible'].includes(Trip.assessRain({startMs:r.leaveMs,endMs:r.arriveMs,nowMs:state.now,places:state.wx.places}).level);
+   let p=b.querySelector('.crowd');if(!wet){p?.remove();return}
+   if(!p)b.children[1].after(p=el('span',{className:'crowd bus SDA',textContent:'May rain'}));return}
   // Nothing until the first answer, so a guess isn't shown and then changed.
   const c=Trip.crowd(r,mine??null,now),wait=!mine&&Trip.liveAsk(r).length&&(i===state.sel?!L:!state.counted);if(!c.rows.length||wait)return;
   let p=b.querySelector('.crowd');if(!p)b.children[1].after(p=el('span'));
@@ -1562,6 +1596,8 @@ const text=(id,s)=>{const t=Shell.t(s);if($(id).textContent!==t)$(id).textConten
 function paint(){
  if(!trip)return;
  const legs=state.list[state.sel].legs,v=trip.f.view(Date.now()),l=legs[v.leg],switched=trip.leg!==undefined&&trip.leg!==v.leg,walk=v.kind==='walk';
+ // The card's bus time goes once you're on the bus.
+ const on=v.leg+'|'+v.waiting;if(trip.card!==on){trip.card=on;labels()}
  if(trip.leg!==v.leg){trip.leg=v.leg;trip.kind=v.kind;trip.said=null;map.face(walk?facing:null);if(!walk){map.path(null);map.aim(null)}
   // Fresh bus times when you get to the stop.
   if(busWait()&&canRefresh()&&!(Date.now()-state.live?.at<3e4))getLive()}

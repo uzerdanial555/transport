@@ -31,6 +31,19 @@ test('a route card shows the first bus you can catch, only when it is your first
   for (const r of [null, {}, { 1: null }]) assert.equal(next(legs, r), null);
   assert.equal(next([walk(5)], {}), null);
 });
+test('during a trip the card shows the next bus due, as part of the walk may be done', () => {
+  const rides = { 1: { next: [at(2), at(9)] } };
+  assert.equal(Trip.nextBus({ legs }, rides, now).min, 9);
+  assert.equal(Trip.nextBus({ legs }, rides, now, true).min, 2);
+});
+test('walking goes first only when it gets you there about as soon, counting the wait for the bus', () => {
+  const list = [{ legs: [walk(3), ride('BUS', '190', 'Stop', 5, 10)], arriveMs: now + 10 * M }];
+  const place = (mins, next) => Trip.walkPlace({ arriveMs: now + mins * M }, list, { 0: next && { next } }, now);
+  assert.deepEqual(place(15, [at(5)]), { at: 0, sooner: false });
+  assert.deepEqual(place(16, [at(5)]), { at: 1, sooner: false });
+  assert.deepEqual(place(20, [at(30)]), { at: 0, sooner: true }); // the bus is far off
+  assert.deepEqual(place(12, null), { at: 1, sooner: false }); // no live time to compare with
+});
 test('crowd level comes from LTA first', () => {
   const c = Trip.crowd({ legs }, { 1: { next: [at(3, 'LSD'), at(9, 'SEA')] }, 3: { level: 'm', live: false, busy: [[1, 2]] }, 4: { next: [] } }, now);
   assert.deepEqual(c.rows.map(r => [r.level, r.source]), [['l', 'live'], ['m', 'forecast'], [null, 'usual']]);

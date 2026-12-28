@@ -85,6 +85,8 @@ No changes|不用换乘|Tiada pertukaran|மாற்றம் இல்லை
 {h} to {h}|{1}至{2}|{1} hingga {2}|{1} முதல் {2} வரை
 Best match|最佳选择|Pilihan terbaik|சிறந்த தேர்வு
 Fastest|最快|Terpantas|மிக விரைவு
+Arrives sooner|更早到达|Tiba lebih awal|விரைவில் சென்றடையும்
+May rain|可能下雨|Mungkin hujan|மழை வரலாம்
 Walk|步行|Jalan kaki|நடை
 Walk {}|步行{1}|Jalan kaki {1}|{1} நடை
 to {}|到{1}|ke {1}|{1} செல்ல

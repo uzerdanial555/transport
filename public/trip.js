@@ -181,6 +181,9 @@
       var best = Object.assign({}, ordered[0], { legs: ordered[0].legs, laterMs: ordered.slice(1).map(function (r) { return r.leaveMs; }).sort(function (a, b) { return a - b; }) });
       kept.push(best);
     });
+    // Walking the whole way has no changes, so it would always sort first. The page places it by when you'd get there.
+    var onFoot = kept.length > 1 && kept.find(function (r) { return r.key === 'WALK'; });
+    if (onFoot) kept.splice(kept.indexOf(onFoot), 1);
     kept.sort(function (a, b) { return a.changes - b.changes || a.busLegs - b.busLegs || a.durationS - b.durationS || a.walkS - b.walkS; });
     var top = kept[0] || null;
     var fastest = null;
@@ -188,7 +191,9 @@
       var shortest = kept.reduce(function (a, b) { return b.durationS < a.durationS ? b : a; }, kept[0]);
       if (top.durationS > shortest.durationS + 600) fastest = shortest;
     }
-    return { top: top, fastest: fastest, others: kept.filter(function (r) { return r !== top && r !== fastest; }) };
+    var out = { top: top, fastest: fastest, others: kept.filter(function (r) { return r !== top && r !== fastest; }) };
+    if (onFoot) out.walk = onFoot;
+    return out;
   }
 
   function assessRain(input) {
