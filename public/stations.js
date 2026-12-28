@@ -53,6 +53,24 @@ Trip.ringWay=leg=>{
 // The direction sign for a train or bus: 'Towards Tuas Link', or 'Clockwise, towards Promenade'.
 Trip.signFor=(leg,now)=>{const way=Trip.ringWay(leg),end=Trip.towards(leg,now)||leg.lineName;return way?`${way}, towards ${end}`:`Towards ${end}`};
 Trip.addSigns=routes=>{for(const r of routes)for(const l of r.legs)if(l.mode==='TRANSIT'&&!l.headsign)l.headsign=Trip.lineEnd(l);return routes};
+// Which exit to leave a station by: the one the walking route goes out through. `list` is that station's [code, lat, lng] rows.
+// '' when no exit is near the route, rather than a guess.
+Trip.exitFor=(list,path)=>{
+ if(!list?.length||!(path?.length>1))return'';
+ // Only the start of the walk, sampled every 5 m or so: further on it may pass an exit you never use.
+ const near=[path[0]];let gone=0;
+ for(let i=1;i<path.length&&gone<350;i++){const a=path[i-1],b=path[i],d=metres(a,b),n=Math.max(1,Math.ceil(d/5));for(let k=1;k<=n;k++)near.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n]);gone+=d}
+ const rows=list.map(([code,...at])=>({code,at,off:Math.min(...near.map(p=>metres(p,at))),left:metres(at,path.at(-1))}));
+ const best=Math.min(...rows.map(x=>x.off));if(best>60)return'';
+ // Exits about as close to the route as each other: the one nearer to where you're going.
+ return rows.filter(x=>x.off<=best+15).sort((x,y)=>x.left-y.left)[0].code;
+};
+// The exit for the walk that is part i of a trip, when it follows a train. `exits` is {STATION NAME: rows}.
+Trip.exitAt=(exits,legs,i)=>{
+ const walk=legs[i],train=legs[i-1];
+ if(walk?.mode!=='WALK'||train?.vehicle!=='TRAIN'||Trip.insideWalk(legs,i))return'';
+ return Trip.exitFor(Object.entries(exits??{}).find(([name])=>plain(name)===plain(train.to))?.[1],walk.points);
+};
 // Every station of a train ride, from where you board to where you get off: [{name, at, along}], or null when it isn't certain.
 Trip.railStops=leg=>{
  if(leg?.vehicle!=='TRAIN')return null;

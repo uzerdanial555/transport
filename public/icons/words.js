@@ -108,6 +108,9 @@ Tap out, then tap in again within 15 minutes.|请刷卡出站，并在15分钟�
 Get off at {}, {h}|{2}在{1}下车|Turun di {1}, {2}|{1} இல் இறங்குங்கள், {2}
 Get off at {}|在{1}下车|Turun di {1}|{1} இல் இறங்குங்கள்
 Get off at {}.|在{1}下车。|Turun di {1}.|{1} இல் இறங்குங்கள்.
+MRT exits from|地铁出口资料来自|Pintu keluar MRT daripada|MRT வெளியேறும் வழிகள்:
+Leave by {}|从{1}出站|Keluar melalui {1}|{1} வழியாக வெளியேறவும்
+Leave by {}.|从{1}出站。|Keluar melalui {1}.|{1} வழியாக வெளியேறவும்.
 Arrive: {}|到达：{1}|Tiba: {1}|சேருமிடம்: {1}
 Same route, leaving later: {}|同一路线，稍后出发：{1}|Laluan sama, bertolak kemudian: {1}|அதே வழி, பின்னர் புறப்படும் நேரம்: {1}
 Bus {}|{1}路巴士|Bas {1}|பேருந்து {1}

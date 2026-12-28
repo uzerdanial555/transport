@@ -388,6 +388,24 @@ Trip.ringWay=leg=>{
 // The direction sign for a train or bus: 'Towards Tuas Link', or 'Clockwise, towards Promenade'.
 Trip.signFor=(leg,now)=>{const way=Trip.ringWay(leg),end=Trip.towards(leg,now)||leg.lineName;return way?`${way}, towards ${end}`:`Towards ${end}`};
 Trip.addSigns=routes=>{for(const r of routes)for(const l of r.legs)if(l.mode==='TRANSIT'&&!l.headsign)l.headsign=Trip.lineEnd(l);return routes};
+// Which exit to leave a station by: the one the walking route goes out through. `list` is that station's [code, lat, lng] rows.
+// '' when no exit is near the route, rather than a guess.
+Trip.exitFor=(list,path)=>{
+ if(!list?.length||!(path?.length>1))return'';
+ // Only the start of the walk, sampled every 5 m or so: further on it may pass an exit you never use.
+ const near=[path[0]];let gone=0;
+ for(let i=1;i<path.length&&gone<350;i++){const a=path[i-1],b=path[i],d=metres(a,b),n=Math.max(1,Math.ceil(d/5));for(let k=1;k<=n;k++)near.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n]);gone+=d}
+ const rows=list.map(([code,...at])=>({code,at,off:Math.min(...near.map(p=>metres(p,at))),left:metres(at,path.at(-1))}));
+ const best=Math.min(...rows.map(x=>x.off));if(best>60)return'';
+ // Exits about as close to the route as each other: the one nearer to where you're going.
+ return rows.filter(x=>x.off<=best+15).sort((x,y)=>x.left-y.left)[0].code;
+};
+// The exit for the walk that is part i of a trip, when it follows a train. `exits` is {STATION NAME: rows}.
+Trip.exitAt=(exits,legs,i)=>{
+ const walk=legs[i],train=legs[i-1];
+ if(walk?.mode!=='WALK'||train?.vehicle!=='TRAIN'||Trip.insideWalk(legs,i))return'';
+ return Trip.exitFor(Object.entries(exits??{}).find(([name])=>plain(name)===plain(train.to))?.[1],walk.points);
+};
 // Every station of a train ride, from where you board to where you get off: [{name, at, along}], or null when it isn't certain.
 Trip.railStops=leg=>{
  if(leg?.vehicle!=='TRAIN')return null;
@@ -1418,9 +1436,14 @@ const col=l=>l.color||'#5b5f66';
 const ink=l=>lum(col(l))>.18?'#000':'#fff';
 const pill=l=>{const p=el('span',{className:'pill',textContent:(l.vehicle==='BUS'?'Bus ':'')+l.line});p.style.background=col(l);p.style.color=ink(l);return p};
 const rides=r=>r.legs.filter(l=>l.mode==='TRANSIT');
+// Where every station's exits are, fetched once, the first time a route has a train.
+let exits=null,exitsAsked=false;
+function getExits(){if(exitsAsked||!state.list.some(r=>r.legs.some(l=>l.vehicle==='TRAIN')))return;exitsAsked=true;
+ Shell.fetch('/icons/exits.json').then(r=>r.ok?r.json():Promise.reject()).then(d=>{exits=d;if(state)render()},()=>{exitsAsked=false})}
+const leaveBy=(legs,i)=>{const x=Trip.exitAt(exits,legs,i);return x?'Leave by '+x:''};
 
 function render(){
- const {list,sel,fastest,to}=state,r=list[sel];age();
+ const {list,sel,fastest,to}=state,r=list[sel];age();getExits();
  $('opts').replaceChildren(...list.map((x,i)=>{
   const t=rides(x),pills=el('span',{className:'line'},...(t.length?t.map(pill):['Walk']));
   const tag=[i===0&&'Best match',x===fastest&&'Fastest',x.sooner&&'Arrives sooner'].filter(Boolean).join(', ');
@@ -1432,7 +1455,7 @@ function render(){
   const walk=l.mode==='WALK',at=walk?t:l.departMs;t=walk?t+l.seconds*1000:l.arriveMs;
   const next=r.legs[i+1],box=el('div');
   if(Trip.insideWalk(r.legs,i))box.append(el('strong',{textContent:'Change at '+next.from}),el('p',{textContent:STAY(Trip.changeTo(r.legs,i+1))}));
-  else if(walk)box.append(el('strong',{textContent:'Walk '+mins(l.seconds)}),el('p',{textContent:'to '+(next?next.from:to)}),...(l.turns?.length>1?[el('details',{},el('summary',{textContent:'Turns'}),el('ol',{},...l.turns.map(x=>el('li',{textContent:x.text}))))]:[]));
+  else if(walk)box.append(el('strong',{textContent:'Walk '+mins(l.seconds)}),el('p',{textContent:'to '+(next?next.from:to)}),...(leaveBy(r.legs,i)?[el('p',{className:'exit',textContent:leaveBy(r.legs,i)})]:[]),...(l.turns?.length>1?[el('details',{},el('summary',{textContent:'Turns'}),el('ol',{},...l.turns.map(x=>el('li',{textContent:x.text}))))]:[]));
   else box.append(el('span',{className:'line'},pill(l),el('strong',{textContent:l.from})),...(Trip.towards(l,Date.now())||l.vehicle!=='BUS'?[el('p',{className:'towards',textContent:Trip.signFor(l,Date.now())})]:[]),el('p',{textContent:`${plural(l.stops,'stop')}, ${mins(l.seconds)}.`}),el('p',{textContent:`Get off at ${l.to}, ${hm(l.arriveMs)}`}));
   if(!walk)box.append(state.suns[i]=el('p',{className:'sun'}));
   if(l.vehicle==='BUS'){box.append(state.boxes[i]=el('p',{className:'live'}));
@@ -1613,9 +1636,10 @@ function paint(){
   // The way the train is going, in its line's colour, like the signs over the platform.
   const sign=v.kind==='train'&&l.headsign?Trip.signFor(l,Date.now()):'',stay=v.change&&(!v.rail||v.rail.state==='board')?STAY(v.change):'';
   const eta=v.rail?ETA(v.rail,trip.f.rail.takes,Date.now()):busETA(r,v.leg,Date.now());$('rideeta').hidden=!eta;text('rideeta',eta);
+  const out=v.kind==='train'?leaveBy(legs,v.leg+1):'';$('rideexit').hidden=!out;text('rideexit',out);
   $('ridesign').hidden=!sign;$('ridestay').hidden=!stay;text('ridesign',sign);text('ridestay',stay);
   if(sign){$('ridesign').style.background=col(l);$('ridesign').style.color=ink(l)}
-  trip.extra=[stay,sign&&sign+'.',eta].filter(Boolean).join(' ')+' ';
+  trip.extra=[stay,sign&&sign+'.',eta,out&&out+'.'].filter(Boolean).join(' ')+' ';
   text('rideway',big);text('ridenote',small);rideBus(v.leg);railList(trip.f.rail,v.rail);
   const choices=r?.choices??[],key=choices.map(c=>c.number+c.stop).join('|');trip.choices=choices;
   if(trip.key!==key){trip.key=key;$('ridepick').replaceChildren(...choices.map((c,k)=>el('button',{type:'button',onclick:()=>{trip.f.ride?.pick(trip.choices[k].along);paint()},
@@ -1703,6 +1727,8 @@ function guide(){
   path=g.state==='off'?`Walking route: ${far(g.off)} away from you`:`Walking route: ${far(g.left)}.`+(g.next?` In ${far(g.next.in)}: ${g.next.text}.`:'')}
  const lines=Boolean(g?.goal);map.path(g?.bearing??null);map.aim(lines?{goal:g.goal,points:state.list[state.sel].legs[trip.leg].points}:null);$('guide').classList.toggle('lines',lines);
  $('arrow').style.display=turn===null?'none':'';if(turn!==null)$('arrow').style.transform=`rotate(${turn}deg)`;
+ const from=state.list[state.sel].legs[trip.leg]?.points?.[0],out=from&&(!me||g?.state==='far'||Math.hypot((me[0]-from[0])*110574,(me[1]-from[1])*111290)<=250)?leaveBy(state.list[state.sel].legs,trip.leg):'';
+ $('wayexit').hidden=!out;text('wayexit',out);
  text('way',big);$('wayto').textContent=small;$('waypath').textContent=path;
  $('waytip').textContent=facing===null?'No compass reading yet, so the map keeps north at the top.':shaky?'The compass is unsure. Move your phone in a figure 8, away from metal.':'';
 }

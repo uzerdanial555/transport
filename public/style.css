@@ -676,3 +676,6 @@ footer+.note{margin:20px 0 0;padding-top:14px;border-top:1px solid var(--rule);f
 .opt .warn>span{display:block}
 .opt .warn strong{display:block;color:light-dark(#8a5600,#f5b716)}
 .opt .warn strong+span{display:block}
+/* Which way out of the station: a yellow plate, like the exit signs there. */
+.exit{display:table;margin:6px 0;padding:4px 10px;border-radius:6px;background:#ffd200;color:#14110f;font-weight:700}
+.exit[hidden]{display:none}
