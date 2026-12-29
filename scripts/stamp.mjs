@@ -6,7 +6,7 @@ const at = f => new URL('../public/' + f, import.meta.url);
 const name = files => { const h = createHash('sha256'); for (const f of files) h.update(readFileSync(at(f))); return h.digest('hex').slice(0, 12); };
 export const shellOf = sw => JSON.parse(sw.match(/const SHELL = (\[.*?\]);/s)[1].replaceAll("'", '"'));
 // The Plan page's scripts, joined into one file so a phone makes one request instead of ten. Edit the separate files, never this one.
-const PLAN = ['trip', 'peak', 'stations', 'stops', 'live', 'walk', 'sun', 'sky', 'map', 'app'];
+const PLAN = ['trip', 'peak', 'stations', 'stops', 'live', 'walk', 'remind', 'sun', 'sky', 'map', 'app'];
 export const plan = () => '// Made by `npm run stamp` from the separate files. Edit those, not this.\n' + PLAN.map(f => `// ---- ${f}.js\n` + readFileSync(at(f + '.js'), 'utf8').trim() + '\n;').join('\n') + '\n';
 export const stamped = sw => sw
   .replace(/VERSION = 'app-\w+'/, `VERSION = 'app-${name(shellOf(sw).map(p => (p === '/' ? 'index.html' : p.slice(1))))}'`)

@@ -11,13 +11,13 @@ function phone(net, code = sw) {
     open: async n => { if (!stores.has(n)) stores.set(n, new Map()); const m = stores.get(n); return { match: async k => m.get(key(k))?.clone(), put: async (k, r) => void m.set(key(k), r) }; },
     keys: async () => [...stores.keys()], delete: async n => stores.delete(n),
   };
-  const self = { addEventListener: (t, f) => { on[t] = f; }, skipWaiting() {}, clients: { claim() {} } };
+  const shown = [], self = { addEventListener: (t, f) => { on[t] = f; }, skipWaiting() {}, clients: { claim() {} }, registration: { showNotification: async (title, o) => void shown.push([title, o.body]) } };
   const quick = (f, ms, ...a) => setTimeout(f, Math.min(ms, 20), ...a);
   const Res = class extends Response { static redirect(u, s) { return new Response(null, { status: s, headers: { Location: u } }); } };
   new Function('self', 'caches', 'fetch', 'location', 'setTimeout', 'Response', code)(self, caches, async (r, o) => net(typeof r === 'string' ? r.replace('?save=1', '') : key(r), o, r), { origin: HOST }, quick, Res);
   const run = async (type, extra = {}) => { const jobs = []; let reply; on[type]({ waitUntil: p => jobs.push(p), respondWith: p => { reply = p; }, ...extra }); const res = await reply; await Promise.all(jobs); return res; };
   const get = (path, mode = 'navigate') => run('fetch', { request: { url: HOST + path, method: 'GET', mode } });
-  return { stores, run, get };
+  return { stores, run, get, shown };
 }
 const file = p => new Response(read(p === '/' ? 'index.html' : p.slice(1)));
 const never = () => new Promise(() => {}), blocked = () => new Response('checkpoint', { status: 429, headers: { 'x-vercel-mitigated': 'challenge' } });
@@ -71,3 +71,10 @@ test('the place and street lists are downloaded once, then open from the saved c
   for (const f of ['/icons/places.json', '/icons/streets.json']) { await p.get(f, 'cors'); assert.ok((await (await p.get(f, 'cors')).text()).length > 1e5); assert.equal(seen.filter(x => x === f).length, 1); }
 });
 test('a cleared phone with no signal says so and offers to try again', async () => { const r = await phone((path, o) => { if (o?.signal) throw new Error('late'); return never(); }).get('/mrt.html'); assert.equal(r.status, 503); assert.match(await r.text(), /Try again/); });
+test('a stop alert shows the words the app left, and always shows something', async () => {
+  const p = phone(never);
+  await p.run('push');
+  p.stores.get('data-1').set('/__remind', Response.json({ title: 'Almost at Bugis', body: 'Check your stop.' }));
+  await p.run('push');
+  assert.deepEqual(p.shown, [['Da Map', 'Check your stop.'], ['Almost at Bugis', 'Check your stop.']]);
+});

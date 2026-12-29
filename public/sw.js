@@ -1,7 +1,7 @@
 // Opens the app from the copy on this device, so a weak or stuck signal can never hold up a page.
 // The whole app is saved as one version and swapped as one, so old pages never run new scripts.
 // After changing any file in public/, run `npm run stamp`: it updates the two names below. Without that, phones keep the old version. A test checks it.
-const VERSION = 'app-6994a6bdcde8', STREETS = 'streets-031c0b110876', DATA = 'data-1';
+const VERSION = 'app-f036052463e9', STREETS = 'streets-031c0b110876', DATA = 'data-1';
 const SHELL = ['/', '/bus.html', '/mrt.html', '/style.css', '/shell.js', '/stations.js', '/stops.js', '/page.js', '/stats.js', '/bus.js', '/mrt.js', '/mrt.svg', '/manifest.webmanifest', '/icons/plan.js', '/icons/words.js', '/icons/icon-192.png', '/icons/apple-touch-icon.png'];
 // Downloaded when first needed, then kept until one of them changes.
 const BIG = ['/streets-main.json', '/streets-small.json', '/icons/places.json', '/icons/streets.json', '/icons/exits.json'];
@@ -75,6 +75,12 @@ self.addEventListener('fetch', e => {
   if (BIG.includes(path)) return e.respondWith(streets(e, path));
   if (Object.hasOwn(LISTS, path)) e.respondWith(list(e, path));
 });
+
+// The stop alert. The push has no words in it: the app left them here when it booked. A phone needs a banner for every push.
+self.addEventListener('push', e => e.waitUntil((async () => {
+  const words = await (await saved(DATA, '/__remind'))?.json().catch(() => null);
+  await self.registration.showNotification(words?.title ?? 'Da Map', { body: words?.body ?? 'Check your stop.', tag: 'stop', icon: '/icons/icon-192.png', badge: '/icons/icon-192.png' });
+})()));
 
 // Tapping an alert brings the app forward, or opens it.
 self.addEventListener('notificationclick', e => {

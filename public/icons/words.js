@@ -132,6 +132,11 @@ The count starts when you’re at {}.|到达{1}后开始数站。|Kiraan bermula
 Waiting for Bus {}|正在等{1}路巴士|Menunggu Bas {1}|பேருந்து {1}-க்காகக் காத்திருக்கிறது
 Then take Bus {} at {}.|然后在{2}搭{1}路巴士。|Kemudian naik Bas {1} di {2}.|பிறகு {2} இல் பேருந்து {1} ஏறுங்கள்.
 Then take {} at {}.|然后在{2}搭{1}。|Kemudian naik {1} di {2}.|பிறகு {2} இல் {1} ஏறுங்கள்.
+Almost at {}|快到{1}了|Hampir tiba di {1}|{1} நெருங்குகிறது
+Check your stop.|请留意您的下车站。|Semak perhentian anda.|உங்கள் நிறுத்தத்தைப் பாருங்கள்.
+Stop alert set for about {h}.|已设定下车提醒，约{1}。|Amaran perhentian ditetapkan sekitar {1}.|நிறுத்த அறிவிப்பு சுமார் {1}-க்கு அமைக்கப்பட்டது.
+Turn on alerts to be told with the phone locked.|开启提醒，手机锁屏时也能收到通知。|Hidupkan amaran untuk diberitahu semasa telefon berkunci.|தொலைபேசி பூட்டியிருக்கும்போதும் தெரிவிக்க அறிவிப்புகளை இயக்கவும்.
+Alerts are on for your stop, train disruptions and late buses on your trip. Your stop alert arrives even with the app closed.|已开启下车、列车故障和巴士延误提醒。即使关闭应用，也会收到下车提醒。|Amaran dihidupkan untuk perhentian anda, gangguan kereta api dan bas lewat. Amaran perhentian tiba walaupun aplikasi ditutup.|உங்கள் நிறுத்தம், ரயில் தடைகள், தாமதமான பேருந்துகளுக்கான அறிவிப்புகள் இயக்கப்பட்டன. செயலி மூடியிருந்தாலும் நிறுத்த அறிவிப்பு வரும்.
 Board Bus {} at {}.|在{2}乘{1}路巴士。|Naik Bas {1} di {2}.|{2} இல் பேருந்து {1} ஏறுங்கள்.
 The count starts once it’s moving.|开车后开始数站。|Kiraan bermula apabila bas bergerak.|பேருந்து நகர்ந்ததும் எண்ணிக்கை தொடங்கும்.
 {n} stop(s) to go|还有{1}站|{1} hentian lagi|இன்னும் {1} நிறுத்தங்கள்

@@ -17,6 +17,17 @@ A train-first public transport planner for Singapore. Installable on a phone, wi
 
 4. Redeploy so the variables take effect.
 
+## Stop alert with the phone locked (optional)
+
+While you ride, the app books a banner for about one stop before yours. It is timed, not tracked: opening the app corrects the time from your position. It stays off until both of these are set in Vercel:
+
+- `QSTASH_TOKEN`: from a free [Upstash QStash](https://upstash.com/docs/qstash/overall/getstarted) account. Set `QSTASH_URL` too if Upstash shows a regional address.
+- `VAPID_PRIVATE_KEY`: your own push key. Make one with `node -e "const c=require('crypto').createECDH('prime256v1');c.generateKeys();console.log(c.getPrivateKey().toString('base64url'))"`. Never commit it.
+
+With Bot Protection on, also add a **Bypass** rule for the path `/api/push`, or QStash is blocked. That function only accepts calls sealed by this server. `SITE_URL` overrides the site's address.
+
+The server is given the phone's push address and a delay. The stop's name stays on the phone, and no location is sent.
+
 ## Install on a phone
 
 - **iPhone:** open the site in Safari, then Share > Add to Home Screen. The **Add to Home Screen** button at the bottom of the Plan page shows the steps. From the second visit a small banner on the Plan page offers the same, until it is closed or used.
@@ -51,7 +62,7 @@ With Bot Protection on, Vercel blocks files that a phone downloads outside a pag
 - **Let phones download the logo:** path starts with `/icons/`, or equals `/manifest.webmanifest`.
 - **Let phones download updates:** path is any of the files below. Or: path is any of `/`, `/bus.html`, `/mrt.html` **and** the query `save` equals `1`.
 
-Never let `/api/` or plain page visits through: the check on page visits is what lets searches work. If you add a file to `SHELL` in `public/sw.js`, add it to the rule and to this list. A test compares the two.
+Apart from `/api/push` above, never let `/api/` or plain page visits through: the check on page visits is what lets searches work. If you add a file to `SHELL` in `public/sw.js`, add it to the rule and to this list. A test compares the two.
 
 <!-- update files -->
 ```
@@ -92,6 +103,7 @@ Never let `/api/` or plain page visits through: the check on page visits is what
 - Bus stop searches and "Stops near me" run on the phone against the downloaded list, so neither the words nor the location are sent. The exception is a full 6-digit postal code, which goes to OneMap (or Google) through `api/route.js` to find where it is. Each lookup counts towards the route request limit. LTA is asked only for the stops shown. Saved stops stay in the browser.
 - Vercel Web Analytics counts visits to each page. `public/stats.js` removes everything after the page name first, so searches, stops and places are never sent, and it sends nothing for browsers with Do Not Track or Global Privacy Control on. To stop it, turn off Web Analytics in Vercel.
 - Weather lookups use coordinates rounded to about 1 km.
+- With the stop alert on, the server passes the phone’s push address and a delay to Upstash QStash. The banner’s words never leave the phone.
 
 ## Test
 

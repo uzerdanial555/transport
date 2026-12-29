@@ -180,13 +180,45 @@ async function tell(items){
  const reg=await navigator.serviceWorker.getRegistration();
  for(const x of fresh)reg?.showNotification(Shell.t(x.title),{body:Shell.t(x.text),tag:x.key,icon:'/icons/icon-192.png',badge:'/icons/icon-192.png'}).catch(()=>{});
 }
+// The stop alert needs this device's push address, and a server that has been set up to send it.
+let pushKey=null;
+const headers=()=>({'Content-Type':'application/json','X-App-Passcode':encodeURIComponent(store.get('pass',''))});
+const askKey=()=>Shell.fetch('/api/remind',{headers:headers()}).then(r=>r.ok?r.json():null).then(d=>{pushKey=d?.key??null}).catch(()=>{});
+async function pushSub(){
+ if(!notifyOn()||!pushKey)return null;
+ const reg=await navigator.serviceWorker.ready,had=await reg.pushManager?.getSubscription();
+ return had??await reg.pushManager?.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(pushKey.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))})??null;
+}
+// iPhones only allow signing up inside a tap, so it's done on the taps that start a ride.
+const readyPush=()=>{pushSub().catch(()=>{})};
+const reminder=Trip.reminder({load:()=>store.get('remind',null),save:x=>store.set('remind',x),
+ book:async seconds=>{const sub=await pushSub();if(!sub)return null;const r=await Shell.fetch('/api/remind',{method:'POST',headers:headers(),body:JSON.stringify({endpoint:sub.endpoint,seconds})});return r.ok?r.json():null},
+ cancel:t=>{Shell.fetch('/api/remind',{method:'DELETE',headers:headers(),body:JSON.stringify(t),keepalive:true}).catch(()=>{})},
+ // What the banner will say, kept where the service worker can read it.
+ note:async words=>{const c=await caches.open('data-1');await(words?c.put('/__remind',new Response(JSON.stringify(words))):c.delete('/__remind'))}});
+// Books, moves or drops the alert as the ride goes, and says on the card what to expect.
+function remind(v,legs,then){
+ const r=v.ride,rail=v.rail,now=Date.now(),b=reminder.booked;
+ // Waiting again, past the stop or on to the next part: the old alert no longer fits.
+ if(b&&(v.leg>b.leg||b.leg===v.leg&&(['away','waiting','boarding','passed','off'].includes(r?.state)||rail?.state==='board')))reminder.drop();
+ const takes=r?trip.f.ride?.takes:trip.f.rail?.takes,stop=r?.stop??rail?.stop;
+ const riding=r?['aboard','riding','far','ready','soon'].includes(r.state):['riding','ready'].includes(rail?.state);
+ const reach=r?.state==='aboard'?now+takes*1000:(r??rail)?.reach;
+ if(notifyOn()&&pushKey&&!trip.denied&&riding&&takes&&reach&&stop){
+  const stops=r?(state.match[v.leg]?.list.length??0)-1:trip.f.rail.list.length-1;
+  reminder.want(v.leg,v.leg+'|'+stop,Trip.remindAt(reach,takes,stops>0?stops:takes/120),{title:Shell.t(`Almost at ${stop}`),body:Shell.t(['Check your stop.',then].filter(Boolean).join(' '))},now).catch(()=>{});
+ }
+ const set=reminder.booked;
+ return set?.id&&set.leg===v.leg&&set.at>now?`Stop alert set for about ${hm(set.at)}.`:riding&&pushKey&&!notifyOn()?'Turn on alerts to be told with the phone locked.':'';
+}
 function notifyLabel(){$('notify').textContent=notifyOn()?'Turn off alerts':'Turn on alerts'}
 $('notify').onclick=async()=>{
  if(!canNotify){say('This browser can’t show alerts. On iPhone, add the app to your Home Screen first, then turn them on there.');return}
- if(notifyOn()){store.set('notify',false);notifyLabel();say('Alerts are off.');return}
+ if(notifyOn()){store.set('notify',false);reminder.drop();notifyLabel();say('Alerts are off.');return}
  const p=await Notification.requestPermission();
  if(p!=='granted'){say('Alerts are blocked. Allow notifications for this app in your browser or phone settings, then try again.');return}
- store.set('notify',true);notifyLabel();say('Alerts are on for train disruptions and late buses on your trip. They work while the app is open or in the background, not after it is closed.');
+ store.set('notify',true);notifyLabel();await askKey();readyPush();
+ say(pushKey?'Alerts are on for your stop, train disruptions and late buses on your trip. Your stop alert arrives even with the app closed.':'Alerts are on for train disruptions and late buses on your trip. They work while the app is open or in the background, not after it is closed.');
  const reg=await navigator.serviceWorker.getRegistration();reg?.showNotification(Shell.t('Alerts are on'),{body:Shell.t('This is what an alert looks like.'),tag:'test',icon:'/icons/icon-192.png'}).catch(()=>{});
 };
 
@@ -222,7 +254,7 @@ async function placeWalk(walk,list,now){
 async function search(){
  const from=$('from').value.trim(),to=$('to').value.trim();if(!from||!to){say(from?'Where are you going?':'Where are you starting from? Type a place, or tap My location.');pick(from?'to':'from');$(active).focus();return}
  if((isHome(from)||isHome(to))&&!store.get('home','')){say('');askFor('home');return}
- const mine=++run;endTrip();$('setup').hidden=true;busy(true);$('out').hidden=true;state=null;island();getNea();say('Finding routes to '+nice(to)+'…');
+ const mine=++run;reminder.drop();endTrip();$('setup').hidden=true;busy(true);$('out').hidden=true;state=null;island();getNea();say('Finding routes to '+nice(to)+'…');
  try{
   const A=await place(from),B=await place(to);if(mine!==run)return;
   const d=await ask('/api/route',{from:A,to:B}),now=Date.now(),r=Trip.rank(Trip.addSigns(Trip.normaliseRoutes(d,now)));if(mine!==run)return;
@@ -260,7 +292,7 @@ function render(){
   const tag=[i===0&&'Best match',x===fastest&&'Fastest',x.sooner&&'Arrives sooner'].filter(Boolean).join(', ');
   const b=el('button',{type:'button',className:'opt'},pills,el('b',{textContent:mins(x.durationS)}),
    el('small',{textContent:[tag,t.length?(x.changes?plural(x.changes,'change'):'No changes'):'',`${hm(x.leaveMs)} to ${hm(x.arriveMs)}`,mins(x.walkS)+' walking'].filter(Boolean).join(' · ')}));
-  b.setAttribute('aria-pressed',i===sel);b.onclick=()=>{if(state.sel!==i){endTrip();state.sel=i;state.live=null}render();getLive();$('opts').children[i].focus()};return b}));
+  b.setAttribute('aria-pressed',i===sel);b.onclick=()=>{if(state.sel!==i){reminder.drop();endTrip();state.sel=i;state.live=null}render();getLive();$('opts').children[i].focus()};return b}));
  let t=r.leaveMs;state.boxes=[];state.suns=[];state.onboard=[];state.match={};
  const rows=r.legs.map((l,i)=>{
   const walk=l.mode==='WALK',at=walk?t:l.departMs;t=walk?t+l.seconds*1000:l.arriveMs;
@@ -423,10 +455,13 @@ function railList(f,v){
  // Keeps your place in view inside the list, without moving the page.
  const li=box.children[v.at];box.scrollTop=li.offsetTop-box.offsetTop-li.offsetHeight;
 }
-$('railgo').onclick=()=>{trip?.f.rail?.at(0,Date.now());paint()};
+$('railgo').onclick=()=>{readyPush();trip?.f.rail?.at(0,Date.now());paint()};
 $('railwait').onclick=()=>{trip?.f.rail?.wait();paint();$('railgo').focus({preventScroll:true})};
 const named=l=>l.vehicle==='BUS'?'Bus '+l.line:l.vehicle==='TRAIN'&&!/line/i.test(l.line)?`the ${l.line} Line`:l.line;
 const text=(id,s)=>{const t=Shell.t(s);if($(id).textContent!==t)$(id).textContent=t};
+// The bus or train after leg `i`, in words, so you know what to look out for. '' when there's none.
+function thenTake(legs,i){const n=legs.slice(i+1).find(l=>l.vehicle==='BUS'||l.vehicle==='TRAIN');
+ return!n?'':n.vehicle==='BUS'?`Then take Bus ${n.line} at ${n.from}.`:`Then take ${named(n)} at ${n.from}.`+(n.headsign?` ${Trip.signFor(n,Date.now())}.`:'')}
 function paint(){
  if(!trip)return;
  const legs=state.list[state.sel].legs,v=trip.f.view(Date.now()),l=legs[v.leg],switched=trip.leg!==undefined&&trip.leg!==v.leg,walk=v.kind==='walk';
@@ -435,6 +470,7 @@ function paint(){
  if(trip.leg!==v.leg){trip.leg=v.leg;trip.kind=v.kind;trip.said=null;map.face(walk?facing:null);if(!walk){map.path(null);map.aim(null)}
   // Fresh bus times when you get to the stop.
   if(busWait()&&canRefresh()&&!(Date.now()-state.live?.at<3e4))getLive()}
+ if(walk&&reminder.booked&&v.leg>reminder.booked.leg)reminder.drop();
  // The correction button, naming the ride.
  const b=v.button,fix=b?b.kind==='off'?'I got off':b.kind==='at'?legs[b.leg].vehicle==='BUS'?'I’m at the bus stop':'I’m at the station':(b.kind==='still'?'Still on ':'I’m on ')+named(legs[b.leg]):'';
  for(const id of['wayfix','ridefix']){text(id,fix);$(id).hidden=!b}
@@ -450,7 +486,10 @@ function paint(){
   const out=v.kind==='train'?leaveBy(legs,v.leg+1):'';$('rideexit').hidden=!out;text('rideexit',out);
   $('ridesign').hidden=!sign;$('ridestay').hidden=!stay;text('ridesign',sign);text('ridestay',stay);
   if(sign){$('ridesign').style.background=col(l);$('ridesign').style.color=ink(l)}
-  trip.extra=[stay,sign&&sign+'.',eta,out&&out+'.'].filter(Boolean).join(' ')+' ';
+  // Already on board: say what comes after, well before you have to change.
+  const then=v.waiting||v.rail?.state==='board'?'':thenTake(legs,v.leg);text('ridenext',then);
+  trip.extra=[stay,sign&&sign+'.',eta,out&&out+'.',then].filter(Boolean).join(' ')+' ';
+  text('ridealert',remind(v,legs,then));
   text('rideway',big);text('ridenote',small);rideBus(v.leg);railList(trip.f.rail,v.rail);
   const choices=r?.choices??[],key=choices.map(c=>c.number+c.stop).join('|');trip.choices=choices;
   if(trip.key!==key){trip.key=key;$('ridepick').replaceChildren(...choices.map((c,k)=>el('button',{type:'button',onclick:()=>{trip.f.ride?.pick(trip.choices[k].along);paint()},
@@ -492,8 +531,10 @@ function endTrip(){
  $('walk').textContent='Start trip';$('walk').setAttribute('aria-pressed',false);$('frame').classList.remove('walking');
  $('guide').hidden=$('ride').hidden=$('centre').hidden=true;$('ridesay').textContent='';map.follow(false);map.fit();keepTab();labels();
 }
-$('walk').onclick=()=>trip?endTrip():startTrip();$('wayend').onclick=$('rideend').onclick=endTrip;
-for(const id of['wayfix','ridefix'])$(id).onclick=()=>{trip?.f.tap(Date.now());paint()};
+// Ending the trip yourself also takes back its alert.
+const stopTrip=()=>{reminder.drop();endTrip()};
+$('walk').onclick=()=>{if(trip)return stopTrip();readyPush();startTrip()};$('wayend').onclick=$('rideend').onclick=stopTrip;
+for(const id of['wayfix','ridefix'])$(id).onclick=()=>{readyPush();trip?.f.tap(Date.now());paint()};
 // Out of sight, the old number is dropped at once, so it can't be on screen on the way back.
 document.addEventListener('visibilitychange',()=>{if(!trip||trip.denied)return;trip.f.resume(Date.now());paint();if(!document.hidden)wake()});
 
@@ -541,7 +582,7 @@ function guide(){
  const from=state.list[state.sel].legs[trip.leg]?.points?.[0],out=from&&(!me||g?.state==='far'||Math.hypot((me[0]-from[0])*110574,(me[1]-from[1])*111290)<=250)?leaveBy(state.list[state.sel].legs,trip.leg):'';
  $('wayexit').hidden=!out;text('wayexit',out);
  // Walking to a bus or train: which number to look out for, or which line and way, before you get there.
- const next=state.list[state.sel].legs[trip.leg+1];text('waybus',next?.vehicle==='BUS'?`Then take Bus ${next.line} at ${next.from}.`:next?.vehicle==='TRAIN'?`Then take ${named(next)} at ${next.from}.`+(next.headsign?` ${Trip.signFor(next,Date.now())}.`:''):'');
+ text('waybus',thenTake(state.list[state.sel].legs,trip.leg));
  text('way',big);$('wayto').textContent=small;$('waypath').textContent=path;
  $('waytip').textContent=facing===null?'No compass reading yet, so the map keeps north at the top.':shaky?'The compass is unsure. Move your phone in a figure 8, away from metal.':'';
 }
@@ -656,7 +697,7 @@ $('iosshut').onclick=()=>$('guide-ios').close();$('iosdone').onclick=()=>{$('gui
 $('guide-ios').onclick=e=>{if(e.target===e.currentTarget)e.target.close()};
 $('install').onclick=$('keepgo').onclick=async()=>{if(ios)return $('guide-ios').showModal();if(!installer)return;const i=installer;installer=null;i.prompt();await i.userChoice;$('install').hidden=true;keepOff()};
 
-notifyLabel();chips();pick('from');getAlerts();
+notifyLabel();chips();pick('from');getAlerts();if(notifyOn())askKey();
 
 // ---- Coming back from another page or another app: what was typed, the route and a trip under way are still here.
 // iPhones shut an app in the background without telling it, so this is saved as things happen and not only on the way out. It stays on this device.
