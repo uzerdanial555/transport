@@ -123,7 +123,7 @@ async function getCrowds(){
  s.counting=false;s.counted=Date.now();const got={};if(rides.length)for(const[i,leg,k]of where)((got[i]??={at:s.counted,rides:{}}).rides)[leg]=rides[k]??null;
  s.seen={...s.seen,...got};if(state===s)labels();
 }
-const canRefresh=()=>state&&(!document.hidden||notifyOn())&&(Date.now()-state.now<20*6e4||busWait())&&!['no_lta_key','lta_key_refused'].includes(state.live?.error);
+const canRefresh=()=>state&&(!document.hidden||notifyOn())&&(Date.now()-state.now<20*6e4||busWait()||nextBusLeg()>=0)&&!['no_lta_key','lta_key_refused'].includes(state.live?.error);
 setInterval(()=>{if(canRefresh()){getLive();getCrowds()}else if(state)live();labels();getNea()},30000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;getNea();labels();if(canRefresh()){getLive();getCrowds()}if(Date.now()-trains.at>45e3)getAlerts()});
 
@@ -398,14 +398,25 @@ let trip=null;
 const walking=()=>trip?.kind==='walk';
 // Waiting for a bus on this trip, not yet riding it.
 const busWait=()=>!!trip&&trip.f.view(Date.now()).waiting;
-// How long until your bus comes, on the card you're looking at while you wait.
-function rideBus(i){
- const box=$('ridebus'),L=state.live,now=Date.now();box.hidden=!busWait();if(box.hidden){trip.bus=null;return}
+// Live times for the bus boarded on leg `i`: all LTA has while you wait, or just the next `most` while you walk to it.
+function busBoard(box,i,most){
+ const L=state.live,now=Date.now();
  const b=L?.rides&&now-L.at<=12e4?Trip.busTimes(state.list[state.sel].legs,i,L.rides[i],now):null;
  const none=!L?'Checking live bus times…':L.error?(LTA[L.error]?'No live bus times':'Live bus times aren’t available right now'):!b?'Live times are out of date.':b.state==='unknown'?'No live times for this stop':b.buses.length?'':'LTA has no live estimate for this bus right now';
- const key=none||L.at+'|'+b.buses.map(x=>x.min).join();if(trip.bus===key)return;trip.bus=key;
+ const buses=none?[]:b.buses.slice(0,most),key=i+'|'+(none||L.at+'|'+buses.map(x=>x.min).join());if(box.dataset.key===key)return;box.dataset.key=key;
  if(none){box.replaceChildren(none);return}
- box.replaceChildren(el('b',{textContent:'Live '}),...b.buses.map((x,k)=>busChip(x,!k)),el('small',{textContent:(b.mixed?'This stop has buses in both directions, so check the sign. ':'')+'As of '+hm(L.at)+'.'}));
+ box.replaceChildren(el('b',{textContent:'Live '}),...buses.map((x,k)=>busChip(x,!k)),el('small',{textContent:(b.mixed?'This stop has buses in both directions, so check the sign. ':'')+'As of '+hm(L.at)+'.'}));
+}
+// How long until your bus comes, on the card you're looking at while you wait.
+function rideBus(i){
+ const box=$('ridebus');box.hidden=!busWait();
+ if(box.hidden){box.dataset.key='';return}
+ busBoard(box,i);
+}
+// The bus you're walking to, if the next thing you board is one: its place in the legs, else -1.
+function nextBusLeg(){
+ if(!walking())return-1;const legs=state.list[state.sel].legs,j=legs.findIndex((l,k)=>k>trip.leg&&(l.vehicle==='BUS'||l.vehicle==='TRAIN'));
+ return legs[j]?.vehicle==='BUS'?j:-1;
 }
 const RIDE=(v,l)=>{const to=`Next: ${v.next}. Get off at ${v.stop}.`;return{
  finding:['Finding where you are…',''],
@@ -469,7 +480,7 @@ function paint(){
  const on=v.leg+'|'+v.waiting;if(trip.card!==on){trip.card=on;labels()}
  if(trip.leg!==v.leg){trip.leg=v.leg;trip.kind=v.kind;trip.said=null;map.face(walk?facing:null);if(!walk){map.path(null);map.aim(null)}
   // Fresh bus times when you get to the stop.
-  if(busWait()&&canRefresh()&&!(Date.now()-state.live?.at<3e4))getLive()}
+  if((busWait()||nextBusLeg()>=0)&&canRefresh()&&!(Date.now()-state.live?.at<3e4))getLive()}
  if(walk&&reminder.booked&&v.leg>reminder.booked.leg)reminder.drop();
  // The correction button, naming the ride.
  const b=v.button,fix=b?b.kind==='off'?'I got off':b.kind==='at'?legs[b.leg].vehicle==='BUS'?'I’m at the bus stop':'I’m at the station':(b.kind==='still'?'Still on ':'I’m on ')+named(legs[b.leg]):'';
@@ -583,6 +594,8 @@ function guide(){
  $('wayexit').hidden=!out;text('wayexit',out);
  // Walking to a bus or train: which number to look out for, or which line and way, before you get there.
  text('waybus',thenTake(state.list[state.sel].legs,trip.leg));
+ // And how soon it comes, so you know whether to hurry.
+ const j=nextBusLeg();$('waytimes').hidden=j<0;if(j>=0)busBoard($('waytimes'),j,2);
  text('way',big);$('wayto').textContent=small;$('waypath').textContent=path;
  $('waytip').textContent=facing===null?'No compass reading yet, so the map keeps north at the top.':shaky?'The compass is unsure. Move your phone in a figure 8, away from metal.':'';
 }
