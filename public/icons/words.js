@@ -127,9 +127,10 @@ Get off here|在这里下车|Turun di sini|இங்கே இறங்குங
 Press the bell after this stop|过了这站就按铃|Tekan loceng selepas hentian ini|இந்த நிறுத்தத்திற்குப் பிறகு மணியை அழுத்துங்கள்
 Get ready after this station|过了这站就准备下车|Bersedia selepas stesen ini|இந்த நிலையத்திற்குப் பிறகு தயாராகுங்கள்
 Finding where you are…|正在查找您的位置…|Mencari lokasi anda…|உங்கள் இடத்தைத் தேடுகிறது…
-Go to your bus stop first|请先走到巴士站|Pergi ke hentian bas anda dahulu|முதலில் உங்கள் பேருந்து நிறுத்தத்திற்குச் செல்லுங்கள்
+Go to the stop for Bus {}|请先走到{1}路巴士的车站|Pergi ke hentian Bas {1} dahulu|முதலில் பேருந்து {1} நிறுத்தத்திற்குச் செல்லுங்கள்
 The count starts when you’re at {}.|到达{1}后开始数站。|Kiraan bermula apabila anda di {1}.|நீங்கள் {1} வந்ததும் எண்ணிக்கை தொடங்கும்.
-Waiting for your bus|正在等巴士|Menunggu bas anda|உங்கள் பேருந்துக்காகக் காத்திருக்கிறது
+Waiting for Bus {}|正在等{1}路巴士|Menunggu Bas {1}|பேருந்து {1}-க்காகக் காத்திருக்கிறது
+Then take Bus {} at {}.|然后在{2}搭{1}路巴士。|Kemudian naik Bas {1} di {2}.|பிறகு {2} இல் பேருந்து {1} ஏறுங்கள்.
 Board Bus {} at {}.|在{2}乘{1}路巴士。|Naik Bas {1} di {2}.|{2} இல் பேருந்து {1} ஏறுங்கள்.
 The count starts once it’s moving.|开车后开始数站。|Kiraan bermula apabila bas bergerak.|பேருந்து நகர்ந்ததும் எண்ணிக்கை தொடங்கும்.
 {n} stop(s) to go|还有{1}站|{1} hentian lagi|இன்னும் {1} நிறுத்தங்கள்

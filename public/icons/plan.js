@@ -1566,9 +1566,9 @@ function rideBus(i){
 }
 const RIDE=(v,l)=>{const to=`Next: ${v.next}. Get off at ${v.stop}.`;return{
  finding:['Finding where you are…',''],
- away:['Go to your bus stop first',`The count starts when you’re at ${l.from}.`],
- waiting:['Waiting for your bus',`Board Bus ${l.line} at ${l.from}.`],
- boarding:['Waiting for your bus',`Board Bus ${l.line} at ${l.from}. The count starts once it’s moving.`],
+ away:[`Go to the stop for Bus ${l.line}`,`The count starts when you’re at ${l.from}.`],
+ waiting:[`Waiting for Bus ${l.line}`,`Board Bus ${l.line} at ${l.from}.`],
+ boarding:[`Waiting for Bus ${l.line}`,`Board Bus ${l.line} at ${l.from}. The count starts once it’s moving.`],
  aboard:[`You’re on Bus ${l.line}`,`Get off at ${v.stop}. The count starts once it’s moving.`],
  riding:[`${plural(v.left,'stop')} to go`,to],
  ready:[`Get ready, ${v.left} stops to go`,to],
@@ -1729,6 +1729,8 @@ function guide(){
  $('arrow').style.display=turn===null?'none':'';if(turn!==null)$('arrow').style.transform=`rotate(${turn}deg)`;
  const from=state.list[state.sel].legs[trip.leg]?.points?.[0],out=from&&(!me||g?.state==='far'||Math.hypot((me[0]-from[0])*110574,(me[1]-from[1])*111290)<=250)?leaveBy(state.list[state.sel].legs,trip.leg):'';
  $('wayexit').hidden=!out;text('wayexit',out);
+ // Walking to a bus: which number to look out for, in case it comes while you're still on the way.
+ const next=state.list[state.sel].legs[trip.leg+1];text('waybus',next?.vehicle==='BUS'?`Then take Bus ${next.line} at ${next.from}.`:'');
  text('way',big);$('wayto').textContent=small;$('waypath').textContent=path;
  $('waytip').textContent=facing===null?'No compass reading yet, so the map keeps north at the top.':shaky?'The compass is unsure. Move your phone in a figure 8, away from metal.':'';
 }

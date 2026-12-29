@@ -375,6 +375,7 @@ h1 small{display:block;max-width:calc(100% - 184px);text-wrap:balance;line-heigh
 .guide p{margin:3px 0 0;font-size:15px;overflow-wrap:anywhere}
 .guide p:empty{display:none}
 #waytip{color:var(--dim);font-size:14px}
+.guide #waybus{font-weight:800;font-size:17px}
 .walking #map{height:clamp(380px,62vh,640px)}
 .credit img{vertical-align:-5px}
 .steps details{margin-top:4px;font-size:15px}
