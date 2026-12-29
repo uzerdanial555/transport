@@ -20,6 +20,10 @@ test('without its two settings the alert is off', async () => {
   delete process.env.QSTASH_TOKEN;
   for (const r of [await remind.GET(req('GET')), await remind.POST(req('POST', {})), await push(req('POST', {}))]) assert.equal(r.status, 503);
 });
+test('the key is also found under the name it was saved as', () => {
+  process.env.upstash = process.env.VAPID_PRIVATE_KEY; delete process.env.VAPID_PRIVATE_KEY;
+  assert.ok(setup()); delete process.env.upstash; assert.equal(setup(), null);
+});
 test('only real push services are accepted', () => {
   for (const ok of [endpoint, 'https://fcm.googleapis.com/fcm/send/x', 'https://updates.push.services.mozilla.com/x']) assert.ok(pushAddress(ok), ok);
   for (const no of ['http://web.push.apple.com/a', 'https://evil.com/.push.apple.com', 'https://push.apple.com.evil.com/a', 'https://localhost/a', 'https://a@fcm.googleapis.com/a', 'https://fcm.googleapis.com:8443/a', '', 5]) assert.ok(!pushAddress(no), String(no));

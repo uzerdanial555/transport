@@ -563,6 +563,18 @@ h2[tabindex='-1']:focus{outline:none}
 #guide-ios .share{width:1.35em;height:1.35em;vertical-align:-.25em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #iosdone{width:100%;background:var(--go);color:var(--goink);border-color:var(--go)}
 
+/* ---- Feedback box, at the top so the phone keyboard doesn't cover it */
+#fb{width:min(440px,calc(100% - 16px));margin:max(8px,env(safe-area-inset-top)) auto auto;max-height:calc(100dvh - 32px);overflow:auto;padding:12px 14px;border:2px solid var(--rule);border-radius:14px;background:var(--card);color:var(--ink)}
+#fb::backdrop{background:#000a}
+#fb h2{margin:0 40px 8px 0;font-size:22px}
+#fb label{display:block;margin-bottom:6px;font-weight:600}
+#fbtext{box-sizing:border-box;width:100%;padding:10px;font:inherit;font-size:1rem;color:var(--ink);background:var(--bg);border:2px solid var(--rule);border-radius:10px;resize:vertical}
+#fbshot{display:block;box-sizing:border-box;width:100%;min-height:44px;padding:8px 0;font:inherit;font-size:1rem;color:var(--ink)}
+#fbdrop{min-height:44px}
+#fb p{margin:8px 0;font-size:.9375rem;color:var(--dim)}
+#fbsay:empty{display:none}
+#fbsend{width:100%;background:var(--go);color:var(--goink);border-color:var(--go)}
+
 /* ---- Full-screen map */
 #expand{display:flex;align-items:center;gap:8px}
 #expand svg,.pan svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
@@ -609,7 +621,7 @@ html:has(dialog[open]){overflow:hidden}
    On wider screens everything sits on one row, with the link at the right edge. */
 footer{display:grid;grid-template-columns:1fr 1fr}
 footer button{padding-inline:8px}
-#install,#coffee{grid-column:1/-1}
+#install,#coffee,#fbopen{grid-column:1/-1}
 #coffee{justify-self:center;margin-top:4px;min-height:44px;padding:0 12px;display:inline-flex;align-items:center;gap:6px;font-size:.875rem;font-weight:600;color:var(--dim);text-underline-offset:3px;text-decoration-thickness:1px}
 #coffee svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #coffee:hover{color:var(--ink)}

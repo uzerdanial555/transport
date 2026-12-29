@@ -51,7 +51,7 @@
 </div>
 <section id="keep" aria-labelledby="keeph" hidden><img src="/icons/icon-192.png" alt="" loading="lazy" width="52" height="52"><div><h2 id="keeph">Keep Da Map on your Home Screen</h2><p>Opens faster, even with bad signal.</p></div><button type="button" id="keepgo">Install</button><button type="button" id="keepshut" aria-label="Close and don’t show again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></section>
 <section class="rain" id="island" aria-labelledby="islandh"><h2 id="islandh">Singapore right now</h2><div id="islandair"></div></section>
-<footer><button type="button" id="sethome">Set home address</button><button type="button" id="notify">Turn on alerts</button><button type="button" id="install" hidden>Install app</button><a id="coffee" href="https://buymeacoffee.com/uzerdanial" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h12v6a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M9 3v2.5M13 3v2.5"/></svg>Buy me a coffee</a></footer>
+<footer><button type="button" id="sethome">Set home address</button><button type="button" id="notify">Turn on alerts</button><button type="button" id="install" hidden>Install app</button><button type="button" id="fbopen">Send feedback</button><a id="coffee" href="https://buymeacoffee.com/uzerdanial" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h12v6a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M9 3v2.5M13 3v2.5"/></svg>Buy me a coffee</a></footer>
 <p class="note">Backup streets and station positions © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Route times from <a href="https://www.onemap.gov.sg/" target="_blank" rel="noopener">OneMap</a>, or Google Maps as a backup. Live bus times and crowd levels from <a href="https://datamall.lta.gov.sg/" target="_blank" rel="noopener">LTA DataMall</a>. Weather from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>, at the start and end of the trip. PM2.5 and wind from <a href="https://www.nea.gov.sg/haze" target="_blank" rel="noopener">NEA</a> through data.gov.sg. <span>HDB blocks from</span> <a href="https://data.gov.sg/datasets/d_17f5382f26140b1fdae0ba2ef6239d2f/view" target="_blank" rel="noopener">data.gov.sg</a>. <span>MRT exits from</span> <a href="https://data.gov.sg/datasets/d_b39d3a0871985372d7e1637193335da5/view" target="_blank" rel="noopener">LTA on data.gov.sg</a>.</p>
 <dialog id="bigmap" aria-labelledby="bigh"><div class="bighead"><h2 id="bigh">Route map</h2><button type="button" id="bigshut">Close map</button></div></dialog>
 <dialog id="guide-ios" aria-labelledby="iosh"><button type="button" class="shut" id="iosshut" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button>
@@ -61,7 +61,13 @@
 <li>Tap <b>Add</b>. Keep <b>Open as Web App</b> on.</li></ol>
 <p>Older iPhone? Tap <b>Share</b> at the bottom, then scroll down.</p>
 <p>Use Safari, not the browser inside Instagram or Telegram. Add favourite places after installing, as ones saved here may not carry over.</p>
-<button type="button" id="iosdone">Got it</button></dialog></main>
+<button type="button" id="iosdone">Got it</button></dialog>
+<dialog id="fb" aria-labelledby="fbh"><button type="button" class="shut" id="fbshut" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button>
+<h2 id="fbh">Send feedback</h2>
+<form id="fbform"><label for="fbtext">What went wrong, or what would help?</label><textarea id="fbtext" rows="5" maxlength="1000" aria-describedby="fbnote" autofocus></textarea>
+<p id="fbnote">Don’t include your name, phone number or address.</p>
+<label for="fbshot">Add a screenshot (optional)</label><input type="file" id="fbshot" accept="image/*" aria-describedby="fbshotnote"><button type="button" id="fbdrop" hidden>Remove screenshot</button>
+<p id="fbshotnote">Check that it doesn’t show your address or messages.</p><p id="fbsay" role="status"></p><button id="fbsend">Send</button></form></dialog></main>
 <script src="/shell.js"></script>
 <script src="/icons/plan.js"></script>
 <script src="/stats.js"></script>

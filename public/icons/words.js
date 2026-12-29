@@ -532,6 +532,19 @@ at the bottom, then scroll down.|，再往下滑。|di bawah, kemudian tatal ke 
 Use Safari, not the browser inside Instagram or Telegram.|请用 Safari，不要用 Instagram 或 Telegram 内的浏览器。|Guna Safari, bukan pelayar dalam Instagram atau Telegram.|Safari-ஐப் பயன்படுத்துங்கள்; Instagram அல்லது Telegram-இல் உள்ள உலாவியை அல்ல.
 Add favourite places after installing, as ones saved here may not carry over.|请安装后再添加常去地点，这里保存的可能不会带过去。|Tambah tempat kegemaran selepas memasang, kerana yang disimpan di sini mungkin tidak dibawa bersama.|நிறுவிய பிறகு விருப்பமான இடங்களைச் சேருங்கள்; இங்கே சேமித்தவை அங்கே வராமல் போகலாம்.
 Got it|知道了|Faham|புரிந்தது
+Add a screenshot (optional)|添加截图（可不填）|Tambah tangkapan skrin (tidak wajib)|திரைப்பிடிப்பைச் சேர்க்கவும் (விருப்பம்)
+Remove screenshot|移除截图|Buang tangkapan skrin|திரைப்பிடிப்பை நீக்கு
+Check that it doesn’t show your address or messages.|请确认截图没有显示您的地址或消息。|Pastikan ia tidak menunjukkan alamat atau mesej anda.|அதில் உங்கள் முகவரி அல்லது செய்திகள் தெரியவில்லை என்பதைச் சரிபார்க்கவும்.
+That picture couldn’t be read. Try another, or remove it.|无法读取这张图片。请换一张，或移除它。|Gambar itu tidak dapat dibaca. Cuba gambar lain, atau buang.|அந்தப் படத்தைப் படிக்க முடியவில்லை. வேறொன்றை முயலுங்கள், அல்லது நீக்குங்கள்.
+Send feedback|发送反馈|Hantar maklum balas|கருத்து அனுப்பு
+What went wrong, or what would help?|哪里出了问题，或什么会有帮助？|Apa yang tidak kena, atau apa yang boleh membantu?|என்ன தவறு நடந்தது, அல்லது எது உதவும்?
+Don’t include your name, phone number or address.|请不要填写姓名、电话号码或地址。|Jangan masukkan nama, nombor telefon atau alamat anda.|உங்கள் பெயர், தொலைபேசி எண் அல்லது முகவரியைச் சேர்க்க வேண்டாம்.
+Send|发送|Hantar|அனுப்பு
+Write a few words first.|请先写几个字。|Tulis beberapa patah perkataan dahulu.|முதலில் சில சொற்கள் எழுதுங்கள்.
+Sending…|正在发送…|Menghantar…|அனுப்புகிறது…
+Thanks! Your feedback was sent.|谢谢！您的反馈已发送。|Terima kasih! Maklum balas anda telah dihantar.|நன்றி! உங்கள் கருத்து அனுப்பப்பட்டது.
+Too many messages today. Try again tomorrow.|今天发送的消息太多了，请明天再试。|Terlalu banyak mesej hari ini. Cuba lagi esok.|இன்று அதிகமான செய்திகள். நாளை மீண்டும் முயலுங்கள்.
+Couldn’t send. Check your connection and try again.|无法发送。请检查网络后再试。|Tidak dapat dihantar. Semak sambungan anda dan cuba lagi.|அனுப்ப முடியவில்லை. இணைப்பைச் சரிபார்த்து மீண்டும் முயலுங்கள்.
 {} in the {}.|{1}在{2}方。|{1} di {2}.|{2} திசையில் {1}.
 Streets could not load, so this shows the route shape only.|街道无法加载，只显示路线形状。|Jalan tidak dapat dimuatkan, jadi hanya bentuk laluan ditunjukkan.|தெருக்களை ஏற்ற முடியவில்லை, எனவே வழியின் வடிவம் மட்டும் காட்டப்படுகிறது.
 Map of Singapore’s MRT and LRT lines.|新加坡地铁和轻轨路线图。|Peta laluan MRT dan LRT Singapura.|சிங்கப்பூரின் MRT, LRT தடங்களின் வரைபடம்.

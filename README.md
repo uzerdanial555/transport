@@ -22,11 +22,15 @@ A train-first public transport planner for Singapore. Installable on a phone, wi
 While you ride, the app books a banner for about one stop before yours. It is timed, not tracked: opening the app corrects the time from your position. It stays off until both of these are set in Vercel:
 
 - `QSTASH_TOKEN`: from a free [Upstash QStash](https://upstash.com/docs/qstash/overall/getstarted) account. Set `QSTASH_URL` too if Upstash shows a regional address.
-- `VAPID_PRIVATE_KEY`: your own push key. Make one with `node -e "const c=require('crypto').createECDH('prime256v1');c.generateKeys();console.log(c.getPrivateKey().toString('base64url'))"`. Never commit it.
+- `VAPID_PRIVATE_KEY` (or `upstash`): your own push key. Make one with `node -e "const c=require('crypto').createECDH('prime256v1');c.generateKeys();console.log(c.getPrivateKey().toString('base64url'))"`. Never commit it.
 
 With Bot Protection on, also add a **Bypass** rule for the path `/api/push`, or QStash is blocked. That function only accepts calls sealed by this server. `SITE_URL` overrides the site's address.
 
 The server is given the phone's push address and a delay. The stop's name stays on the phone, and no location is sent.
+
+## Feedback box (optional)
+
+The **Send feedback** button at the bottom of the Plan page needs two settings to send anything: `RESEND_API_KEY`, or `Resend` (from [Resend](https://resend.com), free up to 100 emails a day) and `FEEDBACK_TO`, the address to send to. Redeploy after adding them. Messages are sent from `onboarding@resend.dev`, which Resend only delivers to the address the Resend account was made with, so use that one (or verify your own domain and change the sender in `api/feedback.js`). People can attach one screenshot. Each person can send about 5 a day; the count is kept in memory, so it is not a hard limit.
 
 ## Install on a phone
 
@@ -88,6 +92,7 @@ Apart from `/api/push` above, never let `/api/` or plain page visits through: th
 
 ## Privacy
 
+- Feedback, and any screenshot added to it, is emailed to the app’s maker through Resend. The app keeps no copy. A screenshot is redrawn on the phone first, which removes hidden details such as where a photo was taken. The internet address is held in the server’s memory only, to limit how many messages one person sends.
 - The home address and passcode are saved only in the browser on that device. The address goes to OneMap (or Google, as the backup), through the server, when "home" is used in a trip.
 - Live location is read only after "My location", or **Start trip** is used. Ride mode works out your stop on the phone, so your location is not sent anywhere. Map tiles for the area around you still load from OneMap.
 - PM2.5 is NEA's 1-hour reading from data.gov.sg (no key) for the region nearest each end of the trip. Colours follow [NEA's bands](https://www.nea.gov.sg/service-and-information/pollution-control/air-quality/1-hour-pm2-5-readings): green 0 to 55, yellow 56 to 150, red 151 and above.

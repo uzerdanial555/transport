@@ -710,6 +710,13 @@ $('iosshut').onclick=()=>$('guide-ios').close();$('iosdone').onclick=()=>{$('gui
 $('guide-ios').onclick=e=>{if(e.target===e.currentTarget)e.target.close()};
 $('install').onclick=$('keepgo').onclick=async()=>{if(ios)return $('guide-ios').showModal();if(!installer)return;const i=installer;installer=null;i.prompt();await i.userChoice;$('install').hidden=true;keepOff()};
 
+// ---- Feedback. Its code is fetched only when someone presses the button, so opening the app is no slower.
+window.appHeaders=headers;
+$('fbopen').onclick=()=>{$('fbsay').textContent='';$('fb').showModal();
+ if(!$('fbjs')){const s=document.createElement('script');s.id='fbjs';s.src='/icons/feedback.js';s.onerror=()=>{s.remove();$('fbsay').textContent='Couldn’t send. Check your connection and try again.'};document.body.append(s)}};
+$('fbshut').onclick=()=>$('fb').close();
+$('fbform').onsubmit=e=>{e.preventDefault();window.sendFeedback?.()};
+
 notifyLabel();chips();pick('from');getAlerts();if(notifyOn())askKey();
 
 // ---- Coming back from another page or another app: what was typed, the route and a trip under way are still here.
