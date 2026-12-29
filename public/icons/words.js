@@ -131,6 +131,7 @@ Go to the stop for Bus {}|请先走到{1}路巴士的车站|Pergi ke hentian Bas
 The count starts when you’re at {}.|到达{1}后开始数站。|Kiraan bermula apabila anda di {1}.|நீங்கள் {1} வந்ததும் எண்ணிக்கை தொடங்கும்.
 Waiting for Bus {}|正在等{1}路巴士|Menunggu Bas {1}|பேருந்து {1}-க்காகக் காத்திருக்கிறது
 Then take Bus {} at {}.|然后在{2}搭{1}路巴士。|Kemudian naik Bas {1} di {2}.|பிறகு {2} இல் பேருந்து {1} ஏறுங்கள்.
+Then take {} at {}.|然后在{2}搭{1}。|Kemudian naik {1} di {2}.|பிறகு {2} இல் {1} ஏறுங்கள்.
 Board Bus {} at {}.|在{2}乘{1}路巴士。|Naik Bas {1} di {2}.|{2} இல் பேருந்து {1} ஏறுங்கள்.
 The count starts once it’s moving.|开车后开始数站。|Kiraan bermula apabila bas bergerak.|பேருந்து நகர்ந்ததும் எண்ணிக்கை தொடங்கும்.
 {n} stop(s) to go|还有{1}站|{1} hentian lagi|இன்னும் {1} நிறுத்தங்கள்

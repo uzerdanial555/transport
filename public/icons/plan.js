@@ -1729,8 +1729,8 @@ function guide(){
  $('arrow').style.display=turn===null?'none':'';if(turn!==null)$('arrow').style.transform=`rotate(${turn}deg)`;
  const from=state.list[state.sel].legs[trip.leg]?.points?.[0],out=from&&(!me||g?.state==='far'||Math.hypot((me[0]-from[0])*110574,(me[1]-from[1])*111290)<=250)?leaveBy(state.list[state.sel].legs,trip.leg):'';
  $('wayexit').hidden=!out;text('wayexit',out);
- // Walking to a bus: which number to look out for, in case it comes while you're still on the way.
- const next=state.list[state.sel].legs[trip.leg+1];text('waybus',next?.vehicle==='BUS'?`Then take Bus ${next.line} at ${next.from}.`:'');
+ // Walking to a bus or train: which number to look out for, or which line and way, before you get there.
+ const next=state.list[state.sel].legs[trip.leg+1];text('waybus',next?.vehicle==='BUS'?`Then take Bus ${next.line} at ${next.from}.`:next?.vehicle==='TRAIN'?`Then take ${named(next)} at ${next.from}.`+(next.headsign?` ${Trip.signFor(next,Date.now())}.`:''):'');
  text('way',big);$('wayto').textContent=small;$('waypath').textContent=path;
  $('waytip').textContent=facing===null?'No compass reading yet, so the map keeps north at the top.':shaky?'The compass is unsure. Move your phone in a figure 8, away from metal.':'';
 }
