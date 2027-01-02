@@ -56,7 +56,7 @@ function drawStop(){
  $('services').replaceChildren(...(ok?t.services:[]).map(v=>{
   const list=Trip.comingBuses(v.next,now),to=v.to&&stops&&Trip.stopBy(stops,v.to)?.name;
   return el('li',{},el('b',{className:'no',textContent:v.no}),el('span',{className:'dest',textContent:to?'to '+to:''}),
-   el('div',{className:'times'},...(list.length?list.map(b=>el('span',{className:'bus '+(b.load||'')},el('b',{textContent:(b.tracked?'':'~')+inMin(b)}),el('small',{textContent:Trip.loadWord[b.load]||'Load unknown'}))):[el('span',{className:'gone',textContent:'No estimate right now'})])))}));
+   el('div',{className:'times'},...(list.length?list.map(b=>el('span',{className:'bus '+(b.load||'')},el('b',{textContent:(b.tracked?'':'~')+inMin(b)}),el('small',{},Trip.loadWord[b.load]||'Load unknown',Trip.deckIcon(b.deck)))):[el('span',{className:'gone',textContent:'No estimate right now'})])))}));
 }
 
 // ---- Live times, every 30 seconds while the page is in view, for up to 20 minutes after it was last used.

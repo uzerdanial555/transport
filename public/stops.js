@@ -26,6 +26,15 @@ Trip.nearStops=(stops,at,most=12,within=1000)=>{
 // The buses still to come at a stop, in whole minutes rounded down. One due within the last half minute may still be there.
 Trip.comingBuses=(next,now)=>next.filter(b=>b.at>now-3e4).map(b=>({...b,min:Math.max(0,Math.floor((b.at-now)/6e4))}));
 Trip.loadWord={SEA:'Seats',SDA:'Standing',LSD:'Nearly full'};
+// LTA says which kind of bus is coming: single deck, double deck or bendy. Drawn side on, and named for screen readers.
+const DECK={SD:['Single deck','M3 7h18v10H3zM3 12h18M9 7v5M15 7v5'],DD:['Double deck','M3 2h18v15H3zM3 7h18M3 12h18M9 2v10M15 2v10'],BD:['Bendy bus','M1 8h9v9H1zM14 8h9v9h-9zM10 9l4 7M10 16l4-7M1 12h9M14 12h9']};
+Trip.deckIcon=deck=>{
+ if(!DECK[deck])return'';
+ const svg=(tag,set)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const[k,v]of Object.entries(set))e.setAttribute(k,v);return e};
+ const icon=svg('svg',{class:'deck',viewBox:'0 0 24 22',role:'img','aria-label':DECK[deck][0]});
+ icon.append(svg('path',{d:DECK[deck][1]}),svg('circle',{cx:6.5,cy:18.5,r:2}),svg('circle',{cx:17.5,cy:18.5,r:2}));
+ return icon;
+};
 let list=null;
 Trip.loadStops=()=>list??=Shell.fetch('/api/stops').then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok||!Array.isArray(d.stops))throw{code:d.error||'lta_down'};return d.stops},()=>{throw{code:'offline'}}).catch(e=>{list=null;throw e});
 }

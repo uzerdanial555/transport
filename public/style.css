@@ -338,6 +338,7 @@ footer button{background:none;border-color:var(--rule);color:var(--ink)}
 .live small{flex-basis:100%;color:var(--dim)}
 .bus{border:2px solid var(--rule);border-left-width:6px;border-radius:6px;padding:2px 8px;font-size:15px}
 .bus.SEA{border-left-color:#00a651}.bus.SDA{border-left-color:#f5b716}.bus.LSD{border-left-color:#d42e12}
+.deck{width:24px;height:22px;margin-left:6px;vertical-align:-5px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
 .bus.next{border-top-color:var(--ink);border-right-color:var(--ink);border-bottom-color:var(--ink);font-weight:700}
 .rain .hours+p{margin-top:10px}
 #alerts{display:grid;gap:8px;margin-bottom:8px}

@@ -222,7 +222,7 @@ $('notify').onclick=async()=>{
  const reg=await navigator.serviceWorker.getRegistration();reg?.showNotification(Shell.t('Alerts are on'),{body:Shell.t('This is what an alert looks like.'),tag:'test',icon:'/icons/icon-192.png'}).catch(()=>{});
 };
 
-const busChip=(x,next)=>el('span',{className:'bus'+(next?' next':'')+(x.load?' '+x.load:''),textContent:(x.min?x.min+' min':'Arriving')+(x.text?', '+x.text:'')+(x.tracked?'':', timetable')});
+const busChip=(x,next)=>el('span',{className:'bus'+(next?' next':'')+(x.load?' '+x.load:''),textContent:(x.min?x.min+' min':'Arriving')+(x.text?', '+x.text:'')+(x.tracked?'':', timetable')},Trip.deckIcon(x.deck));
 
 function live(){
  const r=state.list[state.sel],L=state.live,now=Date.now(),stale=L?.rides&&now-L.at>12e4;

@@ -496,6 +496,10 @@ Services may have stopped for the night.|末班车可能已过。|Perkhidmatan m
 Seats|有座位|Ada tempat duduk|இருக்கை உண்டு
 Standing|可站立|Berdiri|நிற்க இடம்
 Nearly full|快满了|Hampir penuh|ஏறக்குறைய நிறைவு
+The drawing shows a single deck, double deck or bendy bus.|图标表示单层、双层或铰接巴士。|Lukisan menunjukkan bas satu tingkat, dua tingkat atau bas bersambung.|படம் ஒற்றைத் தளம், இரட்டைத் தளம் அல்லது இணைப்புப் பேருந்தைக் காட்டுகிறது.
+Single deck|单层巴士|Satu tingkat|ஒற்றைத் தளம்
+Double deck|双层巴士|Dua tingkat|இரட்டைத் தளம்
+Bendy bus|铰接巴士|Bas bersambung|இணைப்புப் பேருந்து
 Load unknown|拥挤程度不明|Kesesakan tidak diketahui|கூட்ட அளவு தெரியவில்லை
 No estimate right now|暂时没有预计时间|Tiada anggaran sekarang|இப்போது மதிப்பீடு இல்லை
 There is no bus stop {n}.|没有{1}这个巴士站。|Tiada hentian bas {1}.|{1} என்ற பேருந்து நிறுத்தம் இல்லை.

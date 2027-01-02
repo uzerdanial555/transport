@@ -32,6 +32,7 @@ test('finds the stop by name and returns its next buses', async () => {
   const { rides: [b] } = await (await call([busRide])).json();
   assert.equal(b.stop, '76141');
   assert.deepEqual(b.next.map(n => [n.load, n.tracked]), [['SEA', true], ['LSD', false]]);
+  assert.deepEqual(b.next.map(n => n.deck), [null, null]);
   assert.ok(calls.includes('v3/BusArrival?BusStopCode=76141&ServiceNo=53'));
 });
 test('the stop list is fetched once and reused, but not after a failure', async () => {
