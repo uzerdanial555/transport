@@ -52,6 +52,7 @@ function drawStop(){
  $('save').setAttribute('aria-pressed',on);$('save').lastChild.textContent=on?'Saved':'Save';
  const ok=fresh(t);$('asof').textContent=ok?'Updated '+clock.format(t.at)+(now-used>12e5?'. Paused, tap Refresh.':''):failed?why(failed):t?'These times are out of date. Tap Refresh.':'Checking live times…';
  $('key').hidden=!ok||!t.services.length;
+ $('decks').replaceChildren(...(ok&&t.services.some(v=>v.next.some(b=>b.deck))?[Trip.deckKey()]:[]));
  if(ok&&!t.services.length){$('services').replaceChildren(el('li',{className:'empty',textContent:'LTA lists no buses here right now. Services may have stopped for the night.'}));return}
  $('services').replaceChildren(...(ok?t.services:[]).map(v=>{
   const list=Trip.comingBuses(v.next,now),to=v.to&&stops&&Trip.stopBy(stops,v.to)?.name;

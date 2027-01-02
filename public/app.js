@@ -235,7 +235,7 @@ function live(){
   if(b.state==='unknown'||b.state==='none'){box.replaceChildren(b.state==='none'?'LTA has no live estimate for this bus right now':'No live times for this stop');return}
   const late=!expired(r,now)&&Trip.lateBuses(r,L.rides,now).find(x=>x.leg===i);
   box.replaceChildren(el('b',{textContent:'Live '}),...b.buses.map(x=>busChip(x,x===b.pick)),
-   el('small',{textContent:[late&&`About ${late.min} min later than planned.`,{ok:'The outlined bus is the first you can catch.',missed:'These leave before you can walk there.',early:'You reach this stop after these buses. Check again closer to the time.'}[b.state],b.mixed&&'This stop has buses in both directions, so check the sign.','As of '+hm(L.at)+'.'].filter(Boolean).join(' ')}))});
+   el('small',{textContent:[late&&`About ${late.min} min later than planned.`,{ok:'The outlined bus is the first you can catch.',missed:'These leave before you can walk there.',early:'You reach this stop after these buses. Check again closer to the time.'}[b.state],b.mixed&&'This stop has buses in both directions, so check the sign.','As of '+hm(L.at)+'.'].filter(Boolean).join(' ')}),b.buses.some(x=>x.deck)?Trip.deckKey():'')});
  labels();alerts();
 }
 
@@ -405,7 +405,7 @@ function busBoard(box,i,most){
  const none=!L?'Checking live bus times…':L.error?(LTA[L.error]?'No live bus times':'Live bus times aren’t available right now'):!b?'Live times are out of date.':b.state==='unknown'?'No live times for this stop':b.buses.length?'':'LTA has no live estimate for this bus right now';
  const buses=none?[]:b.buses.slice(0,most),key=i+'|'+(none||L.at+'|'+buses.map(x=>x.min).join());if(box.dataset.key===key)return;box.dataset.key=key;
  if(none){box.replaceChildren(none);return}
- box.replaceChildren(el('b',{textContent:'Live '}),...buses.map((x,k)=>busChip(x,!k)),el('small',{textContent:(b.mixed?'This stop has buses in both directions, so check the sign. ':'')+'As of '+hm(L.at)+'.'}));
+ box.replaceChildren(el('b',{textContent:'Live '}),...buses.map((x,k)=>busChip(x,!k)),el('small',{textContent:(b.mixed?'This stop has buses in both directions, so check the sign. ':'')+'As of '+hm(L.at)+'.'}),buses.some(x=>x.deck)?Trip.deckKey():'');
 }
 // How long until your bus comes, on the card you're looking at while you wait.
 function rideBus(i){

@@ -338,7 +338,10 @@ footer button{background:none;border-color:var(--rule);color:var(--ink)}
 .live small{flex-basis:100%;color:var(--dim)}
 .bus{border:2px solid var(--rule);border-left-width:6px;border-radius:6px;padding:2px 8px;font-size:15px}
 .bus.SEA{border-left-color:#00a651}.bus.SDA{border-left-color:#f5b716}.bus.LSD{border-left-color:#d42e12}
-.deck{width:24px;height:22px;margin-left:6px;vertical-align:-5px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+.deck{display:inline-block;margin-left:6px;vertical-align:-3px;fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.services .bus .deck{margin-left:3px}
+.deck circle{fill:var(--card)}
+.deckkey{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0;color:var(--ink)}.deckkey>span{white-space:nowrap}.deckkey .deck{margin:0 5px 0 0}
 .bus.next{border-top-color:var(--ink);border-right-color:var(--ink);border-bottom-color:var(--ink);font-weight:700}
 .rain .hours+p{margin-top:10px}
 #alerts{display:grid;gap:8px;margin-bottom:8px}
@@ -512,7 +515,7 @@ ul.stoplist,ul.services,ul.hits{list-style:none;margin:0;padding:0}
 .services .no{font-size:1.5rem;line-height:1.1;font-weight:800}
 .services .dest{color:var(--dim);line-height:1.3;overflow-wrap:anywhere}
 .services .times{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.services .bus{padding:3px 8px;line-height:1.25;font-variant-numeric:tabular-nums}
+.services .bus{padding:3px 5px;line-height:1.25;font-variant-numeric:tabular-nums}
 .services .bus b{display:block;font-size:1.125rem}
 .services .bus small{display:block;font-size:.875rem;color:var(--dim)}
 .services .gone{grid-column:1/-1;color:var(--dim)}

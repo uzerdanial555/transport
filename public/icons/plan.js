@@ -525,15 +525,16 @@ Trip.nearStops=(stops,at,most=12,within=1000)=>{
 // The buses still to come at a stop, in whole minutes rounded down. One due within the last half minute may still be there.
 Trip.comingBuses=(next,now)=>next.filter(b=>b.at>now-3e4).map(b=>({...b,min:Math.max(0,Math.floor((b.at-now)/6e4))}));
 Trip.loadWord={SEA:'Seats',SDA:'Standing',LSD:'Nearly full'};
-// LTA says which kind of bus is coming: single deck, double deck or bendy. Drawn side on, and named for screen readers.
-const DECK={SD:['Single deck','M3 7h18v10H3zM3 12h18M9 7v5M15 7v5'],DD:['Double deck','M3 2h18v15H3zM3 7h18M3 12h18M9 2v10M15 2v10'],BD:['Bendy bus','M1 8h9v9H1zM14 8h9v9h-9zM10 9l4 7M10 16l4-7M1 12h9M14 12h9']};
-Trip.deckIcon=deck=>{
- if(!DECK[deck])return'';
- const svg=(tag,set)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const[k,v]of Object.entries(set))e.setAttribute(k,v);return e};
- const icon=svg('svg',{class:'deck',viewBox:'0 0 24 22',role:'img','aria-label':DECK[deck][0]});
- icon.append(svg('path',{d:DECK[deck][1]}),svg('circle',{cx:6.5,cy:18.5,r:2}),svg('circle',{cx:17.5,cy:18.5,r:2}));
- return icon;
-};
+// LTA says which kind of bus is coming. A small line drawing sits on the chip's own line, and a key beside the times spells each one out.
+// Double deck is a tall bus seen from the front, single deck a short one. Bendy is seen from the side: two halves with the folding middle between them.
+const DECK={SD:['Single deck',14,'M4 7h6a3 3 0 0 1 3 3v8H1v-8a3 3 0 0 1 3-3zM3.5 11.5h7M3.5 18v2M10.5 18v2'],
+ DD:['Double deck',14,'M4 1h6a3 3 0 0 1 3 3v14H1V4a3 3 0 0 1 3-3zM1 9.5h12M3.5 5h7M3.5 13h7M3.5 18v2M10.5 18v2'],
+ BD:['Bendy bus',30,'M3 7h7a2 2 0 0 1 2 2v8H1V9a2 2 0 0 1 2-2zM20 7h7a2 2 0 0 1 2 2v8H18V9a2 2 0 0 1 2-2zM4 11.5h5M21 11.5h5M12 8.5l1.5 1 1.5-1 1.5 1 1.5-1M12 15.5l1.5-1 1.5 1 1.5-1 1.5 1M13.5 9.5v5M16.5 9.5v5',[6.5,23.5]]};
+const svg=(tag,set)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const[k,v]of Object.entries(set))e.setAttribute(k,v);return e};
+const draw=(deck,set)=>{const[,w,d,wheels=[]]=DECK[deck],icon=svg('svg',{class:'deck',viewBox:`0 0 ${w} 21`,width:Math.min(w,26),height:21,preserveAspectRatio:'xMidYMax',...set});icon.append(svg('path',{d}),...wheels.map(cx=>svg('circle',{cx,cy:18,r:2})));return icon};
+Trip.deckIcon=deck=>DECK[deck]?draw(deck,{role:'img','aria-label':DECK[deck][0]}):'';
+Trip.deckKey=()=>{const key=document.createElement('span');key.className='deckkey';
+ key.append(...['DD','SD','BD'].map(d=>{const item=document.createElement('span'),name=document.createElement('span');name.textContent=DECK[d][0];item.append(draw(d,{'aria-hidden':'true'}),name);return item}));return key};
 let list=null;
 Trip.loadStops=()=>list??=Shell.fetch('/api/stops').then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok||!Array.isArray(d.stops))throw{code:d.error||'lta_down'};return d.stops},()=>{throw{code:'offline'}}).catch(e=>{list=null;throw e});
 }
@@ -1462,7 +1463,7 @@ function live(){
   if(b.state==='unknown'||b.state==='none'){box.replaceChildren(b.state==='none'?'LTA has no live estimate for this bus right now':'No live times for this stop');return}
   const late=!expired(r,now)&&Trip.lateBuses(r,L.rides,now).find(x=>x.leg===i);
   box.replaceChildren(el('b',{textContent:'Live '}),...b.buses.map(x=>busChip(x,x===b.pick)),
-   el('small',{textContent:[late&&`About ${late.min} min later than planned.`,{ok:'The outlined bus is the first you can catch.',missed:'These leave before you can walk there.',early:'You reach this stop after these buses. Check again closer to the time.'}[b.state],b.mixed&&'This stop has buses in both directions, so check the sign.','As of '+hm(L.at)+'.'].filter(Boolean).join(' ')}))});
+   el('small',{textContent:[late&&`About ${late.min} min later than planned.`,{ok:'The outlined bus is the first you can catch.',missed:'These leave before you can walk there.',early:'You reach this stop after these buses. Check again closer to the time.'}[b.state],b.mixed&&'This stop has buses in both directions, so check the sign.','As of '+hm(L.at)+'.'].filter(Boolean).join(' ')}),b.buses.some(x=>x.deck)?Trip.deckKey():'')});
  labels();alerts();
 }
 
@@ -1632,7 +1633,7 @@ function busBoard(box,i,most){
  const none=!L?'Checking live bus times…':L.error?(LTA[L.error]?'No live bus times':'Live bus times aren’t available right now'):!b?'Live times are out of date.':b.state==='unknown'?'No live times for this stop':b.buses.length?'':'LTA has no live estimate for this bus right now';
  const buses=none?[]:b.buses.slice(0,most),key=i+'|'+(none||L.at+'|'+buses.map(x=>x.min).join());if(box.dataset.key===key)return;box.dataset.key=key;
  if(none){box.replaceChildren(none);return}
- box.replaceChildren(el('b',{textContent:'Live '}),...buses.map((x,k)=>busChip(x,!k)),el('small',{textContent:(b.mixed?'This stop has buses in both directions, so check the sign. ':'')+'As of '+hm(L.at)+'.'}));
+ box.replaceChildren(el('b',{textContent:'Live '}),...buses.map((x,k)=>busChip(x,!k)),el('small',{textContent:(b.mixed?'This stop has buses in both directions, so check the sign. ':'')+'As of '+hm(L.at)+'.'}),buses.some(x=>x.deck)?Trip.deckKey():'');
 }
 // How long until your bus comes, on the card you're looking at while you wait.
 function rideBus(i){
